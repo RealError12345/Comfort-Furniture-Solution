@@ -1,0 +1,272 @@
+import { PdfBuilder, RGB, measureText, wrapText } from '../pdf/pdfWriter';
+import { DocCell, DocSection, DocTone, PaperDocument, cellOf } from './model';
+
+const BRONZE: RGB = [138, 90, 43];
+const INK: RGB = [29, 25, 18];
+const MUTED: RGB = [106, 97, 82];
+const LINE: RGB = [232, 225, 209];
+const HEAD_BG: RGB = [243, 237, 224];
+const WHITE: RGB = [255, 255, 255];
+const TONE: Record<DocTone, RGB> = {
+  neutral: INK,
+  success: [46, 125, 79],
+  warning: [180, 83, 9],
+  error: [209, 52, 56],
+};
+const TONE_BG: Record<DocTone, RGB> = {
+  neutral: [243, 237, 224],
+  success: [233, 245, 238],
+  warning: [255, 247, 224],
+  error: [253, 240, 239],
+};
+
+/** Draws the bronze brand tile with a line-drawn armchair (matches the in-app BrandMark). */
+function drawLogo(pdf: PdfBuilder, x: number, y: number, s: number) {
+  pdf.rect(x, y, s, s, { fill: BRONZE, radius: s * 0.24 });
+  const u = s / 34;
+  pdf.rect(x + 9 * u, y + 7 * u, 16 * u, 11 * u, { stroke: WHITE, lineWidth: 1.4 * u, radius: 3 * u });
+  pdf.rect(x + 6 * u, y + 16 * u, 22 * u, 8 * u, { stroke: WHITE, lineWidth: 1.4 * u, radius: 2.5 * u });
+  pdf.line(x + 10 * u, y + 24 * u, x + 10 * u, y + 28 * u, WHITE, 1.4 * u);
+  pdf.line(x + 24 * u, y + 24 * u, x + 24 * u, y + 28 * u, WHITE, 1.4 * u);
+}
+
+/** Lays a PaperDocument out as a PDF. */
+export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
+  const pdf = new PdfBuilder(doc.paper, {
+    title: `${doc.title} ${doc.number}`,
+    author: doc.author || doc.brand.name,
+    subject: doc.title,
+  });
+  const a5 = doc.paper === 'a5';
+  const M = a5 ? 30 : 40;
+  const W = pdf.width;
+  const H = pdf.height;
+  const contentW = W - M * 2;
+  const right = W - M;
+  const bottomLimit = H - 44;
+  const base = a5 ? 8.5 : 9;
+  let y = M;
+
+  const continuationHeader = () => {
+    pdf.text(M, M + 6, doc.brand.name, { size: 9, bold: true, color: BRONZE });
+    pdf.text(right, M + 6, `${doc.title} · ${doc.number}`, { size: 8.5, color: MUTED }, 'right');
+    pdf.line(M, M + 14, right, M + 14, LINE, 0.8);
+    y = M + 30;
+  };
+
+  const ensure = (h: number, redraw?: () => void) => {
+    if (y + h <= bottomLimit) return;
+    pdf.addPage();
+    continuationHeader();
+    redraw?.();
+  };
+
+  /* ---------- Header ---------- */
+  const logo = a5 ? 30 : 36;
+  drawLogo(pdf, M, y, logo);
+  const titleSize = a5 ? 13 : 16;
+  const titleText = doc.title.toUpperCase();
+  // Right column grows (up to ~48% of the page) so long titles never collide with the brand block.
+  const metaW = Math.min(contentW * 0.48, Math.max(a5 ? 150 : 190, measureText(titleText, titleSize, true) + 4));
+  const titleLines = wrapText(titleText, titleSize, true, metaW);
+  const brandX = M + logo + 10;
+  const brandW = contentW - metaW - logo - 22;
+  const nameSize = a5 ? 11 : 14;
+  const nameLines = wrapText(doc.brand.name, nameSize, true, brandW);
+  nameLines.forEach((ln, i) => pdf.text(brandX, y + 13 + i * (nameSize + 2), ln, { size: nameSize, bold: true, color: INK }));
+  let by = y + 25 + (nameLines.length - 1) * (nameSize + 2);
+  if (doc.brand.tagline) {
+    pdf.text(brandX, by, doc.brand.tagline, { size: 8, color: BRONZE });
+    by += 11;
+  }
+  for (const raw of doc.brand.lines) {
+    for (const ln of wrapText(raw, 8, false, brandW)) {
+      pdf.text(brandX, by, ln, { size: 8, color: MUTED });
+      by += 10;
+    }
+  }
+
+  titleLines.forEach((ln, i) => pdf.text(right, y + 14 + i * (titleSize + 3), ln, { size: titleSize, bold: true, color: BRONZE }, 'right'));
+  let my = y + 30 + (titleLines.length - 1) * (titleSize + 3);
+  if (doc.badge) {
+    const bw = measureText(doc.badge.text, 8, true) + 14;
+    pdf.rect(right - bw, my - 9, bw, 14, { fill: TONE_BG[doc.badge.tone], stroke: TONE[doc.badge.tone], lineWidth: 0.6, radius: 7 });
+    pdf.text(right - bw / 2, my + 1, doc.badge.text, { size: 8, bold: true, color: TONE[doc.badge.tone] }, 'center');
+    my += 17;
+  }
+  for (const m of doc.meta) {
+    pdf.text(right - metaW, my, m.label, { size: 8, color: MUTED });
+    const valueLines = wrapText(m.value, 8.5, true, metaW - 70);
+    valueLines.forEach((ln, i) => pdf.text(right, my + i * 10, ln, { size: 8.5, bold: true, color: INK }, 'right'));
+    my += 12 + (valueLines.length - 1) * 10;
+  }
+  y = Math.max(by, my, y + logo) + 8;
+  pdf.line(M, y, right, y, BRONZE, 1.2);
+  y += 16;
+
+  /* ---------- Parties ---------- */
+  if (doc.parties.length) {
+    const gap = 18;
+    const colW = (contentW - gap * (doc.parties.length - 1)) / doc.parties.length;
+    const blocks = doc.parties.map((p) => ({
+      title: p.title,
+      lines: p.lines.flatMap((l, i) => wrapText(l, base + 0.5, i === 0, colW).map((t) => ({ t, bold: i === 0 }))),
+    }));
+    const tallest = Math.max(...blocks.map((b) => b.lines.length));
+    ensure(18 + tallest * 12);
+    blocks.forEach((b, i) => {
+      const x = M + i * (colW + gap);
+      pdf.text(x, y, b.title.toUpperCase(), { size: 7.5, bold: true, color: BRONZE });
+      b.lines.forEach((ln, j) => pdf.text(x, y + 13 + j * 12, ln.t, { size: base + 0.5, bold: ln.bold, color: INK }));
+    });
+    y += 18 + tallest * 12 + 6;
+  }
+
+  /* ---------- Sections ---------- */
+  const sectionTitle = (title?: string) => {
+    if (!title) return;
+    ensure(26);
+    pdf.text(M, y, title.toUpperCase(), { size: 8, bold: true, color: BRONZE });
+    y += 8;
+  };
+
+  const drawTable = (s: Extract<DocSection, { type: 'table' }>) => {
+    sectionTitle(s.title);
+    const totalWeight = s.columns.reduce((t, c) => t + c.weight, 0);
+    const widths = s.columns.map((c) => (c.weight / totalWeight) * contentW);
+    const pad = 6;
+    const drawHead = () => {
+      pdf.rect(M, y, contentW, 20, { fill: HEAD_BG });
+      let x = M;
+      s.columns.forEach((c, i) => {
+        const tx = c.align === 'right' ? x + widths[i] - pad : c.align === 'center' ? x + widths[i] / 2 : x + pad;
+        pdf.text(tx, y + 13, c.header, { size: 8, bold: true, color: INK }, c.align ?? 'left');
+        x += widths[i];
+      });
+      y += 20;
+    };
+    ensure(20 + 28, undefined);
+    drawHead();
+    if (s.rows.length === 0) {
+      pdf.text(M + pad, y + 15, s.emptyText || 'No records.', { size: base, color: MUTED });
+      y += 26;
+      pdf.line(M, y, right, y, LINE, 0.6);
+      y += 14;
+      return;
+    }
+    for (const row of s.rows) {
+      const cells: DocCell[] = row.map(cellOf);
+      const laid = cells.map((c, i) => {
+        const inner = widths[i] - pad * 2;
+        const main = wrapText(c.text, base, !!c.bold, inner);
+        const subs = (c.sub ?? []).flatMap((t) => wrapText(t, base - 1, false, inner));
+        return { main, subs, cell: c };
+      });
+      const lines = Math.max(...laid.map((l) => l.main.length + l.subs.length * 0.93), 1);
+      const rowH = lines * (base + 3.2) + 9;
+      ensure(rowH, drawHead);
+      let x = M;
+      laid.forEach((l, i) => {
+        const align = s.columns[i].align ?? 'left';
+        const tx = align === 'right' ? x + widths[i] - pad : align === 'center' ? x + widths[i] / 2 : x + pad;
+        let ty = y + 5 + base;
+        const color = TONE[l.cell.tone ?? 'neutral'];
+        l.main.forEach((ln) => {
+          pdf.text(tx, ty, ln, { size: base, bold: l.cell.bold, color }, align);
+          ty += base + 3.2;
+        });
+        l.subs.forEach((ln) => {
+          pdf.text(tx, ty - 0.6, ln, { size: base - 1, color: MUTED }, align);
+          ty += base + 2.2;
+        });
+        x += widths[i];
+      });
+      y += rowH;
+      pdf.line(M, y, right, y, LINE, 0.6);
+    }
+    y += 14;
+  };
+
+  const drawTotals = (s: Extract<DocSection, { type: 'totals'}>) => {
+    const boxW = a5 ? 200 : 230;
+    const x0 = right - boxW;
+    ensure(s.rows.length * 17 + 8);
+    for (const r of s.rows) {
+      if (r.strong) {
+        pdf.line(x0, y - 4, right, y - 4, BRONZE, 0.9);
+        pdf.text(x0, y + 8, r.label, { size: base + 1.5, bold: true, color: INK });
+        pdf.text(right, y + 8, r.value, { size: base + 1.5, bold: true, color: BRONZE }, 'right');
+        y += 20;
+      } else {
+        pdf.text(x0, y + 7, r.label, { size: base, color: MUTED });
+        pdf.text(right, y + 7, r.value, { size: base, bold: !!r.tone, color: TONE[r.tone ?? 'neutral'] }, 'right');
+        y += 15;
+      }
+    }
+    y += 10;
+  };
+
+  const drawDetails = (s: Extract<DocSection, { type: 'details'}>) => {
+    sectionTitle(s.title);
+    const gap = 16;
+    const colW = (contentW - gap) / 2;
+    for (let i = 0; i < s.items.length; i += 2) {
+      const pair = s.items.slice(i, i + 2).map((it) => ({ ...it, lines: wrapText(it.value || '—', base + 0.5, true, colW) }));
+      const h = Math.max(...pair.map((p) => 11 + p.lines.length * 12)) + 6;
+      ensure(h);
+      pair.forEach((p, j) => {
+        const x = M + j * (colW + gap);
+        pdf.text(x, y + 8, p.label, { size: 7.5, color: MUTED });
+        p.lines.forEach((ln, k) => pdf.text(x, y + 20 + k * 12, ln, { size: base + 0.5, bold: true, color: INK }));
+      });
+      y += h + 4;
+    }
+    y += 6;
+  };
+
+  const drawText = (s: Extract<DocSection, { type: 'text'}>) => {
+    sectionTitle(s.title);
+    for (const line of s.lines) {
+      const wrapped = wrapText(line, base - 0.5, false, contentW);
+      ensure(wrapped.length * 11 + 4);
+      wrapped.forEach((ln) => {
+        pdf.text(M, y + 8, ln, { size: base - 0.5, color: MUTED });
+        y += 11;
+      });
+      y += 3;
+    }
+    y += 8;
+  };
+
+  for (const s of doc.sections) {
+    if (s.type === 'table') drawTable(s);
+    else if (s.type === 'totals') drawTotals(s);
+    else if (s.type === 'details') drawDetails(s);
+    else drawText(s);
+  }
+
+  /* ---------- Signatures ---------- */
+  if (doc.signatures?.length) {
+    ensure(70);
+    y = Math.max(y + 24, Math.min(bottomLimit - 18, y + 24));
+    const gap = 28;
+    const colW = (contentW - gap * (doc.signatures.length - 1)) / doc.signatures.length;
+    doc.signatures.forEach((label, i) => {
+      const x = M + i * (colW + gap);
+      pdf.line(x, y, x + colW, y, MUTED, 0.6);
+      pdf.text(x + colW / 2, y + 11, label, { size: 8, color: MUTED }, 'center');
+    });
+    y += 20;
+  }
+
+  /* ---------- Footer on every page ---------- */
+  const total = pdf.pageCount;
+  for (let p = 0; p < total; p++) {
+    pdf.setPage(p);
+    pdf.line(M, H - 34, right, H - 34, LINE, 0.6);
+    pdf.text(M, H - 24, `${doc.brand.name} · ${doc.number}`, { size: 7.5, color: MUTED });
+    pdf.text(M, H - 14, `Generated ${doc.generatedAt}`, { size: 7, color: MUTED });
+    pdf.text(right, H - 24, `Page ${p + 1} of ${total}`, { size: 7.5, color: MUTED }, 'right');
+  }
+  return pdf.finish();
+}

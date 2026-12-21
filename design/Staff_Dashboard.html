@@ -1,0 +1,426 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Dashboard — COMFORT FURNITURE SOLUTION</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="19ef3936a3f81a83===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6E3FF',
+        'on-primary-container': '#001B3D',
+        'secondary': '#006A63',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#99EFE5',
+        'on-secondary-container': '#003733',
+        'tertiary': '#465F88',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#ECF0FF',
+        'on-tertiary-container': '#143057',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F8FAFC',
+        'on-background': '#0B1C30',
+        'surface': '#FFFFFF',
+        'on-surface': '#0B1C30',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'surface-container-highest': '#CBD5E1',
+        'surface-variant': '#E2E8F0',
+        'on-surface-variant': '#44474E',
+        'outline': '#64748B',
+        'outline-variant': '#E2E8F0',
+        'inverse-surface': '#0B1C30',
+        'inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-inverse-surface/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Staff Sidebar Navigation (7 items) -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 w-[264px] min-h-screen bg-surface border-r border-outline-variant flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <!-- Brand Header -->
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chair_alt</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-headline text-label-md text-primary truncate" data-design-text-token="label-md">COMFORT FURNITURE SOLUTION</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales &amp; Order System</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleSidebar()" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Assigned Showroom Badge -->
+        <div class="px-4 pt-4 pb-2">
+          <div class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">ASSIGNED SHOWROOM</span>
+              <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">DHK</span>
+            </div>
+            <p class="font-title text-title-md text-primary truncate" data-design-text-token="title-md">Dhaka Gulshan Flagship</p>
+          </div>
+        </div>
+
+        <!-- Staff Navigation Links -->
+        <nav aria-label="Staff Navigation" class="px-3 py-2 flex flex-col gap-1">
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">add_circle</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Create Invoice</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">All Showroom Invoices</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">groups</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Customers</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">weekend</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Product Catalogue</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Payments</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">local_shipping</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Delivery Status</span>
+          </a>
+          <a href="../warranty-management/WarrantyManagement.html" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">verified_user</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Warranty Management</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Staff User Footer -->
+      <div class="p-4 border-t border-outline-variant">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+            <span data-design-text-token="label-md">AR</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Arif Rahman</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales Executive · DHK</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleSidebar()" aria-label="Open navigation" class="lg:hidden p-2 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Dhaka Gulshan Flagship</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-mono text-mono-sm" data-design-text-token="mono-sm">CFS-DHK</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Showroom Staff Workspace · Next Invoice: CFS-DHK-000149</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- COMPONENT: button-with-icon -->
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Quick Create Invoice</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Staff Dashboard Content -->
+      <main class="p-4 lg:p-6 flex flex-col gap-6 max-w-[1440px] w-full mx-auto">
+
+        <!-- 5 Showroom KPI Cards -->
+        <section aria-label="Showroom Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-3 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Showroom Invoices</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+              </span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">648</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Series CFS-DHK</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-3 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Today&#39;s Invoices</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-secondary-container text-on-secondary-container">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">today</span>
+              </span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">8</p>
+              <p class="font-body text-body-sm text-secondary mt-1" data-design-text-token="body-sm">6 finalized · 2 drafts</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-3 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Monthly Value</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">trending_up</span>
+              </span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-sm text-on-surface tabular-nums" data-design-text-token="headline-sm">BDT 4,620,000</p>
+              <p class="font-body text-body-sm text-secondary mt-1" data-design-text-token="body-sm">+16.8% vs Nov</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-3 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Collected</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-success-container text-on-success-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+              </span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-sm text-on-surface tabular-nums" data-design-text-token="headline-sm">BDT 3,890,000</p>
+              <p class="font-body text-body-sm text-success mt-1" data-design-text-token="body-sm">84.2% collected</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-3 h-full">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Outstanding Due</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-warning-container text-on-warning-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pending_actions</span>
+              </span>
+            </header>
+            <div>
+              <p class="font-headline text-headline-sm text-on-surface tabular-nums" data-design-text-token="headline-sm">BDT 730,000</p>
+              <p class="font-body text-body-sm text-warning mt-1" data-design-text-token="body-sm">19 showroom invoices</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Recent Showroom Invoices + Upcoming Deliveries -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Recent Showroom Invoices -->
+          <section class="lg:col-span-8 bg-surface border border-outline-variant rounded-md overflow-hidden">
+            <header class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recent Showroom Invoices</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Dhaka Gulshan Flagship (DHK) orders only</p>
+              </div>
+              <a href="#" class="font-label text-label-md text-secondary hover:underline shrink-0" data-design-text-token="label-md">View All DHK Invoices</a>
+            </header>
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[740px] text-left border-collapse">
+                <thead class="bg-surface-container-low border-b border-outline-variant">
+                  <tr>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Invoice No.</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Customer</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Forms</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant text-right"><span data-design-text-token="label-md">Grand Total</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant"><span data-design-text-token="label-md">Status</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant text-right"><span data-design-text-token="label-md">Action</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant">
+                  <tr class="hover:bg-surface-container-low">
+                    <td class="px-4 py-3.5 font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">CFS-DHK-000148</td>
+                    <td class="px-4 py-3.5 font-body text-body-md text-on-surface" data-design-text-token="body-md">Nusrat Jahan Ahmed</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">1 Bed · 1 Sofa</td>
+                    <td class="px-4 py-3.5 font-mono text-mono-sm text-on-surface text-right tabular-nums" data-design-text-token="mono-sm">BDT 184,250</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                        <span class="font-label text-label-sm" data-design-text-token="label-sm">Paid</span>
+                      </span>
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                      <button type="button" class="font-label text-label-md text-primary hover:underline" data-design-text-token="label-md">Open</button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container-low">
+                    <td class="px-4 py-3.5 font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">CFS-DHK-000147</td>
+                    <td class="px-4 py-3.5 font-body text-body-md text-on-surface" data-design-text-token="body-md">Imran Hossain</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">1 King Bed</td>
+                    <td class="px-4 py-3.5 font-mono text-mono-sm text-on-surface text-right tabular-nums" data-design-text-token="mono-sm">BDT 98,500</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
+                        <span class="font-label text-label-sm" data-design-text-token="label-sm">Draft</span>
+                      </span>
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                      <button type="button" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">Resume</button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container-low">
+                    <td class="px-4 py-3.5 font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">CFS-DHK-000146</td>
+                    <td class="px-4 py-3.5 font-body text-body-md text-on-surface" data-design-text-token="body-md">Farhana Yasmin</td>
+                    <td class="px-4 py-3.5 font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">2 Beds · 1 Sofa</td>
+                    <td class="px-4 py-3.5 font-mono text-mono-sm text-on-surface text-right tabular-nums" data-design-text-token="mono-sm">BDT 265,000</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container">
+                        <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+                        <span class="font-label text-label-sm" data-design-text-token="label-sm">Partially Paid</span>
+                      </span>
+                    </td>
+                    <td class="px-4 py-3.5 text-right">
+                      <button type="button" class="font-label text-label-md text-primary hover:underline" data-design-text-token="label-md">Add Payment</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Upcoming Deliveries -->
+          <section class="lg:col-span-4 bg-surface border border-outline-variant rounded-md overflow-hidden flex flex-col">
+            <header class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Upcoming Deliveries</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Dhaka Gulshan scheduled handoffs</p>
+              </div>
+              <a href="#" class="font-label text-label-md text-secondary hover:underline" data-design-text-token="label-md">All</a>
+            </header>
+            <div class="divide-y divide-outline-variant">
+              <div class="px-5 py-4 flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">CFS-DHK-000145</span>
+                  <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Today · 4:00 PM</span>
+                </div>
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Sultana Razia</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Banani Rd 11 · 3-Seater Velvet Sofa</p>
+              </div>
+              <div class="px-5 py-4 flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">CFS-DHK-000142</span>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Dec 07</span>
+                </div>
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Kamal Uddin Bhuiyan</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Baridhara DOHS · 1 King Storage Bed</p>
+              </div>
+              <div class="px-5 py-4 flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">CFS-DHK-000139</span>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Dec 09</span>
+                </div>
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Dr. Shireen Akhter</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Uttara Sector 7 · L-Shape Sofa + 2 Beds</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+  </script>
+
+
+</body></html>

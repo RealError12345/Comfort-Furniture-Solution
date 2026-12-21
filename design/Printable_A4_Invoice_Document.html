@@ -1,0 +1,851 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Printable A4 Invoice — CFS-DHK-000149</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="19ef3936a3f81a83===../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6E3FF',
+        'on-primary-container': '#001B3D',
+        'secondary': '#006A63',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#99EFE5',
+        'on-secondary-container': '#003733',
+        'tertiary': '#465F88',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#ECF0FF',
+        'on-tertiary-container': '#143057',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F8FAFC',
+        'on-background': '#0B1C30',
+        'surface': '#FFFFFF',
+        'on-surface': '#0B1C30',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'surface-container-highest': '#CBD5E1',
+        'surface-variant': '#E2E8F0',
+        'on-surface-variant': '#44474E',
+        'outline': '#64748B',
+        'outline-variant': '#E2E8F0',
+        'inverse-surface': '#0B1C30',
+        'inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @page {
+      size: A4;
+      margin: 12mm;
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      .a4-page {
+        border: none !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always;
+      }
+      .a4-page:last-child {
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased p-4">
+
+  <div class="max-w-[794px] mx-auto flex flex-col gap-6">
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 1 OF 3: OFFICIAL INVOICE, CUSTOMER, FINANCIAL SUMMARY & TERMS    -->
+    <!-- ===================================================================== -->
+    <article class="a4-page bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-6">
+      <div class="flex flex-col gap-6">
+
+        <!-- Header: Company Logo, Name, Contact & Invoice Meta -->
+        <header class="flex flex-wrap items-start justify-between gap-6 border-b-2 border-primary pb-5">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">chair_alt</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-md text-primary tracking-tight" data-design-text-token="headline-md">COMFORT FURNITURE SOLUTION</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Dhaka Gulshan Flagship (DHK) · Road 45, Gulshan-2, Dhaka 1212</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Tel: +880 2-9884512 · Email: orders@comfortfurniture.com.bd</p>
+            </div>
+          </div>
+
+          <div class="text-left sm:text-right">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Official Sales Invoice</span>
+            <p class="font-mono text-headline-sm text-primary tabular-nums mt-1.5" data-design-text-token="headline-sm">CFS-DHK-000149</p>
+            <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Showroom: <span class="text-on-surface font-medium">DHK · Dhaka Gulshan Flagship</span></p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Invoice Date: <span class="font-mono text-mono-sm text-on-surface tabular-nums">05 Dec 2026</span></p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Expected Delivery: <span class="font-mono text-mono-sm text-on-surface tabular-nums">12 Dec 2026</span></p>
+          </div>
+        </header>
+
+        <!-- Customer Details & Order Reference -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-surface-container-low border border-outline-variant rounded p-4">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-label text-label-sm text-secondary uppercase tracking-wider" data-design-text-token="label-sm">Customer Details</h2>
+            <p class="font-title text-title-md text-on-surface mt-1" data-design-text-token="title-md">Nusrat Jahan Ahmed</p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Phone: <span class="font-mono text-mono-sm text-on-surface tabular-nums">+880 1711-482910</span></p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Address: House 24, Road 18, Banani, Dhaka 1213</p>
+          </div>
+          <div class="flex flex-col gap-0.5 sm:border-l sm:border-outline-variant sm:pl-4">
+            <h2 class="font-label text-label-sm text-secondary uppercase tracking-wider" data-design-text-token="label-sm">Order &amp; Showroom Reference</h2>
+            <p class="font-body text-body-sm text-on-surface mt-1" data-design-text-token="body-sm">Sales Representative: <span class="font-medium">Arif Rahman (DHK)</span></p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Attached Specifications: <span class="text-on-surface font-medium">1 Bed Form, 1 Sofa Form</span></p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Payment Status: <span class="inline-block px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Partially Paid</span></p>
+          </div>
+        </section>
+
+        <!-- Financial Summary Table -->
+        <section class="flex flex-col gap-3">
+          <h2 class="font-label text-label-md text-primary uppercase tracking-wider" data-design-text-token="label-md">Order &amp; Financial Summary</h2>
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-tertiary-container text-on-tertiary-container border-b border-outline-variant">
+                <tr>
+                  <th scope="col" class="px-3.5 py-2.5 font-label text-label-md whitespace-nowrap"><span data-design-text-token="label-md">Form / Item</span></th>
+                  <th scope="col" class="px-3.5 py-2.5 font-label text-label-md"><span data-design-text-token="label-md">Specification Summary</span></th>
+                  <th scope="col" class="px-3.5 py-2.5 font-label text-label-md text-center"><span data-design-text-token="label-md">Qty</span></th>
+                  <th scope="col" class="px-3.5 py-2.5 font-label text-label-md text-right whitespace-nowrap"><span data-design-text-token="label-md">Amount (BDT)</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant bg-surface">
+                <tr>
+                  <td class="px-3.5 py-3 align-top whitespace-nowrap">
+                    <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Bed Order Form #1</p>
+                    <p class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Page 2 Attached</p>
+                  </td>
+                  <td class="px-3.5 py-3 align-top">
+                    <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">King Size Hydraulic Storage Bed — Charcoal</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">84&#34; × 72&#34; · Chittagong Teak · Charcoal Linen #CL-14</p>
+                  </td>
+                  <td class="px-3.5 py-3 align-top text-center font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">1</td>
+                  <td class="px-3.5 py-3 align-top text-right font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-md">82,000.00</td>
+                </tr>
+                <tr>
+                  <td class="px-3.5 py-3 align-top whitespace-nowrap">
+                    <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Sofa Order Form #2</p>
+                    <p class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Page 3 Attached</p>
+                  </td>
+                  <td class="px-3.5 py-3 align-top">
+                    <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Verona L-Shape Lounge — Slate Teal</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">112&#34; × 68&#34; Left Divan · 40D Foam · Linen #ST-08</p>
+                  </td>
+                  <td class="px-3.5 py-3 align-top text-center font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">1</td>
+                  <td class="px-3.5 py-3 align-top text-right font-mono text-mono-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-md">88,000.00</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Totals & Highlighted Grand Total / Due Amount -->
+            <div class="border-t border-outline-variant bg-surface-container-low p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+              <div class="sm:col-span-5 flex flex-col gap-1">
+                <p class="font-label text-label-sm text-secondary uppercase" data-design-text-token="label-sm">Payment Recorded</p>
+                <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Bank Transfer / bKash (TRX-88412)</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Advance deposit received 05 Dec 2026.</p>
+              </div>
+              <div class="sm:col-span-7 flex flex-col gap-1.5">
+                <div class="flex justify-between text-body-sm text-on-surface-variant">
+                  <span data-design-text-token="body-sm">Product Subtotal</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">170,000.00</span>
+                </div>
+                <div class="flex justify-between text-body-sm text-on-surface-variant">
+                  <span data-design-text-token="body-sm">Delivery &amp; Installation Fee</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">3,500.00</span>
+                </div>
+                <div class="flex justify-between text-body-sm text-on-surface-variant">
+                  <span data-design-text-token="body-sm">VAT (7.5%)</span>
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">12,750.00</span>
+                </div>
+                <div class="flex justify-between text-body-sm text-on-surface-variant">
+                  <span data-design-text-token="body-sm">Showroom Discount</span>
+                  <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">- 2,000.00</span>
+                </div>
+
+                <!-- Highlighted Grand Total -->
+                <div class="flex justify-between items-center gap-4 bg-primary-container/50 border border-primary/25 rounded px-3 py-2 mt-1">
+                  <span class="font-title text-title-md text-primary" data-design-text-token="title-md">Grand Total</span>
+                  <span class="font-headline text-headline-sm text-primary font-mono tabular-nums whitespace-nowrap" data-design-text-token="headline-sm">BDT 184,250.00</span>
+                </div>
+
+                <div class="flex justify-between text-body-sm text-on-surface pt-1">
+                  <span data-design-text-token="body-sm">Paid Amount</span>
+                  <span class="font-mono text-mono-sm text-success tabular-nums" data-design-text-token="mono-sm">BDT 120,000.00</span>
+                </div>
+
+                <!-- Highlighted Due Amount -->
+                <div class="flex justify-between items-center gap-4 bg-warning-container/70 border border-warning/30 rounded px-3 py-2">
+                  <span class="font-label text-label-lg text-on-warning-container" data-design-text-token="label-lg">Due Amount</span>
+                  <span class="font-headline text-headline-sm text-on-warning-container font-mono tabular-nums whitespace-nowrap" data-design-text-token="headline-sm">BDT 64,250.00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Customer Acknowledgement & Signatures -->
+        <section class="flex flex-col gap-3">
+          <div class="flex items-start gap-2.5 bg-surface-container-low border border-outline-variant rounded px-3.5 py-2.5">
+            <span class="material-symbols-outlined text-[18px] text-secondary mt-0.5" aria-hidden="true">check_box</span>
+            <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+              <strong>Customer Acknowledgement:</strong> I have reviewed and approved all attached Bed and Sofa specification forms, dimensions, fabric codes, drawings, and financial terms on this invoice.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="border border-outline rounded p-3 bg-surface flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-primary uppercase" data-design-text-token="label-sm">Customer Signature</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">05 Dec 2026</span>
+              </div>
+              <div class="h-14 border-b border-outline-variant flex items-center justify-center">
+                <svg viewBox="0 0 200 44" class="h-11 text-on-surface" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Customer signature">
+                  <path d="M18 32 C 26 12, 34 12, 36 30 C 38 22, 48 18, 54 28 C 60 20, 72 16, 78 26 C 88 24, 108 14, 126 24 C 138 28, 152 20, 174 23"></path>
+                </svg>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Nusrat Jahan Ahmed</p>
+            </div>
+
+            <div class="border border-outline rounded p-3 bg-surface flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-secondary uppercase" data-design-text-token="label-sm">Authorized Staff Signature</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">05 Dec 2026</span>
+              </div>
+              <div class="h-14 border-b border-outline-variant flex items-center justify-center">
+                <svg viewBox="0 0 200 44" class="h-11 text-primary" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Authorized staff signature">
+                  <path d="M22 34 L 34 10 L 42 32 M 26 24 L 40 24 M 52 28 C 62 14, 74 28, 84 18 C 94 28, 110 18, 128 24 C 142 26, 156 18, 172 22"></path>
+                </svg>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Arif Rahman · Dhaka Gulshan Flagship (DHK)</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Page 1 Footer -->
+      <footer class="border-t border-outline-variant pt-3 flex items-center justify-between text-body-sm text-on-surface-variant">
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Invoice: CFS-DHK-000149 · Comfort Furniture Solution</span>
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Page 1 of 4</span>
+      </footer>
+    </article>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2 OF 4: ATTACHED BED ORDER FORM #1                               -->
+    <!-- ===================================================================== -->
+    <article class="a4-page bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      <div class="flex flex-col gap-3">
+
+        <!-- Form Banner -->
+        <header class="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
+          <div>
+            <p class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">COMFORT FURNITURE SOLUTION</p>
+            <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">BED ORDER FORM</p>
+          </div>
+          <div class="text-right font-body text-body-sm text-on-surface-variant">
+            <p><span class="font-medium text-on-surface">Invoice Number:</span> <span class="font-mono text-mono-sm text-primary">CFS-DHK-000149</span></p>
+            <p><span class="font-medium text-on-surface">Customer Name:</span> Nusrat Jahan Ahmed</p>
+          </div>
+        </header>
+
+        <!-- Top Metadata Row -->
+        <div class="grid grid-cols-12 gap-3 text-body-sm border border-outline-variant rounded p-2.5 bg-surface-container-low">
+          <div class="col-span-5"><span class="font-medium text-on-surface">Product Type:</span> Upholstered Storage Bed</div>
+          <div class="col-span-4"><span class="font-medium text-on-surface">Product Name:</span> Royal Tufted King Bed</div>
+          <div class="col-span-3 text-right font-medium text-primary">[ ] Ready Stock   [✓] Customised</div>
+        </div>
+
+        <!-- BED SIZE -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-tertiary-container px-3 py-1 border-b border-outline-variant text-center">
+            <h3 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">BED SIZE</h3>
+          </div>
+          <div class="grid grid-cols-4 divide-x divide-outline-variant text-center py-2 font-body text-body-sm">
+            <span class="font-semibold text-primary">[✓] KING (7/6 ft)</span>
+            <span class="text-on-surface-variant">[ ] QUEEN (7/5 ft)</span>
+            <span class="text-on-surface-variant">[ ] DOUBLE</span>
+            <span class="text-on-surface-variant">[ ] CUSTOMISED</span>
+          </div>
+        </div>
+
+        <!-- BED SIZE CUSTOMISATION DETAILS -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
+            <h3 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">BED SIZE CUSTOMISATION DETAILS</h3>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-outline-variant">
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface w-2/5 border-r border-outline-variant">Length</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">84&#34; (7 ft)</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Width</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">72&#34; (6 ft)</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Note</td>
+                  <td class="px-2.5 py-1.5 text-on-surface">Standard mattress recess 2 inches</td>
+                </tr>
+              </tbody>
+            </table>
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface w-2/5 border-r border-outline-variant">Height (from floor)</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">16&#34;</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Leg Height</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">3.5&#34;</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Leg Type</td>
+                  <td class="px-2.5 py-1.5 text-on-surface">Solid Teak Tapered</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BEDHEAD SIZE + BEDHEAD CUSTOMISATION DETAILS -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-tertiary-container px-3 py-1 border-b border-outline-variant flex items-center justify-between text-body-sm">
+            <h3 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">BEDHEAD SIZE</h3>
+            <span class="font-medium text-primary">[ ] STANDARD   [✓] CUSTOMISED</span>
+          </div>
+          <div class="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
+            <h4 class="font-label text-label-sm text-primary tracking-wider">BEDHEAD CUSTOMISATION DETAILS</h4>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-outline-variant">
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface w-2/5 border-r border-outline-variant">Height</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">48&#34; total height</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Thickness</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">4.5&#34;</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Design</td>
+                  <td class="px-2.5 py-1.5 text-on-surface">Diamond Tufted · Deep Button</td>
+                </tr>
+              </tbody>
+            </table>
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface w-2/5 border-r border-outline-variant">Swing</td>
+                  <td class="px-2.5 py-1.5 text-on-surface">Fixed Wing</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Width</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">76&#34;</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Extra Note</td>
+                  <td class="px-2.5 py-1.5 text-on-surface">Matching piping along border</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Slat | (হাইসা) + Slat | (হাইসা) CUSTOMISATION DETAILS -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-tertiary-container px-3 py-1 border-b border-outline-variant flex items-center justify-between text-body-sm">
+            <h3 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">Slat | (হাইসা)</h3>
+            <span class="font-medium text-primary">[ ] STANDARD   [✓] CUSTOMISED</span>
+          </div>
+          <div class="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
+            <h4 class="font-label text-label-sm text-primary tracking-wider">Slat | (হাইসা) CUSTOMISATION DETAILS</h4>
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-outline-variant">
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface w-2/5 border-r border-outline-variant">Height</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">12.5&#34;</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Thickness</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">2.5&#34;</td>
+                </tr>
+              </tbody>
+            </table>
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface w-2/5 border-r border-outline-variant">Mattress Space</td>
+                  <td class="px-2.5 py-1.5 font-mono text-mono-sm text-on-surface">2.0&#34;</td>
+                </tr>
+                <tr>
+                  <td class="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm text-on-surface border-r border-outline-variant">Extra Note</td>
+                  <td class="px-2.5 py-1.5 text-on-surface">Chittagong Teak + 18mm Ply</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- FABRIC DETAILS & STORAGE SPACIFICATION -->
+        <div class="grid grid-cols-12 gap-3">
+          <div class="col-span-7 border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-3 py-1 border-b border-outline-variant">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">FABRIC DETAILS</h3>
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 p-2.5 text-body-sm">
+              <div><span class="font-medium">BODY:</span> <span class="font-mono text-mono-sm">Charcoal Linen #CL-14</span></div>
+              <div><span class="font-medium">SEAT:</span> <span class="font-mono text-mono-sm">Charcoal Linen #CL-14</span></div>
+              <div><span class="font-medium">BACK CUSHON:</span> —</div>
+              <div><span class="font-medium">SMALL CUSHON:</span> —</div>
+            </div>
+          </div>
+
+          <div class="col-span-5 border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-3 py-1 border-b border-outline-variant">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">STORAGE SPACIFICATION</h3>
+            </div>
+            <div class="p-2.5 text-body-sm flex flex-col gap-1">
+              <div><span class="font-medium">BED STORAGE:</span> <span class="text-primary font-medium">[✓] YES   [ ] NO</span></div>
+              <div><span class="font-medium">STORAGE LOCATION:</span> Hydraulic Box (Center)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drawing -->
+        <div class="border border-outline rounded bg-surface p-3 flex flex-col gap-1">
+          <h3 class="font-label text-label-sm text-secondary uppercase tracking-wider">Drawing</h3>
+          <div class="flex items-center justify-center h-28">
+            <svg viewBox="0 0 360 110" class="h-24 text-primary" fill="none" stroke="currentColor" stroke-width="1.5" aria-label="Bed order technical sketch">
+              <rect x="40" y="12" width="28" height="84" rx="3" stroke-width="2"></rect>
+              <line x1="54" y1="20" x2="54" y2="88" stroke-dasharray="3 3"></line>
+              <rect x="68" y="16" width="210" height="76" rx="3" stroke-width="1.8"></rect>
+              <rect x="74" y="22" width="38" height="28" rx="3"></rect>
+              <rect x="74" y="58" width="38" height="28" rx="3"></rect>
+              <line x1="140" y1="34" x2="250" y2="34" stroke-dasharray="4 3"></line>
+              <line x1="140" y1="74" x2="250" y2="74" stroke-dasharray="4 3"></line>
+              <text x="132" y="58" fill="currentColor" stroke="none" font-size="11" font-family="monospace">84&#34; × 72&#34; HYDRAULIC</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Acknowledgement & Inline Signature Row -->
+        <div class="flex flex-col gap-2 pt-1 text-body-sm">
+          <p class="text-on-surface">[✓] I confirm all dimensions, fabric codes, storage specification, and drawing above are accurate.</p>
+          <div class="grid grid-cols-12 gap-3 pt-1">
+            <div class="col-span-5 border-b border-outline pb-1"><span class="font-medium">Customer Signature:</span> Nusrat Jahan Ahmed</div>
+            <div class="col-span-3 border-b border-outline pb-1"><span class="font-medium">Date:</span> 05 Dec 2026</div>
+            <div class="col-span-4 border-b border-outline pb-1"><span class="font-medium">Sales Representative Signature &amp;Date:</span> Arif Rahman</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Page 2 Footer -->
+      <footer class="border-t border-outline-variant pt-2.5 flex items-center justify-between text-body-sm text-on-surface-variant">
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Invoice: CFS-DHK-000149 · COMFORT FURNITURE SOLUTION</span>
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Page 2 of 4</span>
+      </footer>
+    </article>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3 OF 4: ATTACHED SOFA / COUCH ORDER FORM #2                      -->
+    <!-- ===================================================================== -->
+    <article class="a4-page bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      <div class="flex flex-col gap-3">
+
+        <!-- Form Banner -->
+        <header class="flex items-start justify-between gap-4 border-b-2 border-secondary pb-2.5">
+          <div>
+            <p class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">COMFORT FURNITURE SOLUTION</p>
+            <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">SOFA / COUCH ORDER FORM</p>
+          </div>
+          <div class="text-right font-body text-body-sm text-on-surface-variant">
+            <p><span class="font-medium text-on-surface">Invoice Number:</span> <span class="font-mono text-mono-sm text-primary">CFS-DHK-000149</span></p>
+            <p><span class="font-medium text-on-surface">Customer Name:</span> Nusrat Jahan Ahmed</p>
+          </div>
+        </header>
+
+        <!-- Top Metadata Row -->
+        <div class="grid grid-cols-12 gap-3 text-body-sm border border-outline-variant rounded p-2.5 bg-surface-container-low">
+          <div class="col-span-5"><span class="font-medium text-on-surface">Product Type:</span> L-Shape Sectional</div>
+          <div class="col-span-4"><span class="font-medium text-on-surface">Product Name:</span> Verona Lounge</div>
+          <div class="col-span-3 text-right font-medium text-primary">[ ] Ready Stock   [✓] Customised</div>
+        </div>
+
+        <!-- SOFA/COUCH/LOUNGE TYPE -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-tertiary-container px-3 py-1 border-b border-outline-variant text-center">
+            <h3 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">SOFA/COUCH/LOUNGE TYPE</h3>
+          </div>
+          <div class="grid grid-cols-6 divide-x divide-outline-variant text-center py-1.5 font-body text-body-sm">
+            <div><span class="font-semibold text-primary block">[✓] L-SHAPE</span><span class="text-label-sm text-on-surface-variant">Qnt: 1</span></div>
+            <div><span class="text-on-surface-variant block">[ ] I-SHAPE</span><span class="text-label-sm text-on-surface-variant">Qnt: —</span></div>
+            <div><span class="text-on-surface-variant block">[ ] 3-SEATER</span><span class="text-label-sm text-on-surface-variant">Qnt: —</span></div>
+            <div><span class="text-on-surface-variant block">[ ] 2-SEATER</span><span class="text-label-sm text-on-surface-variant">Qnt: —</span></div>
+            <div><span class="text-on-surface-variant block">[ ] 1-SEATER</span><span class="text-label-sm text-on-surface-variant">Qnt: —</span></div>
+            <div><span class="text-on-surface-variant block">[ ] CUSTOM</span><span class="text-label-sm text-on-surface-variant">Qnt: —</span></div>
+          </div>
+        </div>
+
+        <!-- 3-Column Row 1: SOFA/COUCH DETAILS | DIVAN/CHAISE SPECIFICATION | 1/2/3-SEATER SIZE -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">SOFA/COUCH DETAILS</h3>
+            </div>
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">Size / Width</td><td class="px-2 py-1 font-mono text-mono-sm">112&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Height</td><td class="px-2 py-1 font-mono text-mono-sm">34&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Depth</td><td class="px-2 py-1 font-mono text-mono-sm">36&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Seat</td><td class="px-2 py-1">Single Seat</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Note</td><td class="px-2 py-1">Double-stitched piping</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">DIVAN/CHAISE SPECIFICATION</h3>
+            </div>
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">Length</td><td class="px-2 py-1 font-mono text-mono-sm">68&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Width</td><td class="px-2 py-1 font-mono text-mono-sm">36&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Position</td><td class="px-2 py-1">Left Facing</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Corner</td><td class="px-2 py-1">Square Corner</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Note</td><td class="px-2 py-1">Seamless chaise join</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">1/2/3-SEATER SIZE</h3>
+            </div>
+            <table class="w-full text-left border-collapse text-body-sm">
+              <tbody class="divide-y divide-outline-variant">
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">3-Seater</td><td class="px-2 py-1 font-mono text-mono-sm">76&#34; × 36&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">2-Seater</td><td class="px-2 py-1 font-mono text-mono-sm">—</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">1-Seater</td><td class="px-2 py-1 font-mono text-mono-sm">—</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Seat Height</td><td class="px-2 py-1 font-mono text-mono-sm">17.5&#34;</td></tr>
+                <tr><td class="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">Note</td><td class="px-2 py-1">—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3-Column Row 2: FRAME SPECIFICATION | LEG SPECIFICATION | FOAM SPECIFICATION -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">FRAME SPECIFICATION</h3>
+            </div>
+            <div class="p-2 text-body-sm flex flex-col gap-0.5">
+              <div><span class="font-medium">Wood:</span> Seasoned Chittagong Teak</div>
+              <div><span class="font-medium">Note:</span> Kiln-dried &amp; corner braced</div>
+            </div>
+          </div>
+
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">LEG SPECIFICATION</h3>
+            </div>
+            <div class="p-2 text-body-sm flex flex-col gap-0.5">
+              <div><span class="font-medium">Type:</span> Brushed Brass</div>
+              <div><span class="font-medium">Height:</span> 5&#34;</div>
+            </div>
+          </div>
+
+          <div class="border border-outline-variant rounded overflow-hidden">
+            <div class="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+              <h3 class="font-label text-label-sm text-primary tracking-wider">FOAM SPECIFICATION</h3>
+            </div>
+            <div class="p-2 text-body-sm flex flex-col gap-0.5">
+              <div><span class="font-medium">Type:</span> 40D High-Resilience Foam</div>
+              <div><span class="font-medium">Feel:</span> Medium-Firm</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CUSHON SPECIFICATION (7-column table) -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
+            <h3 class="font-label text-label-sm text-primary tracking-wider">CUSHON SPECIFICATION</h3>
+          </div>
+          <table class="w-full text-left border-collapse text-body-sm">
+            <thead class="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+              <tr>
+                <th class="px-2 py-1 border-r border-outline-variant">CUSHON TYPE</th>
+                <th class="px-2 py-1 border-r border-outline-variant">QNT</th>
+                <th class="px-2 py-1 border-r border-outline-variant">SIZE</th>
+                <th class="px-2 py-1 border-r border-outline-variant">FILLING</th>
+                <th class="px-2 py-1 border-r border-outline-variant">PIPING</th>
+                <th class="px-2 py-1 border-r border-outline-variant">ZIP</th>
+                <th class="px-2 py-1">NOTE</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr>
+                <td class="px-2 py-1 font-medium border-r border-outline-variant">BACK pillow</td>
+                <td class="px-2 py-1 font-mono border-r border-outline-variant">3</td>
+                <td class="px-2 py-1 font-mono border-r border-outline-variant">24&#34;×20&#34;</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Microfiber</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Yes</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Hidden</td>
+                <td class="px-2 py-1">Matching Teal</td>
+              </tr>
+              <tr>
+                <td class="px-2 py-1 font-medium border-r border-outline-variant">SMALL CUSHON</td>
+                <td class="px-2 py-1 font-mono border-r border-outline-variant">2</td>
+                <td class="px-2 py-1 font-mono border-r border-outline-variant">16&#34;×16&#34;</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Polyfill</td>
+                <td class="px-2 py-1 border-r border-outline-variant">No</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Hidden</td>
+                <td class="px-2 py-1">Warm Sand #WS-02</td>
+              </tr>
+              <tr>
+                <td class="px-2 py-1 font-medium border-r border-outline-variant">EXTRA CUSHON</td>
+                <td class="px-2 py-1 font-mono border-r border-outline-variant">1</td>
+                <td class="px-2 py-1 font-mono border-r border-outline-variant">20&#34;×12&#34;</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Lumbar Foam</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Yes</td>
+                <td class="px-2 py-1 border-r border-outline-variant">Hidden</td>
+                <td class="px-2 py-1">Chaise bolster</td>
+              </tr>
+              <tr>
+                <td class="px-2 py-1 font-medium border-r border-outline-variant">NOTE:</td>
+                <td colspan="6" class="px-2 py-1">Removable zippered covers on all cushions.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- FABRIC DETAILS & Extra Note: -->
+        <div class="border border-outline-variant rounded overflow-hidden">
+          <div class="bg-surface-container px-3 py-1 border-b border-outline-variant">
+            <h3 class="font-label text-label-sm text-primary tracking-wider">FABRIC DETAILS</h3>
+          </div>
+          <div class="grid grid-cols-4 divide-x divide-outline-variant text-body-sm">
+            <div class="p-2"><span class="font-medium block text-label-sm text-on-surface-variant">BODY:</span><span class="font-mono text-mono-sm">Slate Teal #ST-08</span></div>
+            <div class="p-2"><span class="font-medium block text-label-sm text-on-surface-variant">SEAT:</span><span class="font-mono text-mono-sm">Slate Teal #ST-08</span></div>
+            <div class="p-2"><span class="font-medium block text-label-sm text-on-surface-variant">BACK PILLOW:</span><span class="font-mono text-mono-sm">Slate Teal #ST-08</span></div>
+            <div class="p-2"><span class="font-medium block text-label-sm text-on-surface-variant">CUSHON:</span><span class="font-mono text-mono-sm">Warm Sand #WS-02</span></div>
+          </div>
+          <div class="px-3 py-1.5 border-t border-outline-variant bg-surface-container-low text-body-sm">
+            <span class="font-medium mr-1">Extra Note:</span> Removable zippered seat covers; 40D foam density confirmed.
+          </div>
+        </div>
+
+        <!-- Drawing -->
+        <div class="border border-outline rounded bg-surface p-2.5 flex flex-col gap-1">
+          <h3 class="font-label text-label-sm text-secondary uppercase tracking-wider">Drawing</h3>
+          <div class="flex items-center justify-center h-24">
+            <svg viewBox="0 0 360 110" class="h-20 text-secondary" fill="none" stroke="currentColor" stroke-width="1.5" aria-label="Sofa order technical sketch">
+              <rect x="45" y="18" width="185" height="48" rx="3" stroke-width="1.8"></rect>
+              <rect x="230" y="18" width="75" height="80" rx="3" stroke-width="1.8"></rect>
+              <line x1="106" y1="18" x2="106" y2="66"></line>
+              <line x1="168" y1="18" x2="168" y2="66"></line>
+              <rect x="45" y="10" width="260" height="8" rx="2"></rect>
+              <text x="82" y="88" fill="currentColor" stroke="none" font-size="11" font-family="monospace">112&#34; × 68&#34; LEFT DIVAN</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Acknowledgement & Inline Signature Row -->
+        <div class="flex flex-col gap-2 pt-1 text-body-sm">
+          <p class="text-on-surface">[✓] I confirm all dimensions, fabric codes, cushion specification, and drawing above are accurate.</p>
+          <div class="grid grid-cols-12 gap-3 pt-1">
+            <div class="col-span-5 border-b border-outline pb-1"><span class="font-medium">Customer Signature:</span> Nusrat Jahan Ahmed</div>
+            <div class="col-span-3 border-b border-outline pb-1"><span class="font-medium">Date:</span> 05 Dec 2026</div>
+            <div class="col-span-4 border-b border-outline pb-1"><span class="font-medium">Sales Representative Signature &amp;Date:</span> Arif Rahman</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Page 3 Footer -->
+      <footer class="border-t border-outline-variant pt-2.5 flex items-center justify-between text-body-sm text-on-surface-variant">
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Invoice: CFS-DHK-000149 · COMFORT FURNITURE SOLUTION</span>
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Page 3 of 4</span>
+      </footer>
+    </article>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 4 OF 4 (FINAL PAGE): DIGITAL TERMS & CONDITIONS AGREEMENT        -->
+    <!-- ===================================================================== -->
+    <article class="a4-page bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-5">
+      <div class="flex flex-col gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-primary pb-3">
+          <div>
+            <p class="font-label text-label-sm text-secondary uppercase tracking-wider" data-design-text-token="label-sm">COMFORT FURNITURE SOLUTION · Standard Agreement</p>
+            <h2 class="font-headline text-headline-md text-primary" data-design-text-token="headline-md">Terms &amp; Conditions</h2>
+          </div>
+          <div class="text-left sm:text-right">
+            <p class="font-mono text-mono-md text-primary tabular-nums" data-design-text-token="mono-md">CFS-DHK-000149</p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Nusrat Jahan Ahmed · DHK</p>
+          </div>
+        </header>
+
+        <div class="flex flex-col gap-3 text-body-sm text-on-surface leading-relaxed">
+          <p data-design-text-token="body-sm">Thanks for purchasing our products.</p>
+          <p data-design-text-token="body-sm">In the event of change of mind or order cancellation, you are eligible for a full reimbursement within 24 hours of your purchase.</p>
+          <p data-design-text-token="body-sm">After the 24-hours cooling off period manufacturing will commence and you will no longer be eligible to receive a refund.</p>
+
+          <div class="bg-surface-container-low border border-outline-variant rounded p-4 flex flex-col gap-2">
+            <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">Additional Information</h3>
+            <p data-design-text-token="body-sm"><strong>I. Cooling off period does not apply on urgent orders:</strong> Please note that no refunds will be issued for transactions involving expedited or time-sensitive services as the resources and efforts required for immediate processing are allocated immediately. The following policy applies for urgent orders placed:</p>
+            <ol class="list-decimal pl-5 flex flex-col gap-1">
+              <li data-design-text-token="body-sm">If you wish to cancel the purchase after an urgent order is placed, the deposit is considered non-refundable.</li>
+              <li data-design-text-token="body-sm">CFS will not cover the cost of material replacement for change of mind. We may accommodate change at an additional cost depending on the material to be replaced.</li>
+            </ol>
+            <p class="pt-1" data-design-text-token="body-sm"><strong>II. Display items/floor stock/Spot Purchase</strong></p>
+            <p data-design-text-token="body-sm">All sales of floor stock items are final. Full payment is required on purchase. We do not offer refunds, returns, or exchanges for floor stock purchases. Customers are encouraged to thoroughly inspect the product before purchase.</p>
+          </div>
+
+          <p data-design-text-token="body-sm">We encourage our customers to visit our showrooms to see our products before finalising a purchase.</p>
+
+          <div class="border border-outline-variant rounded p-4 flex flex-col gap-1.5">
+            <h3 class="font-title text-title-md text-primary" data-design-text-token="title-md">Warranty Disclaimer</h3>
+            <p data-design-text-token="body-sm">The limited warranty applies to physical goods purchased from Comfort Furniture Solution.</p>
+            <p data-design-text-token="body-sm">The limited warranty covers defects in material or workmanship of frame and foam under normal use during the warranty period.</p>
+            <p data-design-text-token="body-sm">During the warranty period, Comfort Furniture Solution will repair or replace the above defect using new or refurbished parts that proved defective at no cost.</p>
+            <p data-design-text-token="body-sm">The limited warranty does not cover problems that result from accident, misuse or consumer negligence.</p>
+            <p data-design-text-token="body-sm">Repair or replacement of parts outside the warranty will incur additional cost(s).</p>
+          </div>
+
+          <p class="bg-surface-container-low border border-outline-variant rounded px-4 py-2.5 italic text-on-surface" data-design-text-token="body-sm">
+            “For the customer’s information, this invoice includes a value-added tax (VAT) at a rate of 7.5%.”
+          </p>
+
+          <div class="border border-outline rounded p-4 flex flex-col gap-5 mt-1">
+            <div class="flex items-center gap-2.5">
+              <span class="w-4 h-4 rounded-sm border border-outline inline-block shrink-0" aria-hidden="true"></span>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">I fully understand and accept the terms and conditions outlined in this agreement.</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
+              <div class="border-t border-outline pt-1.5">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Customer signature</span>
+              </div>
+              <div class="border-t border-outline pt-1.5 text-left sm:text-right">
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Date: 05 Dec 2026</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page 4 Footer -->
+      <footer class="border-t border-outline-variant pt-3 flex items-center justify-between text-body-sm text-on-surface-variant">
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Invoice: CFS-DHK-000149 · Comfort Furniture Solution</span>
+        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Page 4 of 4</span>
+      </footer>
+    </article>
+
+  </div>
+
+
+
+</body></html>

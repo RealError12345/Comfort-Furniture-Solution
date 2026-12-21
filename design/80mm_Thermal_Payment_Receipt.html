@@ -1,0 +1,277 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>80mm Thermal Payment Receipt — CFS-DHK-000149</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="19ef3936a3f81a83===../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6E3FF',
+        'on-primary-container': '#001B3D',
+        'secondary': '#006A63',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#99EFE5',
+        'on-secondary-container': '#003733',
+        'tertiary': '#465F88',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#ECF0FF',
+        'on-tertiary-container': '#143057',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F8FAFC',
+        'on-background': '#0B1C30',
+        'surface': '#FFFFFF',
+        'on-surface': '#0B1C30',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'surface-container-highest': '#CBD5E1',
+        'surface-variant': '#E2E8F0',
+        'on-surface-variant': '#44474E',
+        'outline': '#64748B',
+        'outline-variant': '#E2E8F0',
+        'inverse-surface': '#0B1C30',
+        'inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    @page {
+      size: 80mm auto;
+      margin: 4mm;
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+      }
+      .thermal-strip {
+        border: none !important;
+        width: 80mm !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased p-2">
+
+  <!-- 80mm (~302px-320px) Thermal Receipt Strip -->
+  <article class="thermal-strip w-full max-w-[304px] mx-auto bg-surface border border-outline-variant px-4 py-5 flex flex-col gap-3">
+
+    <!-- Store Header -->
+    <header class="text-center flex flex-col items-center gap-0.5 border-b border-dashed border-outline pb-3">
+      <p class="font-headline text-title-md text-primary tracking-tight" data-design-text-token="title-md">COMFORT FURNITURE SOLUTION</p>
+      <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Dhaka Gulshan Flagship (DHK)</p>
+      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Road 45, Gulshan-2, Dhaka 1212</p>
+      <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Tel: +880 2-9884512</p>
+    </header>
+
+    <!-- Receipt Title & Meta -->
+    <section class="flex flex-col gap-1 border-b border-dashed border-outline pb-3">
+      <p class="text-center font-label text-label-md text-primary uppercase tracking-wider mb-1" data-design-text-token="label-md">Payment Receipt</p>
+      <div class="flex justify-between font-body text-body-sm">
+        <span class="text-on-surface-variant" data-design-text-token="body-sm">Receipt No:</span>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">RCP-DHK-000412</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm">
+        <span class="text-on-surface-variant" data-design-text-token="body-sm">Invoice No:</span>
+        <span class="font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">CFS-DHK-000149</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm">
+        <span class="text-on-surface-variant" data-design-text-token="body-sm">Date / Time:</span>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">05/12/26 16:18</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm">
+        <span class="text-on-surface-variant" data-design-text-token="body-sm">Staff:</span>
+        <span class="text-on-surface" data-design-text-token="body-sm">Arif Rahman</span>
+      </div>
+    </section>
+
+    <!-- Customer -->
+    <section class="flex flex-col gap-0.5 border-b border-dashed border-outline pb-3">
+      <span class="font-label text-label-sm text-on-surface-variant uppercase" data-design-text-token="label-sm">Customer</span>
+      <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Nusrat Jahan Ahmed</p>
+      <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">+880 1711-482910</p>
+    </section>
+
+    <!-- Line Items -->
+    <section class="flex flex-col gap-2 border-b border-dashed border-outline pb-3">
+      <div class="flex justify-between font-label text-label-sm text-on-surface-variant uppercase">
+        <span data-design-text-token="label-sm">Item</span>
+        <span data-design-text-token="label-sm">BDT</span>
+      </div>
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">1x King Storage Bed (Form #1)</p>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">84&#34;×72&#34; · Charcoal #CL-14</p>
+        </div>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums shrink-0" data-design-text-token="mono-sm">82,000.00</span>
+      </div>
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">1x Verona L-Shape (Form #2)</p>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">112&#34;×68&#34; · Slate Teal #ST-08</p>
+        </div>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums shrink-0" data-design-text-token="mono-sm">88,000.00</span>
+      </div>
+    </section>
+
+    <!-- Totals & Payment -->
+    <section class="flex flex-col gap-1 border-b border-dashed border-outline pb-3">
+      <div class="flex justify-between font-body text-body-sm text-on-surface-variant">
+        <span data-design-text-token="body-sm">Subtotal</span>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">170,000.00</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm text-on-surface-variant">
+        <span data-design-text-token="body-sm">Delivery Fee</span>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">3,500.00</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm text-on-surface-variant">
+        <span data-design-text-token="body-sm">VAT (7.5%)</span>
+        <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">12,750.00</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm text-on-surface-variant">
+        <span data-design-text-token="body-sm">Discount</span>
+        <span class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">- 2,000.00</span>
+      </div>
+
+      <div class="flex justify-between items-center border-t border-outline-variant pt-1.5 mt-1">
+        <span class="font-label text-label-md text-primary" data-design-text-token="label-md">GRAND TOTAL</span>
+        <span class="font-mono text-mono-md text-primary font-semibold tabular-nums" data-design-text-token="mono-md">184,250.00</span>
+      </div>
+
+      <div class="flex justify-between font-body text-body-sm pt-1">
+        <span class="text-on-surface-variant" data-design-text-token="body-sm">Method:</span>
+        <span class="text-on-surface" data-design-text-token="body-sm">Bank / bKash</span>
+      </div>
+      <div class="flex justify-between font-body text-body-sm">
+        <span class="text-on-surface-variant" data-design-text-token="body-sm">Paid Now:</span>
+        <span class="font-mono text-mono-sm text-success tabular-nums" data-design-text-token="mono-sm">120,000.00</span>
+      </div>
+      <div class="flex justify-between items-center bg-surface-container-low border border-outline-variant rounded px-2 py-1 mt-1">
+        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">DUE BALANCE</span>
+        <span class="font-mono text-mono-md text-warning font-semibold tabular-nums" data-design-text-token="mono-md">64,250.00</span>
+      </div>
+    </section>
+
+    <!-- Footer & Barcode -->
+    <footer class="text-center flex flex-col items-center gap-1.5 pt-1">
+      <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Expected Delivery: <span class="font-mono text-mono-sm tabular-nums">12 Dec 2026</span></p>
+      <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Thank you for your order!</p>
+      <!-- Simple Thermal Barcode Representation -->
+      <svg viewBox="0 0 180 28" class="w-40 h-7 text-on-surface mt-1" fill="currentColor" aria-label="Invoice barcode CFS-DHK-000149">
+        <rect x="4" y="0" width="2" height="24"></rect>
+        <rect x="9" y="0" width="4" height="24"></rect>
+        <rect x="16" y="0" width="1" height="24"></rect>
+        <rect x="20" y="0" width="3" height="24"></rect>
+        <rect x="26" y="0" width="2" height="24"></rect>
+        <rect x="32" y="0" width="5" height="24"></rect>
+        <rect x="40" y="0" width="2" height="24"></rect>
+        <rect x="45" y="0" width="1" height="24"></rect>
+        <rect x="49" y="0" width="4" height="24"></rect>
+        <rect x="56" y="0" width="2" height="24"></rect>
+        <rect x="61" y="0" width="3" height="24"></rect>
+        <rect x="67" y="0" width="1" height="24"></rect>
+        <rect x="71" y="0" width="4" height="24"></rect>
+        <rect x="78" y="0" width="2" height="24"></rect>
+        <rect x="83" y="0" width="2" height="24"></rect>
+        <rect x="88" y="0" width="5" height="24"></rect>
+        <rect x="96" y="0" width="1" height="24"></rect>
+        <rect x="100" y="0" width="3" height="24"></rect>
+        <rect x="106" y="0" width="2" height="24"></rect>
+        <rect x="111" y="0" width="4" height="24"></rect>
+        <rect x="118" y="0" width="1" height="24"></rect>
+        <rect x="122" y="0" width="3" height="24"></rect>
+        <rect x="128" y="0" width="2" height="24"></rect>
+        <rect x="133" y="0" width="4" height="24"></rect>
+        <rect x="140" y="0" width="2" height="24"></rect>
+        <rect x="145" y="0" width="1" height="24"></rect>
+        <rect x="149" y="0" width="3" height="24"></rect>
+        <rect x="155" y="0" width="2" height="24"></rect>
+        <rect x="160" y="0" width="4" height="24"></rect>
+        <rect x="167" y="0" width="2" height="24"></rect>
+        <rect x="172" y="0" width="3" height="24"></rect>
+      </svg>
+      <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">CFS-DHK-000149 · Customer Copy</p>
+    </footer>
+
+  </article>
+
+
+
+</body></html>

@@ -1,0 +1,722 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bed Order Form — COMFORT FURNITURE SOLUTION</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="19ef3936a3f81a83===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6E3FF',
+        'on-primary-container': '#001B3D',
+        'secondary': '#006A63',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#99EFE5',
+        'on-secondary-container': '#003733',
+        'tertiary': '#465F88',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#ECF0FF',
+        'on-tertiary-container': '#143057',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F8FAFC',
+        'on-background': '#0B1C30',
+        'surface': '#FFFFFF',
+        'on-surface': '#0B1C30',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'surface-container-highest': '#CBD5E1',
+        'surface-variant': '#E2E8F0',
+        'on-surface-variant': '#44474E',
+        'outline': '#64748B',
+        'outline-variant': '#E2E8F0',
+        'inverse-surface': '#0B1C30',
+        'inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-inverse-surface/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Staff Sidebar Navigation (7 items) -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 w-[264px] min-h-screen bg-surface border-r border-outline-variant flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chair_alt</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-headline text-label-md text-primary truncate" data-design-text-token="label-md">COMFORT FURNITURE SOLUTION</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales &amp; Order System</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleSidebar()" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="px-4 pt-4 pb-2">
+          <div class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">ASSIGNED SHOWROOM</span>
+              <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">DHK</span>
+            </div>
+            <p class="font-title text-title-md text-primary truncate" data-design-text-token="title-md">Dhaka Gulshan Flagship</p>
+          </div>
+        </div>
+
+        <nav aria-label="Staff Navigation" class="px-3 py-2 flex flex-col gap-1">
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Dashboard</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">add_circle</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Create Invoice</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">All Showroom Invoices</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">groups</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Customers</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">weekend</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Product Catalogue</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Payments</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">local_shipping</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Delivery Status</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-outline-variant">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+            <span data-design-text-token="label-md">AR</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Arif Rahman</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales Executive · DHK</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Contextual Header -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleSidebar()" aria-label="Open navigation" class="lg:hidden p-2 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Bed Order Form</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">CFS-DHK-000149</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Form #1</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Digital reproduction of the official Comfort Furniture Solution bed specification sheet</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" class="px-3.5 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low">
+            <span data-design-text-token="label-md">Back to Invoice</span>
+          </button>
+          <button type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">
+            <span data-design-text-token="label-md">Save Bed Form</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Paper-Faithful Bed Order Form Sheet -->
+      <main class="p-4 lg:p-6 max-w-5xl w-full mx-auto flex flex-col gap-6">
+
+        <form class="bg-surface border border-outline-variant rounded-md p-5 lg:p-8 flex flex-col gap-6">
+
+          <!-- Form Banner Header (exact paper top band) -->
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 min-w-[240px]">
+              <div class="bg-primary text-on-primary px-4 py-1.5">
+                <p class="font-headline text-headline-sm tracking-wide" data-design-text-token="headline-sm">COMFORT FURNITURE SOLUTION</p>
+              </div>
+              <p class="font-label text-label-md text-secondary mt-1.5 tracking-wide" data-design-text-token="label-md">SALES ORDER || BED</p>
+            </div>
+            <div class="w-16 h-14 border border-outline bg-surface flex flex-col items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-[24px]" aria-hidden="true">bed</span>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">CFS</span>
+            </div>
+          </div>
+
+          <!-- Customer Name & Invoice Number Inline Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <label class="flex items-center gap-2">
+              <span class="font-label text-label-md text-on-surface whitespace-nowrap" data-design-text-token="label-md">Customer Name:</span>
+              <input type="text" value="Nusrat Jahan Ahmed" class="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            </label>
+            <label class="flex items-center gap-2">
+              <span class="font-label text-label-md text-on-surface whitespace-nowrap" data-design-text-token="label-md">Invoice Number:</span>
+              <input type="text" value="CFS-DHK-000149" readonly class="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-primary tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            </label>
+          </div>
+
+          <!-- Product Type | Product Name | Ready Stock [ ] | Customised [ ] -->
+          <div class="border border-outline overflow-hidden">
+            <div class="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-outline">
+              <label class="md:col-span-4 px-2.5 py-2 flex items-center gap-2">
+                <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">Product Type:</span>
+                <input type="text" value="Upholstered Bed" class="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0">
+              </label>
+              <label class="md:col-span-4 px-2.5 py-2 flex items-center gap-2">
+                <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">Product Name:</span>
+                <input type="text" value="Royal Tufted King" class="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0">
+              </label>
+              <div class="md:col-span-4 px-3 py-2 flex items-center justify-around gap-4">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Ready Stock</span>
+                  <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Customised</span>
+                  <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: BED SIZE -->
+          <div>
+            <div class="text-center py-1">
+              <h2 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">BED SIZE</h2>
+            </div>
+            <div class="border border-outline grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-outline">
+              <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">KING (7/6 ft)</span>
+                <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+              </label>
+              <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">QUEEN (7/5 ft)</span>
+                <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+              </label>
+              <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">DOUBLE</span>
+                <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+              </label>
+              <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">CUSTOMISED</span>
+                <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+              </label>
+            </div>
+          </div>
+
+          <!-- SECTION: BED SIZE CUSTOMISATION DETAILS -->
+          <div>
+            <div class="text-center py-1">
+              <h2 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">BED SIZE CUSTOMISATION DETAILS</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <!-- Left Table: Length, Width, Note: -->
+              <div class="border border-outline divide-y divide-outline">
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Length</span>
+                  <input type="text" value="84&#34; (7 ft)" class="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Width</span>
+                  <input type="text" value="72&#34; (6 ft)" class="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Note:</span>
+                  <input type="text" value="Standard mattress recess 2 inches" class="col-span-7 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+              </div>
+              <!-- Right Table: Height (from the floor), Leg Height, Leg Type -->
+              <div class="border border-outline divide-y divide-outline">
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Height (from the floor)</span>
+                  <input type="text" value="16&#34;" class="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Leg Height</span>
+                  <input type="text" value="3.5&#34;" class="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Leg Type</span>
+                  <input type="text" value="Solid Teak Tapered" class="col-span-7 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: BEDHEAD SIZE & Slat | (হাইসা) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Left: BEDHEAD SIZE + BEDHEAD CUSTOMISATION DETAILS -->
+            <div class="flex flex-col">
+              <div class="text-center py-1">
+                <h2 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">BEDHEAD SIZE</h2>
+              </div>
+              <div class="border border-outline grid grid-cols-2 divide-x divide-outline">
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">STANDARD</span>
+                  <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">CUSTOMISED</span>
+                  <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+              </div>
+              <div class="text-center py-1 mt-1">
+                <h3 class="font-label text-label-sm text-primary tracking-wider" data-design-text-token="label-sm">BEDHEAD CUSTOMISATION DETAILS</h3>
+              </div>
+              <div class="border border-outline divide-y divide-outline">
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Height</span>
+                  <input type="text" value="48&#34; total height" class="col-span-8 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Other:</span>
+                  <input type="text" value="Diamond button tufting, 4&#34; wing" class="col-span-8 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+              </div>
+            </div>
+
+            <!-- Right: Slat | (হাইসা) + Slat | (হাইসা) CUSTOMISATION DETAILS -->
+            <div class="flex flex-col">
+              <div class="text-center py-1">
+                <h2 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">Slat | (হাইসা)</h2>
+              </div>
+              <div class="border border-outline grid grid-cols-2 divide-x divide-outline">
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">STANDARD</span>
+                  <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">CUSTOMISED</span>
+                  <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+              </div>
+              <div class="text-center py-1 mt-1">
+                <h3 class="font-label text-label-sm text-primary tracking-wider" data-design-text-token="label-sm">Slat | (হাইসা) CUSTOMISATION DETAILS</h3>
+              </div>
+              <div class="border border-outline divide-y divide-outline">
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Height (from the floor)</span>
+                  <input type="text" value="14&#34;" class="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+                <label class="grid grid-cols-12 items-center">
+                  <span class="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline" data-design-text-token="body-sm">Other:</span>
+                  <input type="text" value="Heavy-duty 18mm Gorjon ply base" class="col-span-7 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: FABRIC DETAILS -->
+          <div>
+            <div class="text-center py-1">
+              <h2 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">FABRIC DETAILS</h2>
+            </div>
+            <div class="border border-outline grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-outline">
+              <label class="px-2.5 py-2 flex items-center gap-1.5">
+                <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">BODY:</span>
+                <input type="text" value="Charcoal Velvet #CV-04" class="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0">
+              </label>
+              <label class="px-2.5 py-2 flex items-center gap-1.5">
+                <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">SEAT:</span>
+                <input type="text" value="Charcoal Velvet #CV-04" class="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0">
+              </label>
+              <label class="px-2.5 py-2 flex items-center gap-1.5">
+                <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">BACK CUSHON:</span>
+                <input type="text" value="Button Tufted" class="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0">
+              </label>
+              <label class="px-2.5 py-2 flex items-center gap-1.5">
+                <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">SMALL CUSHON:</span>
+                <input type="text" value="2× Teal #TL-08" class="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0">
+              </label>
+            </div>
+          </div>
+
+          <!-- SECTION: STORAGE SPACIFICATION -->
+          <div>
+            <div class="text-center py-1">
+              <h2 class="font-label text-label-md text-primary tracking-wider" data-design-text-token="label-md">STORAGE SPACIFICATION</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="border border-outline grid grid-cols-3 divide-x divide-outline items-center">
+                <span class="px-3 py-2 font-body text-body-sm text-on-surface" data-design-text-token="body-sm">BED STORAGE</span>
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">YES</span>
+                  <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">NO</span>
+                  <input type="checkbox" class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+              </div>
+              <div class="border border-outline grid grid-cols-3 divide-x divide-outline items-center">
+                <span class="px-3 py-2 font-body text-body-sm text-on-surface" data-design-text-token="body-sm">STORAGE LOCATION</span>
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">LEFT</span>
+                  <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+                <label class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                  <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">RIGHT</span>
+                  <input type="checkbox" checked class="rounded-sm border-outline text-primary focus:ring-primary w-4 h-4">
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: LARGE WHITE FREEHAND DRAWING CANVAS -->
+          <div class="border border-outline overflow-hidden">
+            <div class="bg-surface px-4 py-2 border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <span class="font-label text-label-md text-primary tracking-wider mx-auto sm:mx-0" data-design-text-token="label-md">Drawing</span>
+              <!-- Canvas Toolbar: Pen, Eraser, Undo, Redo, Clear, Reference Image -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="tool-pen" onclick="setTool(&#39;pen&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">draw</span>
+                  <span data-design-text-token="label-sm">Pen</span>
+                </button>
+                <button type="button" id="tool-eraser" onclick="setTool(&#39;eraser&#39;)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">ink_eraser</span>
+                  <span data-design-text-token="label-sm">Eraser</span>
+                </button>
+                <button type="button" onclick="undoDraw()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">undo</span>
+                  <span data-design-text-token="label-sm">Undo</span>
+                </button>
+                <button type="button" onclick="redoDraw()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">redo</span>
+                  <span data-design-text-token="label-sm">Redo</span>
+                </button>
+                <button type="button" onclick="clearMainCanvas()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container/40">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete_sweep</span>
+                  <span data-design-text-token="label-sm">Clear</span>
+                </button>
+                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm cursor-pointer hover:opacity-90">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">attach_file</span>
+                  <span data-design-text-token="label-sm">Reference</span>
+                  <input type="file" accept="image/*" onchange="previewRefImage(event)" class="hidden">
+                </label>
+              </div>
+            </div>
+
+            <!-- White Freehand Drawing Area -->
+            <div class="bg-surface p-2 flex flex-col gap-2">
+              <div class="relative w-full h-80 bg-surface overflow-hidden">
+                <canvas id="drawing-canvas" class="w-full h-full cursor-crosshair" style="touch-action: none;"></canvas>
+              </div>
+              <div id="ref-preview-box" class="hidden items-center justify-between gap-3 p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="flex items-center gap-3">
+                  <img id="ref-preview-img" src alt="Attached reference" class="w-12 h-12 object-cover rounded border border-outline-variant">
+                  <span id="ref-preview-name" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm"></span>
+                </div>
+                <button type="button" onclick="removeRefImage()" class="font-label text-label-sm text-error hover:underline" data-design-text-token="label-sm">Remove</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION: ACKNOWLEDGEMENT & INLINE SIGNATURES (exact paper footer) -->
+          <div class="pt-2 flex flex-col gap-4">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">
+                I hereby confirm that I understand and acknowledge my order. Comfort Furniture Solution will not take any responsibility for anything outside the scope of the sales order.
+              </span>
+              <input type="checkbox" checked class="mt-0.5 rounded-sm border-outline text-primary focus:ring-primary w-4 h-4 shrink-0">
+            </label>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+              <!-- Customer Signature: -->
+              <div class="md:col-span-5 flex flex-col gap-1">
+                <div class="bg-surface border border-outline-variant rounded h-16 overflow-hidden">
+                  <canvas id="sig-customer" class="w-full h-full cursor-crosshair" style="touch-action: none;"></canvas>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Customer Signature:</span>
+                  <button type="button" onclick="clearSig(&#39;sig-customer&#39;)" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Clear</button>
+                </div>
+              </div>
+
+              <!-- Date: -->
+              <div class="md:col-span-2 flex flex-col gap-1">
+                <input type="date" value="2026-12-05" class="w-full border-0 border-b border-outline bg-transparent px-1 py-1 text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Date:</span>
+              </div>
+
+              <!-- Sales Representative Signature &Date: -->
+              <div class="md:col-span-5 flex flex-col gap-1">
+                <div class="bg-surface border border-outline-variant rounded h-16 overflow-hidden">
+                  <canvas id="sig-staff" class="w-full h-full cursor-crosshair" style="touch-action: none;"></canvas>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Sales Representative Signature &amp;Date:</span>
+                  <button type="button" onclick="clearSig(&#39;sig-staff&#39;)" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Footer Actions -->
+          <div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-secondary text-on-secondary hover:opacity-95 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Another Bed or Sofa</span>
+            </button>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary hover:opacity-95 transition-colors duration-state-change">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Save and Continue to Invoice Summary</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+
+        </form>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    // Freehand Drawing Canvas (Finger, Stylus, Mouse + Undo/Redo/Eraser/Clear)
+    const mainCanvas = document.getElementById('drawing-canvas');
+    const mainCtx = mainCanvas.getContext('2d');
+    let currentTool = 'pen';
+    let isDrawing = false;
+    let historyStack = [];
+    let redoStack = [];
+
+    function initCanvasSize(canvas, ctx, drawSample) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width || 600;
+      canvas.height = rect.height || 260;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (drawSample) drawSample(ctx, canvas.width, canvas.height);
+    }
+
+    function saveState() {
+      historyStack.push(mainCanvas.toDataURL());
+      if (historyStack.length > 30) historyStack.shift();
+      redoStack = [];
+    }
+
+    function setTool(tool) {
+      currentTool = tool;
+      const penBtn = document.getElementById('tool-pen');
+      const eraserBtn = document.getElementById('tool-eraser');
+      if (tool === 'pen') {
+        penBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-sm';
+        eraserBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low';
+      } else {
+        eraserBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-sm';
+        penBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low';
+      }
+    }
+
+    function undoDraw() {
+      if (historyStack.length <= 1) return;
+      redoStack.push(historyStack.pop());
+      const img = new Image();
+      img.onload = () => {
+        mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+        mainCtx.drawImage(img, 0, 0);
+      };
+      img.src = historyStack[historyStack.length - 1];
+    }
+
+    function redoDraw() {
+      if (redoStack.length === 0) return;
+      const next = redoStack.pop();
+      historyStack.push(next);
+      const img = new Image();
+      img.onload = () => {
+        mainCtx.clearRect(0, 0, mainCanvas.width, mainCanvas.height);
+        mainCtx.drawImage(img, 0, 0);
+      };
+      img.src = next;
+    }
+
+    function clearMainCanvas() {
+      mainCtx.fillStyle = '#FFFFFF';
+      mainCtx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+      saveState();
+    }
+
+    function bindPointerDraw(canvas, ctx, strokeColor, lineWidth) {
+      let active = false;
+      canvas.addEventListener('pointerdown', (e) => {
+        active = true;
+        canvas.setPointerCapture(e.pointerId);
+        const rect = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!active) return;
+        const rect = canvas.getBoundingClientRect();
+        ctx.strokeStyle = (canvas === mainCanvas && currentTool === 'eraser') ? '#FFFFFF' : strokeColor;
+        ctx.lineWidth = (canvas === mainCanvas && currentTool === 'eraser') ? 16 : lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+        ctx.stroke();
+      });
+      const finish = () => {
+        if (!active) return;
+        active = false;
+        if (canvas === mainCanvas) saveState();
+      };
+      canvas.addEventListener('pointerup', finish);
+      canvas.addEventListener('pointercancel', finish);
+    }
+
+    function clearSig(id) {
+      const c = document.getElementById(id);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+
+    function previewRefImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('ref-preview-img').src = ev.target.result;
+        document.getElementById('ref-preview-name').textContent = file.name;
+        const box = document.getElementById('ref-preview-box');
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeRefImage() {
+      const box = document.getElementById('ref-preview-box');
+      box.classList.add('hidden');
+      box.classList.remove('flex');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCanvasSize(mainCanvas, mainCtx, (ctx, w, h) => {
+        // Light illustrative bed outline sketch on canvas
+        ctx.strokeStyle = '#1B365D';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w * 0.25, h * 0.18, w * 0.5, h * 0.62);
+        ctx.strokeRect(w * 0.25, h * 0.18, w * 0.5, h * 0.14);
+        ctx.strokeStyle = '#006A63';
+        ctx.font = '12px monospace';
+        ctx.fillStyle = '#006A63';
+        ctx.fillText('72" W × 84" L (Tufted Headboard 48" H)', w * 0.28, h * 0.9);
+      });
+      saveState();
+      bindPointerDraw(mainCanvas, mainCtx, '#1B365D', 2.2);
+
+      const sigCust = document.getElementById('sig-customer');
+      const sigStaff = document.getElementById('sig-staff');
+      initCanvasSize(sigCust, sigCust.getContext('2d'));
+      initCanvasSize(sigStaff, sigStaff.getContext('2d'));
+      bindPointerDraw(sigCust, sigCust.getContext('2d'), '#1B365D', 2);
+      bindPointerDraw(sigStaff, sigStaff.getContext('2d'), '#006A63', 2);
+    });
+  </script>
+
+
+</body></html>

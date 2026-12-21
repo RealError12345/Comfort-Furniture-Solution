@@ -1,0 +1,672 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Management — COMFORT FURNITURE SOLUTION</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="19ef3936a3f81a83===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6E3FF',
+        'on-primary-container': '#001B3D',
+        'secondary': '#006A63',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#99EFE5',
+        'on-secondary-container': '#003733',
+        'tertiary': '#465F88',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#ECF0FF',
+        'on-tertiary-container': '#143057',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F8FAFC',
+        'on-background': '#0B1C30',
+        'surface': '#FFFFFF',
+        'on-surface': '#0B1C30',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'surface-container-highest': '#CBD5E1',
+        'surface-variant': '#E2E8F0',
+        'on-surface-variant': '#44474E',
+        'outline': '#64748B',
+        'outline-variant': '#E2E8F0',
+        'inverse-surface': '#0B1C30',
+        'inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-inverse-surface/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Admin Sidebar Navigation (12 items) -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 w-[264px] min-h-screen bg-surface border-r border-outline-variant flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <!-- Brand Header -->
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chair_alt</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-headline text-label-md text-primary truncate" data-design-text-token="label-md">COMFORT FURNITURE SOLUTION</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales &amp; Order System</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleSidebar()" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Role Indicator -->
+        <div class="px-4 pt-4 pb-2">
+          <div class="px-3 py-2 rounded bg-surface-container-low border border-outline-variant flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">CENTRAL ADMIN</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">All Showrooms</span>
+          </div>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav aria-label="Admin Navigation" class="px-3 py-2 flex flex-col gap-1">
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Dashboard</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">All Invoices</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">add_circle</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Create Invoice</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">storefront</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Showroom Management</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">badge</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Staff Management</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">groups</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Customers</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">weekend</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Product Catalogue</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Payments</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">local_shipping</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Delivery Status</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">bar_chart</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Reports</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">history</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Activity History</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Company Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- User Footer -->
+      <div class="p-4 border-t border-outline-variant">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">
+            <span data-design-text-token="label-md">MH</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Mahmudul Hasan</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Central Admin</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Header (matches AdminDashboard shell) -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleSidebar()" aria-label="Open navigation" class="lg:hidden p-2 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div>
+            <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Staff Management</h1>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Create staff accounts and assign each staff member to one showroom · Central Admin only</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-low">
+            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">storefront</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">3 Active Showrooms</span>
+          </div>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Create Invoice</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="p-4 lg:p-6 flex flex-col gap-6 max-w-[1440px] w-full mx-auto">
+
+        <!-- KPI Summary Row -->
+        <section aria-label="Staff Overview" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Total Staff Accounts</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary-container text-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+              </span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">12</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">One showroom per staff account</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Active Accounts</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-secondary-container text-on-secondary-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified_user</span>
+              </span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-md text-secondary tabular-nums" data-design-text-token="headline-md">10</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">2 deactivated accounts</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-outline-variant rounded-md p-4 flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Access Policy</h2>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-tertiary-container text-on-tertiary-container shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">admin_panel_settings</span>
+              </span>
+            </div>
+            <div>
+              <p class="font-title text-title-md text-primary" data-design-text-token="title-md">Central Admin Managed</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">No separate showroom manager accounts</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Action & Filter Bar -->
+        <section class="bg-surface border border-outline-variant rounded-md p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+            <div class="relative flex-1 max-w-xs">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+              <input type="text" id="staff-search" oninput="filterStaff()" placeholder="Search staff name or email..." class="w-full pl-9 pr-3 py-2 rounded border border-outline-variant bg-surface text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            </div>
+            <select id="staff-showroom-filter" onchange="filterStaff()" aria-label="Filter by showroom" class="rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <option value="all">All Showrooms</option>
+              <option value="DHK">DHK · Dhaka Gulshan</option>
+              <option value="CTG">CTG · Chattogram GEC</option>
+              <option value="SYL">SYL · Sylhet Zindabazar</option>
+            </select>
+            <select id="staff-status-filter" onchange="filterStaff()" aria-label="Filter by status" class="rounded border border-outline-variant bg-surface pl-3 pr-8 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <option value="all">All Statuses</option>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="openCreateStaffModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-secondary text-on-secondary font-label text-label-md hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary whitespace-nowrap">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+            <span data-design-text-token="label-md">Create Staff Account</span>
+          </button>
+        </section>
+
+        <!-- Staff Accounts Table -->
+        <section class="bg-surface border border-outline-variant rounded-md overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-outline-variant flex items-center justify-between gap-3">
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Staff Accounts</h2>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Staff can only access invoices belonging to their assigned showroom</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-container-low border-b border-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md">Staff Member</span></th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md">Assigned Showroom</span></th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant whitespace-nowrap"><span data-design-text-token="label-md">Status</span></th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-variant text-right whitespace-nowrap"><span data-design-text-token="label-md">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="staff-tbody" class="divide-y divide-outline-variant">
+                <tr data-name="Arif Rahman" data-email="arif.rahman@comfortfurniture.com.bd" data-showroom="DHK" data-status="Active" class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <td class="px-4 py-3.5 align-middle">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+                        <span data-design-text-token="label-md">AR</span>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Arif Rahman</p>
+                        <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">arif.rahman@comfortfurniture.com.bd</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                      <span class="font-mono">DHK</span> · Dhaka Gulshan
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="openDetailsModal(&#39;Arif Rahman&#39;, &#39;arif.rahman@comfortfurniture.com.bd&#39;, &#39;DHK · Dhaka Gulshan Flagship&#39;, &#39;Active&#39;, &#39;142 Invoices&#39;, &#39;Today, 04:15 PM&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">Details</button>
+                      <button type="button" onclick="openAssignModal(&#39;Arif Rahman&#39;, &#39;DHK&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-primary font-label text-label-sm hover:bg-surface-container-low">Change Showroom</button>
+                      <button type="button" onclick="toggleAccountStatus(this)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container/30">Deactivate</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-name="Nadia Chowdhury" data-email="nadia.c@comfortfurniture.com.bd" data-showroom="DHK" data-status="Active" class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <td class="px-4 py-3.5 align-middle">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">
+                        <span data-design-text-token="label-md">NC</span>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Nadia Chowdhury</p>
+                        <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">nadia.c@comfortfurniture.com.bd</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                      <span class="font-mono">DHK</span> · Dhaka Gulshan
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="openDetailsModal(&#39;Nadia Chowdhury&#39;, &#39;nadia.c@comfortfurniture.com.bd&#39;, &#39;DHK · Dhaka Gulshan Flagship&#39;, &#39;Active&#39;, &#39;98 Invoices&#39;, &#39;Today, 02:40 PM&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">Details</button>
+                      <button type="button" onclick="openAssignModal(&#39;Nadia Chowdhury&#39;, &#39;DHK&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-primary font-label text-label-sm hover:bg-surface-container-low">Change Showroom</button>
+                      <button type="button" onclick="toggleAccountStatus(this)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container/30">Deactivate</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-name="Sadia Afrin" data-email="sadia.afrin@comfortfurniture.com.bd" data-showroom="CTG" data-status="Active" class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <td class="px-4 py-3.5 align-middle">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+                        <span data-design-text-token="label-md">SA</span>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Sadia Afrin</p>
+                        <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">sadia.afrin@comfortfurniture.com.bd</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                      <span class="font-mono">CTG</span> · Chattogram GEC
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="openDetailsModal(&#39;Sadia Afrin&#39;, &#39;sadia.afrin@comfortfurniture.com.bd&#39;, &#39;CTG · Chattogram GEC Circle&#39;, &#39;Active&#39;, &#39;84 Invoices&#39;, &#39;Today, 03:20 PM&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">Details</button>
+                      <button type="button" onclick="openAssignModal(&#39;Sadia Afrin&#39;, &#39;CTG&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-primary font-label text-label-sm hover:bg-surface-container-low">Change Showroom</button>
+                      <button type="button" onclick="toggleAccountStatus(this)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container/30">Deactivate</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-name="Tanvir Ahmed" data-email="tanvir.ahmed@comfortfurniture.com.bd" data-showroom="SYL" data-status="Active" class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <td class="px-4 py-3.5 align-middle">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-full bg-tertiary-container text-on-tertiary-container flex items-center justify-center font-label text-label-md shrink-0">
+                        <span data-design-text-token="label-md">TA</span>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Tanvir Ahmed</p>
+                        <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">tanvir.ahmed@comfortfurniture.com.bd</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                      <span class="font-mono">SYL</span> · Sylhet Zindabazar
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="openDetailsModal(&#39;Tanvir Ahmed&#39;, &#39;tanvir.ahmed@comfortfurniture.com.bd&#39;, &#39;SYL · Sylhet Zindabazar&#39;, &#39;Active&#39;, &#39;51 Invoices&#39;, &#39;Yesterday, 06:10 PM&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">Details</button>
+                      <button type="button" onclick="openAssignModal(&#39;Tanvir Ahmed&#39;, &#39;SYL&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-primary font-label text-label-sm hover:bg-surface-container-low">Change Showroom</button>
+                      <button type="button" onclick="toggleAccountStatus(this)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container/30">Deactivate</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-name="Kamrul Islam" data-email="kamrul.islam@comfortfurniture.com.bd" data-showroom="CTG" data-status="Inactive" class="hover:bg-surface-container-low transition-colors duration-state-change">
+                  <td class="px-4 py-3.5 align-middle">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label text-label-md shrink-0">
+                        <span data-design-text-token="label-md">KI</span>
+                      </div>
+                      <div class="min-w-0">
+                        <p class="font-title text-title-md text-on-surface-variant" data-design-text-token="title-md">Kamrul Islam</p>
+                        <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">kamrul.islam@comfortfurniture.com.bd</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">
+                      <span class="font-mono">CTG</span> · Chattogram GEC
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Inactive</span>
+                  </td>
+                  <td class="px-4 py-3.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" onclick="openDetailsModal(&#39;Kamrul Islam&#39;, &#39;kamrul.islam@comfortfurniture.com.bd&#39;, &#39;CTG · Chattogram GEC Circle&#39;, &#39;Inactive&#39;, &#39;29 Invoices&#39;, &#39;14 Nov 2026&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-sm hover:bg-surface-container-low">Details</button>
+                      <button type="button" onclick="openAssignModal(&#39;Kamrul Islam&#39;, &#39;CTG&#39;)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-primary font-label text-label-sm hover:bg-surface-container-low">Change Showroom</button>
+                      <button type="button" onclick="toggleAccountStatus(this)" class="px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-secondary font-label text-label-sm hover:bg-secondary-container/40">Activate</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Create Staff Account Modal -->
+  <div id="create-staff-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-inverse-surface/40 p-4">
+    <div class="bg-surface border border-outline-variant rounded-lg max-w-md w-full p-6 flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h2 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">Create Staff Account</h2>
+        <button type="button" onclick="closeModal(&#39;create-staff-modal&#39;)" aria-label="Close modal" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="event.preventDefault(); closeModal(&#39;create-staff-modal&#39;);" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Staff Full Name</span>
+          <input type="text" required placeholder="e.g. Farhan Sadiq" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Email Address</span>
+          <input type="email" required placeholder="name@comfortfurniture.com.bd" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Assign One Showroom</span>
+          <select required class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="DHK">DHK · Dhaka Gulshan Flagship</option>
+            <option value="CTG">CTG · Chattogram GEC Circle</option>
+            <option value="SYL">SYL · Sylhet Zindabazar</option>
+          </select>
+        </label>
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant">
+          <button type="button" onclick="closeModal(&#39;create-staff-modal&#39;)" class="px-4 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Showroom Assignment Modal -->
+  <div id="assign-showroom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-inverse-surface/40 p-4">
+    <div class="bg-surface border border-outline-variant rounded-lg max-w-md w-full p-6 flex flex-col gap-5">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h2 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">Change Showroom Assignment</h2>
+        <button type="button" onclick="closeModal(&#39;assign-showroom-modal&#39;)" aria-label="Close modal" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="event.preventDefault(); closeModal(&#39;assign-showroom-modal&#39;);" class="flex flex-col gap-4">
+        <div class="p-3 rounded bg-surface-container-low border border-outline-variant">
+          <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Staff Account</p>
+          <p id="assign-staff-name" class="font-title text-title-md text-on-surface mt-0.5" data-design-text-token="title-md">Arif Rahman</p>
+        </div>
+        <label class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Assigned Showroom (One per Staff)</span>
+          <select id="assign-showroom-select" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value="DHK">DHK · Dhaka Gulshan Flagship</option>
+            <option value="CTG">CTG · Chattogram GEC Circle</option>
+            <option value="SYL">SYL · Sylhet Zindabazar</option>
+          </select>
+        </label>
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant">
+          <button type="button" onclick="closeModal(&#39;assign-showroom-modal&#39;)" class="px-4 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">Save Assignment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Account Details Modal -->
+  <div id="staff-details-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-inverse-surface/40 p-4">
+    <div class="bg-surface border border-outline-variant rounded-lg max-w-md w-full p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h2 class="font-headline text-headline-sm text-primary" data-design-text-token="headline-sm">Staff Account Details</h2>
+        <button type="button" onclick="closeModal(&#39;staff-details-modal&#39;)" aria-label="Close modal" class="p-1 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="flex flex-col gap-3">
+        <div>
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Full Name</span>
+          <p id="detail-name" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Arif Rahman</p>
+        </div>
+        <div>
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Email</span>
+          <p id="detail-email" class="font-body text-body-md text-on-surface" data-design-text-token="body-md">arif.rahman@comfortfurniture.com.bd</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Assigned Showroom</span>
+            <p id="detail-showroom" class="font-body text-body-sm text-primary" data-design-text-token="body-sm">DHK · Dhaka Gulshan Flagship</p>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Account Status</span>
+            <p id="detail-status" class="font-label text-label-md text-success" data-design-text-token="label-md">Active</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 p-3 rounded bg-surface-container-low border border-outline-variant">
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Invoices Created</span>
+            <p id="detail-invoices" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">142 Invoices</p>
+          </div>
+          <div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Last Active</span>
+            <p id="detail-active" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Today, 04:15 PM</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end pt-2 border-t border-outline-variant">
+        <button type="button" onclick="closeModal(&#39;staff-details-modal&#39;)" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function filterStaff() {
+      const query = document.getElementById('staff-search').value.toLowerCase();
+      const showroom = document.getElementById('staff-showroom-filter').value;
+      const status = document.getElementById('staff-status-filter').value;
+      const rows = document.querySelectorAll('#staff-tbody tr');
+      rows.forEach((row) => {
+        const name = row.dataset.name.toLowerCase();
+        const email = row.dataset.email.toLowerCase();
+        const rowShowroom = row.dataset.showroom;
+        const rowStatus = row.dataset.status;
+        const matchesQuery = name.includes(query) || email.includes(query);
+        const matchesShowroom = showroom === 'all' || rowShowroom === showroom;
+        const matchesStatus = status === 'all' || rowStatus === status;
+        row.style.display = matchesQuery && matchesShowroom && matchesStatus ? '' : 'none';
+      });
+    }
+
+    function openCreateStaffModal() {
+      const m = document.getElementById('create-staff-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openAssignModal(name, currentCode) {
+      document.getElementById('assign-staff-name').textContent = name;
+      document.getElementById('assign-showroom-select').value = currentCode;
+      const m = document.getElementById('assign-showroom-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openDetailsModal(name, email, showroom, status, invoices, lastActive) {
+      document.getElementById('detail-name').textContent = name;
+      document.getElementById('detail-email').textContent = email;
+      document.getElementById('detail-showroom').textContent = showroom;
+      document.getElementById('detail-status').textContent = status;
+      document.getElementById('detail-invoices').textContent = invoices;
+      document.getElementById('detail-active').textContent = lastActive;
+      const m = document.getElementById('staff-details-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function toggleAccountStatus(btn) {
+      const row = btn.closest('tr');
+      const statusCell = row.querySelector('td:nth-child(3) span');
+      const isActive = row.dataset.status === 'Active';
+      if (isActive) {
+        row.dataset.status = 'Inactive';
+        statusCell.textContent = 'Inactive';
+        statusCell.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm';
+        btn.textContent = 'Activate';
+        btn.className = 'px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-secondary font-label text-label-sm hover:bg-secondary-container/40';
+      } else {
+        row.dataset.status = 'Active';
+        statusCell.textContent = 'Active';
+        statusCell.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+        btn.textContent = 'Deactivate';
+        btn.className = 'px-2.5 py-1.5 rounded border border-outline-variant bg-surface text-error font-label text-label-sm hover:bg-error-container/30';
+      }
+    }
+  </script>
+
+
+</body></html>

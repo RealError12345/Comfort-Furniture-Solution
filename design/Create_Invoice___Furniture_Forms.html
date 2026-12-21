@@ -1,0 +1,645 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Invoice — COMFORT FURNITURE SOLUTION</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="19ef3936a3f81a83===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B365D',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D6E3FF',
+        'on-primary-container': '#001B3D',
+        'secondary': '#006A63',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#99EFE5',
+        'on-secondary-container': '#003733',
+        'tertiary': '#465F88',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#ECF0FF',
+        'on-tertiary-container': '#143057',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'background': '#F8FAFC',
+        'on-background': '#0B1C30',
+        'surface': '#FFFFFF',
+        'on-surface': '#0B1C30',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'surface-container-highest': '#CBD5E1',
+        'surface-variant': '#E2E8F0',
+        'on-surface-variant': '#44474E',
+        'outline': '#64748B',
+        'outline-variant': '#E2E8F0',
+        'inverse-surface': '#0B1C30',
+        'inverse-on-surface': '#F8FAFC',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-inverse-surface/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Staff Sidebar Navigation (7 items) -->
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 w-[264px] min-h-screen bg-surface border-r border-outline-variant flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-surface-enter ease-surface-enter">
+      <div>
+        <div class="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chair_alt</span>
+            </div>
+            <div class="min-w-0">
+              <p class="font-headline text-label-md text-primary truncate" data-design-text-token="label-md">COMFORT FURNITURE SOLUTION</p>
+              <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales &amp; Order System</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleSidebar()" aria-label="Close navigation" class="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="px-4 pt-4 pb-2">
+          <div class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">ASSIGNED SHOWROOM</span>
+              <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">DHK</span>
+            </div>
+            <p class="font-title text-title-md text-primary truncate" data-design-text-token="title-md">Dhaka Gulshan Flagship</p>
+          </div>
+        </div>
+
+        <nav aria-label="Staff Navigation" class="px-3 py-2 flex flex-col gap-1">
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Dashboard</span>
+          </a>
+          <a href="#" aria-current="page" class="flex items-center gap-3 px-3 py-2.5 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">add_circle</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Create Invoice</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">All Showroom Invoices</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">groups</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Customers</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">weekend</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Product Catalogue</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">payments</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Payments</span>
+          </a>
+          <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">local_shipping</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">Delivery Status</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-outline-variant">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+            <span data-design-text-token="label-md">AR</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Arif Rahman</p>
+            <p class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Sales Executive · DHK</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleSidebar()" aria-label="Open navigation" class="lg:hidden p-2 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Create New Invoice</h1>
+              <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">CFS-DHK-000149</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Draft</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Auto-assigned to Dhaka Gulshan Flagship (DHK) · Complete customer, furniture forms, and payment summary</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" class="px-3.5 py-2 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low">
+            <span data-design-text-token="label-md">Save Draft</span>
+          </button>
+          <button type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">
+            <span data-design-text-token="label-md">Finalize Invoice</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Single-Column Stepped Workflow -->
+      <main class="p-4 lg:p-6 max-w-5xl w-full mx-auto flex flex-col gap-6">
+
+        <!-- Clear 3-Step Workflow Indicator -->
+        <nav aria-label="Invoice Creation Steps" class="bg-surface border border-outline-variant rounded-md p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label text-label-md shrink-0">1</span>
+            <div class="min-w-0">
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Showroom, Dates &amp; Customer</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Search or add customer</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md shrink-0">2</span>
+            <div class="min-w-0">
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Bed &amp; Sofa Order Forms</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">2 forms attached to invoice</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="w-7 h-7 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center font-label text-label-md shrink-0">3</span>
+            <div class="min-w-0">
+              <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Financial Summary &amp; Payment</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">VAT 7.5%, due &amp; finalize</p>
+            </div>
+          </div>
+        </nav>
+
+        <!-- STEP 1: Auto-Assigned Showroom, Invoice No., Dates & Customer -->
+        <section class="bg-surface border border-outline-variant rounded-md p-5 flex flex-col gap-5">
+          <header class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label text-label-md">1</span>
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Showroom, Invoice Dates &amp; Customer</h2>
+            </div>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Sequential ID &amp; showroom locked to staff account</span>
+          </header>
+
+          <!-- Auto-assigned Showroom, Invoice Number & Dates -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="p-3 rounded bg-surface-container-low border border-outline-variant">
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Assigned Showroom</p>
+              <p class="font-title text-title-md text-primary mt-0.5" data-design-text-token="title-md">Dhaka Gulshan (DHK)</p>
+            </div>
+            <div class="p-3 rounded bg-surface-container-low border border-outline-variant">
+              <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Auto Invoice Number</p>
+              <p class="font-mono text-mono-md text-primary mt-0.5 tabular-nums" data-design-text-token="mono-md">CFS-DHK-000149</p>
+            </div>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Invoice Date</span>
+              <input type="date" value="2026-12-05" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Expected Delivery Date</span>
+              <input type="date" value="2026-12-18" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            </label>
+          </div>
+
+          <!-- Customer Search & Add New Customer -->
+          <div class="flex flex-col gap-3 pt-2 border-t border-outline-variant">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <label class="flex-1 min-w-[240px] flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Search &amp; Select Customer</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined text-[18px] text-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                  <input type="search" value="Nusrat Jahan Ahmed (+880 1711-482910)" placeholder="Search shared customer database by name or phone..." class="w-full rounded border border-outline-variant bg-surface pl-10 pr-3.5 py-2 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </div>
+              </label>
+              <button type="button" onclick="toggleNewCustomer()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-secondary text-on-secondary font-label text-label-md hover:opacity-95 shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+                <span data-design-text-token="label-md">Add New Customer</span>
+              </button>
+            </div>
+
+            <!-- Selected / Editable Customer Details -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded bg-surface-container-low border border-outline-variant">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Customer Name</span>
+                <input type="text" value="Nusrat Jahan Ahmed" class="w-full rounded border border-outline-variant bg-surface px-3 py-1.5 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Phone Number</span>
+                <input type="tel" value="+880 1711-482910" class="w-full rounded border border-outline-variant bg-surface px-3 py-1.5 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Delivery Address</span>
+                <input type="text" value="House 24, Rd 18, Banani, Dhaka" class="w-full rounded border border-outline-variant bg-surface px-3 py-1.5 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 2: Attached Furniture Order Forms -->
+        <section class="flex flex-col gap-4">
+          <div class="bg-surface border border-outline-variant rounded-md p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md">2</span>
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Attached Furniture Order Forms (2)</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Add multiple Bed and Sofa/Couch specification forms to this invoice</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bed</span>
+                <span data-design-text-token="label-md">Add Bed Form</span>
+              </button>
+              <button type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-secondary text-on-secondary font-label text-label-md hover:opacity-95">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chair</span>
+                <span data-design-text-token="label-md">Add Sofa/Couch Form</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Attached Form #1: Completed Bed Order Form -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface border border-outline-variant rounded-md overflow-hidden">
+            <header class="px-5 py-4 bg-surface-container-low flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bed</span>
+                </span>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Form #1 — Bed Order Specification</h3>
+                    <span class="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Completed</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">King Size Upholstered Storage Bed · 72&#34; × 78&#34; · Teak Frame · Sketch &amp; Signature attached</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono text-mono-md text-primary tabular-nums mr-2" data-design-text-token="mono-md">BDT 82,000.00</span>
+                <button type="button" class="px-3 py-1.5 rounded border border-outline-variant bg-surface text-on-surface font-label text-label-md hover:bg-surface-container-low">
+                  <span data-design-text-token="label-md">Edit</span>
+                </button>
+              </div>
+            </header>
+          </article>
+
+          <!-- Attached Form #2: Unfinished Sofa / Couch Order Form (Editable & Removable) -->
+          <article id="form-2-card" class="bg-surface border-2 border-secondary/40 rounded-md overflow-hidden">
+            <header class="px-5 py-4 bg-surface-container-low border-b border-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chair</span>
+                </span>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Form #2 — Sofa / Couch Order Specification</h3>
+                    <span class="px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Unfinished</span>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Retains its own dimensions, upholstery, drawing, and signatures</p>
+                </div>
+              </div>
+              <button type="button" onclick="removeDraftForm()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-error/30 bg-error-container/40 text-on-error-container font-label text-label-md hover:bg-error-container">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                <span data-design-text-token="label-md">Remove Form</span>
+              </button>
+            </header>
+
+            <div class="p-5 flex flex-col gap-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Sofa Model / Style</span>
+                  <input type="text" value="Verona L-Shape Corner Sectional" class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Seating Configuration</span>
+                  <select class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <option selected>L-Shape (3+2+Corner Chaise)</option>
+                    <option>3 + 2 + 1 Sofa Set</option>
+                    <option>3-Seater Standard Couch</option>
+                    <option>U-Shape Lounge</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Dimensions (W × D × H)</span>
+                  <input type="text" value="112&#34; × 68&#34; × 34&#34;" class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 font-mono text-mono-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Upholstery &amp; Swatch Code</span>
+                  <input type="text" value="Turkish Linen · Slate Teal #TL-08" class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Form Unit Price (BDT)</span>
+                  <input type="number" id="sofa-price" value="88000" oninput="recalculateInvoice()" class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 font-mono text-mono-md text-on-surface tabular-nums focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </label>
+              </div>
+
+              <!-- Drawing Canvas + Signatures -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="border border-outline-variant rounded-md p-3.5 bg-surface-container-low flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Sofa Layout Drawing / Sketch</span>
+                    <button type="button" class="font-label text-label-sm text-secondary hover:underline" data-design-text-token="label-sm">Clear Sketch</button>
+                  </div>
+                  <div class="bg-surface border border-outline-variant rounded h-28 flex items-center justify-center p-2">
+                    <svg viewBox="0 0 260 100" class="w-full h-full text-primary" fill="none" stroke="currentColor" stroke-width="1.75" aria-label="L-Shape Sofa Dimension Sketch">
+                      <rect x="20" y="18" width="140" height="36" rx="4"></rect>
+                      <rect x="160" y="18" width="52" height="68" rx="4"></rect>
+                      <line x1="20" y1="10" x2="212" y2="10" stroke="#006A63" stroke-dasharray="3 2"></line>
+                      <text x="116" y="8" fill="#006A63" stroke="none" font-size="9" text-anchor="middle" font-family="monospace">112&#34;</text>
+                      <line x1="224" y1="18" x2="224" y2="86" stroke="#006A63" stroke-dasharray="3 2"></line>
+                      <text x="238" y="54" fill="#006A63" stroke="none" font-size="9" text-anchor="middle" font-family="monospace">68&#34;</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <div class="border border-outline-variant rounded-md p-3.5 bg-surface-container-low flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Customer &amp; Staff Signatures</span>
+                    <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">Verified</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 h-28">
+                    <div class="bg-surface border border-outline-variant rounded p-2 flex flex-col justify-between">
+                      <svg viewBox="0 0 120 50" class="w-full h-14 text-primary" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M12 36 C 22 14, 34 42, 46 24 C 54 14, 62 34, 78 26 C 88 21, 96 28, 106 22"></path>
+                      </svg>
+                      <span class="font-body text-body-sm text-on-surface-variant border-t border-outline-variant pt-1" data-design-text-token="body-sm">Customer Sign</span>
+                    </div>
+                    <div class="bg-surface border border-outline-variant rounded p-2 flex flex-col justify-between">
+                      <svg viewBox="0 0 120 50" class="w-full h-14 text-secondary" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M14 32 C 28 12, 36 38, 52 20 C 62 12, 74 36, 98 18"></path>
+                      </svg>
+                      <span class="font-body text-body-sm text-on-surface-variant border-t border-outline-variant pt-1" data-design-text-token="body-sm">Staff (Arif R.)</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Add Another Form & Save Form Actions -->
+              <div class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
+                <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-secondary-container text-on-secondary-container font-label text-label-md hover:opacity-90">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                  <span data-design-text-token="label-md">Add Another Form</span>
+                </button>
+                <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-secondary text-on-secondary font-label text-label-md hover:opacity-95">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+                  <span data-design-text-token="label-md">Save Form #2</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- STEP 3: Bottom Financial Summary & Payment Details -->
+        <section class="bg-surface border border-outline-variant rounded-md p-5 flex flex-col gap-5">
+          <header class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md">3</span>
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Financial Summary &amp; Payment</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Automatic subtotal, VAT (7.5%), grand total, and due calculation</p>
+              </div>
+            </div>
+            <span id="status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+              <span id="status-text" class="font-label text-label-sm" data-design-text-token="label-sm">Partially Paid</span>
+            </span>
+          </header>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Payment Method & Notes (Left 6 cols) -->
+            <div class="lg:col-span-6 flex flex-col gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Paid Amount (BDT)</span>
+                  <input type="number" id="paid-amount" value="100000" oninput="recalculateInvoice()" class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                </label>
+                <label class="flex flex-col gap-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Payment Method</span>
+                  <select class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <option selected>Bank Transfer (BEFTN / NPSB)</option>
+                    <option>Card / POS Terminal</option>
+                    <option>Cash at Showroom</option>
+                    <option>Mobile Banking (bKash / Nagad)</option>
+                  </select>
+                </label>
+              </div>
+              <label class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Payment Notes &amp; Reference</span>
+                <textarea rows="3" placeholder="Transaction ID, cheque number, or installment agreement..." class="w-full rounded border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">Advance deposit BDT 100,000 received via City Bank transfer (Ref: TXN-884219). Remaining due payable upon delivery.</textarea>
+              </label>
+            </div>
+
+            <!-- Clean Financial Breakdown (Right 6 cols) -->
+            <div class="lg:col-span-6 p-4 rounded-md bg-surface-container-low border border-outline-variant flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Product Subtotal (2 Forms)</span>
+                <span id="subtotal-val" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">BDT 170,000.00</span>
+              </div>
+
+              <label class="flex items-center justify-between gap-3">
+                <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Delivery Fee (BDT)</span>
+                <input type="number" id="delivery-fee" value="3500" oninput="recalculateInvoice()" class="w-36 text-right rounded border border-outline-variant bg-surface px-2.5 py-1 font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+
+              <label class="flex items-center justify-between gap-3">
+                <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">VAT Rate (Default 7.5%)</span>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="vat-rate" step="0.5" value="7.5" oninput="recalculateInvoice()" class="w-20 text-right rounded border border-outline-variant bg-surface px-2 py-1 font-mono text-mono-sm text-on-surface tabular-nums focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span id="vat-amount" class="font-mono text-mono-sm text-on-surface tabular-nums min-w-[110px] text-right" data-design-text-token="mono-sm">BDT 12,750.00</span>
+                </div>
+              </label>
+
+              <label class="flex items-center justify-between gap-3">
+                <span class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Discount (BDT)</span>
+                <input type="number" id="discount-val" value="2000" oninput="recalculateInvoice()" class="w-36 text-right rounded border border-outline-variant bg-surface px-2.5 py-1 font-mono text-mono-sm text-secondary tabular-nums focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              </label>
+
+              <div class="pt-3 border-t border-outline-variant flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Grand Total</span>
+                <span id="grand-total" class="font-headline text-headline-sm text-primary tabular-nums" data-design-text-token="headline-sm">BDT 184,250.00</span>
+              </div>
+
+              <div class="flex items-center justify-between text-body-md">
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Paid Amount</span>
+                <span id="paid-display" class="font-mono text-mono-md text-secondary tabular-nums" data-design-text-token="mono-md">BDT 100,000.00</span>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-outline-variant">
+                <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Due Amount</span>
+                <span id="due-amount" class="font-headline text-headline-sm text-warning tabular-nums" data-design-text-token="headline-sm">BDT 84,250.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Save Draft & Finalize Invoice Actions -->
+          <footer class="pt-4 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-col gap-1">
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Finalizing locks sequential number <span class="font-mono text-mono-sm text-primary">CFS-DHK-000149</span> and generates the A4 PDF &amp; 80mm receipt.
+              </p>
+              <p class="inline-flex items-center gap-1.5 font-body text-body-sm text-secondary" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified_user</span>
+                <span>Fixed Company Terms &amp; Conditions (Master v1.0) will be automatically attached as the final PDF page.</span>
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-surface text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Save Draft</span>
+              </button>
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-primary text-on-primary hover:opacity-95 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">verified</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Finalize Invoice</span>
+              </button>
+            </div>
+          </footer>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebar() {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function removeDraftForm() {
+      const card = document.getElementById('form-2-card');
+      if (card) card.classList.add('hidden');
+      const sofaInput = document.getElementById('sofa-price');
+      if (sofaInput) sofaInput.value = 0;
+      recalculateInvoice();
+    }
+
+    function toggleNewCustomer() {
+      // Focuses customer name field for quick entry
+      const input = document.querySelector('input[value="Nusrat Jahan Ahmed"]');
+      if (input) {
+        input.value = '';
+        input.placeholder = 'Enter new customer full name...';
+        input.focus();
+      }
+    }
+
+    function fmt(num) {
+      return 'BDT ' + Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function recalculateInvoice() {
+      const bedPrice = 82000;
+      const sofaPrice = parseFloat(document.getElementById('sofa-price').value) || 0;
+      const subtotal = bedPrice + sofaPrice;
+      const delivery = parseFloat(document.getElementById('delivery-fee').value) || 0;
+      const vatRate = parseFloat(document.getElementById('vat-rate').value) || 0;
+      const discount = parseFloat(document.getElementById('discount-val').value) || 0;
+      const paid = parseFloat(document.getElementById('paid-amount').value) || 0;
+
+      const vatAmt = subtotal * (vatRate / 100);
+      const grandTotal = Math.max(0, subtotal + delivery + vatAmt - discount);
+      const due = Math.max(0, grandTotal - paid);
+
+      document.getElementById('subtotal-val').textContent = fmt(subtotal);
+      document.getElementById('vat-amount').textContent = fmt(vatAmt);
+      document.getElementById('grand-total').textContent = fmt(grandTotal);
+      document.getElementById('paid-display').textContent = fmt(paid);
+      document.getElementById('due-amount').textContent = fmt(due);
+
+      const badge = document.getElementById('status-badge');
+      const statusText = document.getElementById('status-text');
+      if (due <= 0) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container shrink-0';
+        statusText.textContent = 'Paid';
+      } else if (paid > 0) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container shrink-0';
+        statusText.textContent = 'Partially Paid';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container shrink-0';
+        statusText.textContent = 'Due';
+      }
+    }
+  </script>
+
+
+</body></html>
