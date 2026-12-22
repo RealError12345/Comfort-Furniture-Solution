@@ -1,375 +1,556 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarCheck, FileDown, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  Ban,
+  BarChart3,
+  Boxes,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Lock,
+  Minus,
+  Package,
+  Percent,
+  ReceiptText,
+  ShoppingBag,
+  TrendingDown,
+  TrendingUp,
+  Users,
+  Wallet,
+  CircleDollarSign,
+  ArrowUpRight,
+} from 'lucide-react';
 import { AppShell } from '../components/AppShell';
-import { openAdhocPreview } from '../components/documents/documentStore';
+import { BarList, StatusBar, TrendChart } from '../components/analytics/Charts';
 import {
   Button,
   Card,
   CardHeader,
+  CodeChip,
   EmptyState,
-  Field,
   HeaderBar,
   Notice,
   PageContainer,
+  SegmentedTabs,
   SelectField,
   StatCard,
   StatGrid,
-  StatusBadge,
   Table,
   TableCard,
   TBody,
   Td,
   THead,
   Th,
-  Tone,
   inputCls,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { getCurrentPosition, getDailyCodeStatusDb, getMyDailyCodeDb, releaseDailyCodeDb } from '../services/phase2Data';
-import { AttendanceRecord, AttendanceStatus, Showroom } from '../types';
-import { WEEKDAY_NAMES, dayByDay, effectiveStatus, isWeeklyOff, recentMonths, summarizeStaffMonth, todayIsoDhaka, weekdayOf } from '../utils/attendance';
-import { AttendanceSummaryRow, buildAttendanceStaffDocument, buildAttendanceSummaryDocument } from '../utils/documents/builders';
+import { formatBDT, formatNumber } from '../data/seedData';
+import {
+  Delta,
+  Granularity,
+  RangePreset,
+  computeAnalytics,
+  defaultGranularity,
+  resolveRange,
+  todayIso,
+} from '../utils/analytics/engine';
+import { ReportMeta, buildCsv, buildExcel, buildPdf, buildReportTables } from '../utils/analytics/exporters';
+import { downloadBlob } from '../utils/documents/share';
 
-const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const STATUS_TONE: Record<string, Tone> = { present: 'success', half_day: 'warning', leave: 'info', absent: 'error' };
-const STATUS_TEXT: Record<string, string> = { present: 'Present', half_day: 'Half day', leave: 'On leave', absent: 'Absent' };
+const PRESETS: Array<{ value: RangePreset; label: string }> = [
+  { value: 'today', label: 'Today' },
+  { value: 'last7', label: 'Last 7 days' },
+  { value: 'thisMonth', label: 'This month' },
+  { value: 'lastMonth', label: 'Last month' },
+  { value: 'thisYear', label: 'This year' },
+  { value: 'custom', label: 'Custom' },
+];
 
-/* ------------------------------ Staff: mark present ------------------------------ */
+/** Change vs the previous equivalent period, with an arrow and tone (never colour alone). */
+const DeltaLine: React.FC<{ delta: Delta; previous: string }> = ({ delta, previous }) => {
+  const base = 'inline-flex items-center gap-1 font-semibold';
+  let chip: React.ReactNode;
+  if (delta.direction === 'new') {
+    chip = (
+      <span className={`${base} text-success`}>
+        <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+        New
+      </span>
+    );
+  } else if (delta.direction === 'flat') {
+    chip = (
+      <span className={`${base} text-on-surface-variant`}>
+        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+        0.0%
+      </span>
+    );
+  } else {
+    const up = delta.direction === 'up';
+    const Icon = up ? TrendingUp : TrendingDown;
+    chip = (
+      <span className={`${base} ${up ? 'text-success' : 'text-error'}`}>
+        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+        {up ? '+' : '−'}
+        {Math.abs(delta.pct ?? 0).toFixed(1)}%
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 flex-wrap">
+      {chip}
+      <span className="text-on-surface-variant font-normal">vs {previous}</span>
+    </span>
+  );
+};
 
-const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showroom: Showroom }> = ({ today, mine, showroom }) => {
-  const { markMyAttendance, phase2Ready } = useApp();
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const off = isWeeklyOff(today);
-  const [sent, setSent] = useState<{ released: boolean; code: string | null }>({ released: false, code: null });
-  useEffect(() => {
-    if (!phase2Ready || mine) return;
-    let alive = true;
-    const load = () => getMyDailyCodeDb().then((r) => alive && setSent(r)).catch(() => undefined);
-    void load();
-    const t = window.setInterval(load, 30000);
-    return () => {
-      alive = false;
-      window.clearInterval(t);
-    };
-  }, [phase2Ready, mine]);
+const Change: React.FC<{ current: number; previous: number }> = ({ current, previous }) => {
+  if (previous === 0) return <span className={current > 0 ? 'text-success font-semibold' : 'text-on-surface-variant'}>{current > 0 ? 'New' : '—'}</span>;
+  const pct = ((current - previous) / Math.abs(previous)) * 100;
+  if (Math.abs(pct) < 0.05) return <span className="text-on-surface-variant">0.0%</span>;
+  return (
+    <span className={`font-semibold ${pct > 0 ? 'text-success' : 'text-error'}`}>
+      {pct > 0 ? '▲ +' : '▼ −'}
+      {Math.abs(pct).toFixed(1)}%
+    </span>
+  );
+};
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    const ok = await markMyAttendance(code.trim());
-    setBusy(false);
-    if (ok) setCode('');
+export const AnalyticsView: React.FC = () => {
+  const { role, invoices, serviceCharges, showrooms, settings, authUser, activeStaff, showToast, openCustomerProfile } = useApp();
+
+  const [preset, setPreset] = useState<RangePreset>('thisMonth');
+  const today = useMemo(() => todayIso(), []);
+  const [customStart, setCustomStart] = useState(today);
+  const [customEnd, setCustomEnd] = useState(today);
+  const [showroomCode, setShowroomCode] = useState('ALL');
+  const [granularity, setGranularity] = useState<'auto' | Granularity>('auto');
+  const [busy, setBusy] = useState<'pdf' | 'xlsx' | 'csv' | null>(null);
+
+  const resolved = useMemo(() => resolveRange(preset, today, { start: customStart, end: customEnd }), [preset, today, customStart, customEnd]);
+  const result = useMemo(
+    () =>
+      computeAnalytics(
+        { invoices, serviceCharges, showrooms },
+        resolved,
+        { showroomCode, granularity: granularity === 'auto' ? defaultGranularity(resolved.range) : granularity }
+      ),
+    [invoices, serviceCharges, showrooms, resolved, showroomCode, granularity]
+  );
+
+  // Financial analytics are restricted to central admins (the route is also admin-only).
+  if (role !== 'admin') {
+    return (
+      <AppShell headerContent={<HeaderBar title="Analytics" subtitle="Restricted" />}>
+        <PageContainer>
+          <EmptyState icon={Lock} title="Analytics are restricted" description="Financial analytics are available to Central Admin accounts only." />
+        </PageContainer>
+      </AppShell>
+    );
+  }
+
+  const showroomLabel = showroomCode === 'ALL' ? 'All showrooms' : showrooms.find((s) => s.code === showroomCode)?.name || showroomCode;
+  const c = result.current;
+  const hasActivity = c.invoiceCount > 0 || c.collected > 0;
+
+  const doExport = async (kind: 'pdf' | 'xlsx' | 'csv') => {
+    setBusy(kind);
+    try {
+      const meta: ReportMeta = {
+        companyName: settings.companyName,
+        tagline: settings.tagline || undefined,
+        rangeLabel: resolved.label,
+        previousLabel: resolved.previousLabel,
+        showroomLabel,
+        generatedBy: authUser?.name || activeStaff.name,
+        today: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+      };
+      const tables = buildReportTables(result);
+      const stem = `analytics-${result.range.start}_to_${result.range.end}`;
+      if (kind === 'pdf') downloadBlob(await buildPdf(tables, meta, result), `${stem}.pdf`);
+      else if (kind === 'xlsx') downloadBlob(buildExcel(tables, meta), `${stem}.xlsx`);
+      else downloadBlob(buildCsv(tables, meta), `${stem}.csv`);
+      showToast(`Report exported as ${kind.toUpperCase()}.`);
+    } catch {
+      showToast('The report could not be exported. Please try again.');
+    } finally {
+      setBusy(null);
+    }
   };
 
+  const rangeInvalid = preset === 'custom' && (!customStart || !customEnd);
+
   return (
-    <Card>
-      <CardHeader title="Today" hint={`${WEEKDAY_NAMES[weekdayOf(today)]}, ${today}`} icon={CalendarCheck} />
-      <div className="p-5 flex flex-col gap-4">
-        {!phase2Ready && (
-          <Notice tone="warning" title="Attendance is not set up yet">
-            The Admin needs to apply the latest database update before attendance can be recorded.
-          </Notice>
-        )}
-        {mine ? (
-          <Notice tone={mine.verification === 'flagged' ? 'warning' : 'success'} icon={mine.verification === 'flagged' ? ShieldAlert : ShieldCheck} title={`Marked ${STATUS_TEXT[effectiveStatus(mine)].toLowerCase()} today`}>
-            {mine.checkInAt && `Checked in at ${new Date(mine.checkInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })}. `}
-            {mine.verification === 'flagged' ? 'This check-in is waiting for the Admin to review.' : 'Recorded and visible to the Admin.'}
-          </Notice>
-        ) : off ? (
-          <Notice tone="info" title="Weekly off">Today is a weekly day off. You can still check in if you are working.</Notice>
-        ) : null}
-        {!mine && (
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            <p className="text-[13px] text-on-surface-variant">
-              You must be at <strong className="text-on-surface">{showroom.name}</strong> to mark present. Your phone's location is checked against the showroom
-              {showroom.attendanceCodeRequired ? ', and you need today\'s code sent by the Admin.' : '.'}
-            </p>
-            {showroom.attendanceCodeRequired && sent.released && sent.code && (
-              <p className="text-[13px] text-on-surface-variant">
-                Today's code: <strong className="font-mono text-[20px] tracking-[0.25em] text-on-surface">{sent.code}</strong>
-              </p>
-            )}
-            {showroom.attendanceCodeRequired && (
-              <Field label="Today's code" hint={sent.released ? 'The Admin has sent today\'s code — type it below' : 'Waiting for the Admin to send today\'s code'}>
-                <input className={`${inputCls} font-mono tracking-[0.3em] max-w-[11rem]`} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
-              </Field>
-            )}
-            <div>
-              <Button type="submit" variant="primary" icon={MapPin} disabled={busy || !phase2Ready || (showroom.attendanceCodeRequired && code.length !== 6)}>
-                {busy ? 'Checking location…' : 'Mark present'}
+    <AppShell
+      headerContent={
+        <HeaderBar
+          title="Analytics"
+          subtitle="Revenue, collections and performance from your invoices and payments"
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button icon={FileText} size="sm" disabled={busy !== null} onClick={() => doExport('pdf')}>
+                PDF
+              </Button>
+              <Button icon={FileSpreadsheet} size="sm" disabled={busy !== null} onClick={() => doExport('xlsx')}>
+                Excel
+              </Button>
+              <Button icon={Download} size="sm" disabled={busy !== null} onClick={() => doExport('csv')}>
+                CSV
               </Button>
             </div>
-          </form>
-        )}
-      </div>
-    </Card>
-  );
-};
-
-/* ------------------------------ Admin: showroom setup ------------------------------ */
-
-const ShowroomSetupRow: React.FC<{ showroom: Showroom }> = ({ showroom }) => {
-  const { saveShowroomLocation, showToast } = useApp();
-  const [lat, setLat] = useState(showroom.latitude != null ? String(showroom.latitude) : '');
-  const [lng, setLng] = useState(showroom.longitude != null ? String(showroom.longitude) : '');
-  const [radius, setRadius] = useState(String(showroom.geofenceRadiusM ?? 150));
-  const [codeRequired, setCodeRequired] = useState(showroom.attendanceCodeRequired ?? true);
-  const [daily, setDaily] = useState<{ code: string | null; releasedAt: string | null }>({ code: null, releasedAt: null });
-  const [sending, setSending] = useState(false);
-
-  useEffect(() => {
-    getDailyCodeStatusDb(showroom.id).then(setDaily).catch(() => undefined);
-  }, [showroom.id]);
-
-  const sendCode = async () => {
-    setSending(true);
-    try {
-      setDaily(await releaseDailyCodeDb(showroom.id));
-      showToast(`Today's code was sent to ${showroom.name} staff.`);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not send the code.');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const useHere = async () => {
-    try {
-      const fix = await getCurrentPosition();
-      setLat(fix.latitude.toFixed(6));
-      setLng(fix.longitude.toFixed(6));
-      showToast(`Location captured (accuracy about ${Math.round(fix.accuracy)} m). Press Save.`);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not read your location.');
-    }
-  };
-  const latN = Number(lat);
-  const lngN = Number(lng);
-  const radiusN = Number(radius);
-  const valid = lat !== '' && lng !== '' && Number.isFinite(latN) && Number.isFinite(lngN) && Math.abs(latN) <= 90 && Math.abs(lngN) <= 180 && radiusN >= 30 && radiusN <= 2000;
-
-  return (
-    <div className="px-5 py-4 flex flex-col gap-3 border-b border-outline-variant last:border-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold text-on-surface">{showroom.name}</span>
-        <StatusBadge tone="neutral" dot={false}>{showroom.code}</StatusBadge>
-        {showroom.latitude == null ? <StatusBadge tone="warning">Location not set</StatusBadge> : <StatusBadge tone="success">Location set</StatusBadge>}
-        {showroom.attendanceCodeRequired && (
-          <span className="ml-auto flex items-center gap-2 text-[12.5px] text-on-surface-variant">
-            {daily.releasedAt ? (
-              <>
-                Today's code: <strong className="font-mono text-[16px] tracking-[0.2em] text-on-surface">{daily.code}</strong> · sent {new Date(daily.releasedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })}
-              </>
-            ) : (
-              <Button size="sm" variant="primary" disabled={sending} onClick={() => void sendCode()}>
-                {sending ? 'Sending…' : "Send today's code to staff"}
-              </Button>
-            )}
-          </span>
-        )}
-      </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-        <Field label="Latitude"><input className={inputCls} value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" /></Field>
-        <Field label="Longitude"><input className={inputCls} value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" /></Field>
-        <Field label="Allowed radius (m)"><input className={inputCls} value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="numeric" /></Field>
-        <label className="flex items-center gap-2 text-[13px] pb-2.5"><input type="checkbox" checked={codeRequired} onChange={(e) => setCodeRequired(e.target.checked)} /> Require showroom code</label>
-      </div>
-      <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={MapPin} onClick={() => void useHere()}>Use my location</Button>
-          <Button size="sm" variant="primary" disabled={!valid} onClick={() => void saveShowroomLocation({ showroomId: showroom.id, latitude: latN, longitude: lngN, radiusM: radiusN, codeRequired })}>Save</Button>
-      </div>
-    </div>
-  );
-};
-
-/* ------------------------------ Main view ------------------------------ */
-
-export const AttendanceView: React.FC = () => {
-  const { role, staff, showrooms, attendance, activeStaff, activeShowroom, settings, authUser, setAttendanceForStaff, reviewAttendance, phase2Ready } = useApp();
-  const today = todayIsoDhaka();
-  const months = useMemo(() => recentMonths(today), [today]);
-  const [month, setMonth] = useState(months[0]);
-  const [showroomFilter, setShowroomFilter] = useState('ALL');
-  const [selectedStaff, setSelectedStaff] = useState<string>('');
-  const [manual, setManual] = useState<{ staffId: string; status: AttendanceStatus; note: string } | null>(null);
-
-  const isAdmin = role === 'admin';
-  const people = useMemo(
-    () => staff.filter((s) => s.appRole === 'staff' && s.status === 'Active' && (isAdmin ? showroomFilter === 'ALL' || s.showroomCode === showroomFilter : s.id === activeStaff.id)),
-    [staff, isAdmin, showroomFilter, activeStaff.id]
-  );
-  const summaryRows = useMemo(() => people.map((p) => summarizeStaffMonth(p, attendance, month, today)), [people, attendance, month, today]);
-  const todayRecords = useMemo(() => new Map(attendance.filter((a) => a.workDate === today).map((a) => [a.staffId, a])), [attendance, today]);
-  const flagged = attendance.filter((a) => a.verification === 'flagged').sort((a, b) => b.workDate.localeCompare(a.workDate));
-  const ctx = useMemo(() => ({ invoices: [], showrooms, settings }), [showrooms, settings]);
-  const author = authUser?.name || activeStaff.name;
-
-  const openSummaryPdf = (rows: AttendanceSummaryRow[]) => {
-    const doc = buildAttendanceSummaryDocument(monthName(month), rows, ctx, author);
-    openAdhocPreview({ doc, docKey: `attendance:${doc.number}`, kind: 'attendance_report', showroomCode: 'ALL' });
-  };
-  const openStaffPdf = (id: string) => {
-    const member = staff.find((s) => s.id === id);
-    if (!member) return;
-    const summary = summarizeStaffMonth(member, attendance, month, today);
-    const days = dayByDay(member, attendance, month, today);
-    const doc = buildAttendanceStaffDocument(monthName(month), member, summary, days, ctx, author);
-    openAdhocPreview({ doc, docKey: `attendance:${doc.number}`, kind: 'attendance_report', showroomCode: member.showroomCode });
-  };
-
-  const detailStaffId = isAdmin ? selectedStaff : activeStaff.id;
-  const detailMember = staff.find((s) => s.id === detailStaffId);
-  const detailDays = detailMember ? dayByDay(detailMember, attendance, month, today) : [];
-
-  const totals = summaryRows.reduce((a, r) => ({ present: a.present + r.present, absent: a.absent + r.absent, leave: a.leave + r.leave }), { present: 0, absent: 0, leave: 0 });
-  const presentToday = people.filter((p) => todayRecords.has(p.id) && effectiveStatus(todayRecords.get(p.id)) !== 'absent').length;
-
-  return (
-    <AppShell headerContent={<HeaderBar title="Attendance" subtitle={isAdmin ? 'Daily check-ins, review and monthly reports' : `${activeShowroom.name} (${activeShowroom.code})`} />}>
+          }
+        />
+      }
+    >
       <PageContainer>
-        {!isAdmin && <MarkPresentCard today={today} mine={todayRecords.get(activeStaff.id)} showroom={activeShowroom} />}
-
-        {isAdmin && (
-          <StatGrid cols={4}>
-            <StatCard label="Present today" value={`${presentToday} / ${people.length}`} icon={ShieldCheck} tone="success" hint={today} />
-            <StatCard label="Awaiting review" value={flagged.length} icon={ShieldAlert} tone={flagged.length ? 'warning' : 'neutral'} hint="Flagged check-ins" />
-            <StatCard label={`Present days · ${monthName(month)}`} value={totals.present} icon={CalendarCheck} tone="info" hint="All listed staff" />
-            <StatCard label="Absent days" value={totals.absent} icon={CalendarCheck} tone="neutral" hint={`${totals.leave} leave`} />
-          </StatGrid>
-        )}
-
-        {isAdmin && flagged.length > 0 && (
-          <Card padded={false}>
-            <CardHeader title="Check-ins to review" hint="Marked from an unusual place, device or time" icon={ShieldAlert} />
-            <ul className="divide-y divide-outline-variant">
-              {flagged.map((f) => (
-                <li key={f.id} className="px-5 py-3 flex flex-wrap items-center gap-3 text-[13px]">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-on-surface">{f.staffName} <span className="text-on-surface-variant font-normal">· {f.showroomCode} · {f.workDate}</span></p>
-                    <p className="text-[12.5px] text-warning">{f.flagReason || 'Flagged'}{f.distanceM != null ? ` · ${Math.round(f.distanceM)} m from showroom` : ''}</p>
-                  </div>
-                  <Button size="sm" variant="soft" onClick={() => void reviewAttendance(f.id, 'approved', '')}>Approve</Button>
-                  <Button size="sm" variant="danger" onClick={() => void reviewAttendance(f.id, 'rejected', '')}>Reject</Button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <SelectField wrapperClassName="w-full sm:w-52" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
-            {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
-          </SelectField>
-          {isAdmin && (
-            <SelectField wrapperClassName="w-full sm:w-52" aria-label="Showroom" value={showroomFilter} onChange={(e) => setShowroomFilter(e.target.value)}>
+        {/* Filters */}
+        <Card className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <SegmentedTabs size="sm" value={preset} onChange={setPreset} options={PRESETS} />
+            {preset === 'custom' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-[12.5px] text-on-surface-variant">
+                  From
+                  <input type="date" aria-label="Custom start date" value={customStart} max={customEnd || undefined} onChange={(e) => setCustomStart(e.target.value)} className={`${inputCls} w-[10.5rem]`} />
+                </label>
+                <label className="flex items-center gap-2 text-[12.5px] text-on-surface-variant">
+                  To
+                  <input type="date" aria-label="Custom end date" value={customEnd} min={customStart || undefined} onChange={(e) => setCustomEnd(e.target.value)} className={`${inputCls} w-[10.5rem]`} />
+                </label>
+              </div>
+            )}
+            <SelectField wrapperClassName="w-full sm:w-52 sm:ml-auto" aria-label="Showroom" value={showroomCode} onChange={(e) => setShowroomCode(e.target.value)}>
               <option value="ALL">All showrooms</option>
-              {showrooms.map((s) => <option key={s.id} value={s.code}>{s.code} · {s.name}</option>)}
+              {showrooms.map((s) => (
+                <option key={s.id} value={s.code}>
+                  {s.name} ({s.code})
+                </option>
+              ))}
             </SelectField>
-          )}
-          {isAdmin && (
-            <Button className="ml-auto" icon={FileDown} disabled={summaryRows.length === 0} onClick={() => openSummaryPdf(summaryRows)}>
-              All staff report (PDF)
-            </Button>
-          )}
+          </div>
+          <p className="text-[12.5px] text-on-surface-variant">
+            Showing <span className="font-semibold text-on-surface">{resolved.label}</span> · compared with{' '}
+            <span className="font-semibold text-on-surface">{resolved.previousLabel}</span> · {showroomLabel}
+          </p>
+          {rangeInvalid && <Notice tone="warning">Choose both a start and an end date for the custom range.</Notice>}
+        </Card>
+
+        {result.warnings.map((w) => (
+          <Notice key={w} tone="warning">
+            {w}
+          </Notice>
+        ))}
+
+        {/* KPIs */}
+        <StatGrid cols={4}>
+          <StatCard
+            label="Total revenue (billed)"
+            value={formatBDT(c.revenue, 0)}
+            icon={CircleDollarSign}
+            tone="gold"
+            hint={<DeltaLine delta={result.deltas.revenue} previous={formatNumber(result.prior.revenue, 0)} />}
+          />
+          <StatCard
+            label="Collected payments"
+            value={formatBDT(c.collected, 0)}
+            icon={CheckCircle2}
+            tone="success"
+            hint={<DeltaLine delta={result.deltas.collected} previous={formatNumber(result.prior.collected, 0)} />}
+          />
+          <StatCard
+            label="Outstanding customer payments"
+            value={formatBDT(result.outstanding.total, 0)}
+            icon={Wallet}
+            tone="warning"
+            hint={`As of today · ${result.outstanding.unpaidInvoices} unpaid, ${result.outstanding.partialInvoices} partly paid`}
+          />
+          <StatCard
+            label="Average order value"
+            value={formatBDT(c.avgOrderValue, 0)}
+            icon={Percent}
+            tone="info"
+            hint={<DeltaLine delta={result.deltas.avgOrderValue} previous={formatNumber(result.prior.avgOrderValue, 0)} />}
+          />
+        </StatGrid>
+        <StatGrid cols={5}>
+          <StatCard
+            label="Total sales"
+            value={c.invoiceCount}
+            icon={ReceiptText}
+            tone="info"
+            hint={<DeltaLine delta={result.deltas.invoices} previous={String(result.prior.invoiceCount)} />}
+          />
+          <StatCard
+            label="Total orders"
+            value={c.orderCount}
+            icon={ShoppingBag}
+            tone="info"
+            hint={<DeltaLine delta={result.deltas.orders} previous={String(result.prior.orderCount)} />}
+          />
+          <StatCard label="Total expenses" value="Unavailable" icon={Ban} tone="neutral" hint="No expense records exist" />
+          <StatCard label="Net profit" value="Unavailable" icon={Ban} tone="neutral" hint="Needs expense & cost data" />
+          <StatCard label="Inventory value" value="Unavailable" icon={Boxes} tone="neutral" hint="Stock is not tracked" />
+        </StatGrid>
+        <Notice tone="info" title="How these figures are calculated">
+          <span>
+            <strong>Revenue</strong> is the billed value of finalized, non-voided invoices by invoice date (drafts and voided invoices are never counted).{' '}
+            <strong>Collected</strong> is cash actually received by payment date. <strong>Outstanding</strong> is what customers still owe today. Expenses, profit and inventory are
+            unavailable because the app stores no expense, cost or stock records, so nothing is estimated.
+            {result.serviceChargesCollected > 0 && <> Service charges collected in this period ({formatBDT(result.serviceChargesCollected, 0)}) are separate income and not in revenue.</>}
+          </span>
+        </Notice>
+
+        {/* Trend */}
+        <Card padded={false}>
+          <CardHeader
+            title="Revenue and collections"
+            hint={result.granularityAdjusted ? 'Shown weekly because daily bars would be unreadable for this range' : 'Billed on invoices vs payments received'}
+            icon={BarChart3}
+            actions={
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="hidden sm:flex items-center gap-4 text-[12px] text-on-surface-variant">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-primary" />
+                    Billed
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-success" />
+                    Collected
+                  </span>
+                </div>
+                <SegmentedTabs
+                  size="sm"
+                  value={granularity === 'auto' ? result.granularity : granularity}
+                  onChange={(v) => setGranularity(v)}
+                  options={[
+                    { value: 'daily', label: 'Daily' },
+                    { value: 'weekly', label: 'Weekly' },
+                    { value: 'monthly', label: 'Monthly' },
+                  ]}
+                />
+              </div>
+            }
+          />
+          <div className="p-5">
+            {hasActivity ? <TrendChart points={result.trend} /> : <EmptyState icon={BarChart3} title="No sales or collections in this period" description="Pick a different period or showroom." />}
+          </div>
+        </Card>
+
+        {/* Products + categories */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card padded={false} className="lg:col-span-2">
+            <CardHeader title="Best-selling products" hint="By billed line value (before VAT, delivery and discount)" icon={Package} />
+            <div className="p-5">
+              <BarList
+                emptyText="No product sales in this period."
+                items={result.products.slice(0, 8).map((p) => ({
+                  key: p.name,
+                  label: p.name,
+                  value: p.revenue,
+                  valueLabel: formatBDT(p.revenue, 0),
+                  sub: `${p.qty} unit${p.qty === 1 ? '' : 's'} · ${p.invoices} invoice${p.invoices === 1 ? '' : 's'}`,
+                }))}
+              />
+            </div>
+          </Card>
+          <Card padded={false}>
+            <CardHeader title="Sales by category" hint="Billed line value" icon={Boxes} />
+            <div className="p-5">
+              <BarList
+                emptyText="No category sales in this period."
+                items={result.categories.map((p) => ({
+                  key: p.name,
+                  label: p.name,
+                  value: p.revenue,
+                  valueLabel: formatBDT(p.revenue, 0),
+                  sub: `${p.qty} unit${p.qty === 1 ? '' : 's'}`,
+                }))}
+              />
+            </div>
+          </Card>
         </div>
 
+        {/* Showrooms */}
         <TableCard>
-          {summaryRows.length === 0 ? (
-            <EmptyState icon={CalendarCheck} title="No staff to show" description="Active staff members appear here." />
-          ) : (
-            <Table>
-              <THead>
-                <Th>Staff</Th>
-                {isAdmin && <Th>Today</Th>}
-                <Th align="right">Working days</Th>
-                <Th align="right">Present</Th>
-                <Th align="right">Half</Th>
-                <Th align="right">Leave</Th>
-                <Th align="right">Absent</Th>
-                <Th align="right">Actions</Th>
-              </THead>
-              <TBody>
-                {summaryRows.map((r) => {
-                  const t = todayRecords.get(r.staffId);
-                  return (
-                    <tr key={r.staffId} className={detailStaffId === r.staffId ? '!bg-primary-container/40' : ''}>
-                      <Td>
-                        <p className="font-semibold text-on-surface">{r.name}</p>
-                        <p className="text-[12px] text-on-surface-variant">{r.showroomCode}{r.flagged ? ` · ${r.flagged} flagged` : ''}</p>
-                      </Td>
-                      {isAdmin && (
-                        <Td nowrap>
-                          <StatusBadge tone={t ? STATUS_TONE[effectiveStatus(t)] : isWeeklyOff(today) ? 'neutral' : 'error'}>
-                            {t ? STATUS_TEXT[effectiveStatus(t)] : isWeeklyOff(today) ? 'Off' : 'Not yet'}
-                          </StatusBadge>
-                        </Td>
-                      )}
-                      <Td align="right" className="tabular-nums">{r.workingDays}</Td>
-                      <Td align="right" className="tabular-nums text-success font-semibold">{r.present}</Td>
-                      <Td align="right" className="tabular-nums">{r.halfDay}</Td>
-                      <Td align="right" className="tabular-nums">{r.leave}</Td>
-                      <Td align="right" className="tabular-nums text-error font-semibold">{r.absent}</Td>
-                      <Td align="right" nowrap>
-                        <div className="inline-flex gap-1.5">
-                          {isAdmin && <Button size="sm" onClick={() => setSelectedStaff(r.staffId)}>Days</Button>}
-                          {isAdmin && <Button size="sm" variant="soft" onClick={() => setManual({ staffId: r.staffId, status: 'present', note: '' })}>Set today</Button>}
-                          <Button size="sm" icon={FileDown} onClick={() => openStaffPdf(r.staffId)}>PDF</Button>
-                        </div>
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </TBody>
-            </Table>
-          )}
+          <div className="px-5 py-4 border-b border-outline-variant">
+            <h2 className="font-display text-[15px] font-semibold text-on-surface">Showroom performance</h2>
+            <p className="text-[12.5px] text-on-surface-variant mt-0.5">
+              Revenue and collections for the selected period. Outstanding is each showroom&apos;s balance today. Expenses and profit are unavailable (no expense records).
+            </p>
+          </div>
+          <Table>
+            <THead>
+              <Th>Showroom</Th>
+              <Th align="right">Revenue</Th>
+              <Th align="right">vs previous</Th>
+              <Th align="right">Invoices</Th>
+              <Th align="right">Collected</Th>
+              <Th align="right">Outstanding today</Th>
+              <Th align="right">Expenses / profit</Th>
+            </THead>
+            <TBody>
+              {result.showrooms.length === 0 && (
+                <tr>
+                  <Td colSpan={7} className="text-center text-on-surface-variant py-8">
+                    No showrooms match this filter.
+                  </Td>
+                </tr>
+              )}
+              {result.showrooms.map((s) => (
+                <tr key={s.code}>
+                  <Td nowrap>
+                    <div className="flex items-center gap-2">
+                      <CodeChip>{s.code}</CodeChip>
+                      <span className="font-medium text-on-surface">{s.name}</span>
+                    </div>
+                  </Td>
+                  <Td align="right" nowrap className="font-mono font-semibold tabular-nums">
+                    {formatBDT(s.revenue, 0)}
+                  </Td>
+                  <Td align="right" nowrap>
+                    <Change current={s.revenue} previous={s.previousRevenue} />
+                  </Td>
+                  <Td align="right" className="tabular-nums">
+                    {s.invoices}
+                  </Td>
+                  <Td align="right" nowrap className="font-mono tabular-nums text-success">
+                    {formatBDT(s.collected, 0)}
+                  </Td>
+                  <Td align="right" nowrap className="font-mono tabular-nums text-warning">
+                    {formatBDT(s.outstandingNow, 0)}
+                  </Td>
+                  <Td align="right" className="text-on-surface-variant">
+                    Unavailable
+                  </Td>
+                </tr>
+              ))}
+            </TBody>
+          </Table>
         </TableCard>
 
-        {manual && isAdmin && (
-          <Card>
-            <CardHeader title={`Set attendance for ${staff.find((s) => s.id === manual.staffId)?.name || ''}`} hint={`Today · ${today}. Recorded as set by Admin.`} icon={CalendarCheck} />
-            <div className="p-5 grid sm:grid-cols-3 gap-3 items-end">
-              <Field label="Status">
-                <SelectField value={manual.status} onChange={(e) => setManual({ ...manual, status: e.target.value as AttendanceStatus })}>
-                  <option value="present">Present</option>
-                  <option value="half_day">Half day</option>
-                  <option value="leave">On leave</option>
-                  <option value="absent">Absent</option>
-                </SelectField>
-              </Field>
-              <Field label="Note (optional)"><input className={inputCls} value={manual.note} onChange={(e) => setManual({ ...manual, note: e.target.value })} /></Field>
-              <div className="flex gap-2">
-                <Button variant="primary" disabled={!phase2Ready} onClick={async () => { if (await setAttendanceForStaff(manual.staffId, today, manual.status, manual.note)) setManual(null); }}>Save</Button>
-                <Button onClick={() => setManual(null)}>Cancel</Button>
-              </div>
+        {/* Staff */}
+        <TableCard>
+          <div className="px-5 py-4 border-b border-outline-variant flex items-center gap-2">
+            <Users className="w-4 h-4 text-on-surface-variant" aria-hidden="true" />
+            <div>
+              <h2 className="font-display text-[15px] font-semibold text-on-surface">Sales by salesperson</h2>
+              <p className="text-[12.5px] text-on-surface-variant mt-0.5">Attributed to the salesperson on each invoice, not necessarily the person who created it.</p>
+            </div>
+          </div>
+          <Table>
+            <THead>
+              <Th>Salesperson</Th>
+              <Th align="right">Invoices</Th>
+              <Th align="right">Product orders</Th>
+              <Th align="right">Revenue</Th>
+              <Th align="right">Share</Th>
+              <Th align="right">Avg order value</Th>
+              <Th align="right">vs previous</Th>
+            </THead>
+            <TBody>
+              {result.staff.length === 0 && (
+                <tr>
+                  <Td colSpan={7} className="text-center text-on-surface-variant py-8">
+                    No sales in this period.
+                  </Td>
+                </tr>
+              )}
+              {result.staff.map((s) => (
+                <tr key={s.name}>
+                  <Td nowrap className="font-medium text-on-surface">
+                    {s.name}
+                  </Td>
+                  <Td align="right" className="tabular-nums">
+                    {s.invoices}
+                  </Td>
+                  <Td align="right" className="tabular-nums">
+                    {s.orders}
+                  </Td>
+                  <Td align="right" nowrap className="font-mono font-semibold tabular-nums">
+                    {formatBDT(s.revenue, 0)}
+                  </Td>
+                  <Td align="right" className="tabular-nums">
+                    {s.share.toFixed(1)}%
+                  </Td>
+                  <Td align="right" nowrap className="font-mono tabular-nums">
+                    {formatBDT(s.avgOrderValue, 0)}
+                  </Td>
+                  <Td align="right" nowrap>
+                    <Change current={s.revenue} previous={s.previousRevenue} />
+                  </Td>
+                </tr>
+              ))}
+            </TBody>
+          </Table>
+        </TableCard>
+
+        {/* Status distribution */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card padded={false}>
+            <CardHeader title="Delivery status" hint="Invoices dated in the period" />
+            <div className="p-5">
+              <StatusBar items={result.deliveryStatus} />
             </div>
           </Card>
-        )}
-
-        {detailMember && (
           <Card padded={false}>
-            <CardHeader title={`${detailMember.name} · ${monthName(month)}`} hint="Day by day" icon={CalendarCheck} />
-            <ul className="divide-y divide-outline-variant max-h-[420px] overflow-y-auto">
-              {detailDays.map((d) => (
-                <li key={d.date} className="px-5 py-2.5 flex items-center gap-3 text-[13px]">
-                  <span className="w-24 tabular-nums text-on-surface-variant">{d.date.slice(5)} · {d.weekday.slice(0, 3)}</span>
-                  <StatusBadge tone={d.tone as Tone}>{d.label}</StatusBadge>
-                  <span className="text-[12.5px] text-on-surface-variant truncate">{d.detail}</span>
-                </li>
+            <CardHeader title="Payment status" hint="Invoices dated in the period" />
+            <div className="p-5">
+              <StatusBar items={result.paymentStatus} />
+            </div>
+          </Card>
+          <Card padded={false}>
+            <CardHeader title="Invoice status" hint="Only finalized sales count as revenue" />
+            <div className="p-5">
+              <StatusBar items={result.documentStatus} emptyText="No invoices dated in this period." />
+            </div>
+          </Card>
+        </div>
+
+        {/* Receivables */}
+        <TableCard>
+          <div className="px-5 py-4 border-b border-outline-variant">
+            <h2 className="font-display text-[15px] font-semibold text-on-surface">Largest outstanding customer balances</h2>
+            <p className="text-[12.5px] text-on-surface-variant mt-0.5">Balances today across all finalized, non-voided invoices (not limited to the selected period).</p>
+          </div>
+          <Table>
+            <THead>
+              <Th>Customer</Th>
+              <Th>Phone</Th>
+              <Th align="right">Open invoices</Th>
+              <Th align="right">Outstanding</Th>
+            </THead>
+            <TBody>
+              {result.topOutstanding.length === 0 && (
+                <tr>
+                  <Td colSpan={4} className="text-center text-on-surface-variant py-8">
+                    No outstanding balances.
+                  </Td>
+                </tr>
+              )}
+              {result.topOutstanding.map((d) => (
+                <tr key={d.customerId || d.phone || d.name}>
+                  <Td className="font-medium text-on-surface">
+                    {d.customerId ? (
+                      <button type="button" onClick={() => openCustomerProfile(d.customerId)} className="hover:text-primary hover:underline text-left">
+                        {d.name}
+                      </button>
+                    ) : (
+                      d.name
+                    )}
+                  </Td>
+                  <Td nowrap className="tabular-nums">
+                    {d.phone}
+                  </Td>
+                  <Td align="right" className="tabular-nums">
+                    {d.invoices}
+                  </Td>
+                  <Td align="right" nowrap className="font-mono font-semibold tabular-nums text-warning">
+                    {formatBDT(d.due, 0)}
+                  </Td>
+                </tr>
               ))}
-            </ul>
-          </Card>
-        )}
-
-        {isAdmin && (
-          <Card padded={false}>
-            <CardHeader title="Showroom check-in setup" hint="Staff can only mark present inside the allowed radius, with the live showroom code" icon={MapPin} />
-            <Notice tone="info" title="How this stops marking from home">
-              Open this page at the showroom and press “Use my location” once per showroom, then Save. Each morning press “Send today's code to staff”. Staff then need to be within the radius, enter today's code that you send from here, and a second person using the same phone is flagged for your review.
-            </Notice>
-            {showrooms.filter((s) => s.status === 'Active').map((s) => <ShowroomSetupRow key={s.id} showroom={s} />)}
-          </Card>
-        )}
+            </TBody>
+          </Table>
+        </TableCard>
       </PageContainer>
     </AppShell>
   );

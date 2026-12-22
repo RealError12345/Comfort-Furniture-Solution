@@ -35,18 +35,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [theme]);
 
-    // Printed / saved-as-PDF pages must always use the light palette
-  useEffect(() => {
-    const root = document.documentElement;
-    const toLight = () => root.setAttribute('data-theme', 'light');
-    const restore = () => root.setAttribute('data-theme', theme);
-    window.addEventListener('beforeprint', toLight);
-    window.addEventListener('afterprint', restore);
-    return () => {
-      window.removeEventListener('beforeprint', toLight);
-      window.removeEventListener('afterprint', restore);
-    };
-  }, [theme]);
   const setTheme = useCallback((mode: ThemeMode) => {
     const root = document.documentElement;
     root.classList.add('theme-transition');
