@@ -20,6 +20,7 @@ export type SystemPermission =
   | 'toggle_staff_status'
   | 'change_staff_role'
   | 'void_or_delete_invoice'
+  | 'delete_draft_invoice'
   | 'change_own_password'
   | 'self_reset_password'
   | 'access_all_showrooms'
@@ -33,6 +34,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Record<SystemPermission, boolean>> = {
     toggle_staff_status: true,
     change_staff_role: true,
     void_or_delete_invoice: true,
+    delete_draft_invoice: true,
     change_own_password: false, // Admin resets passwords through Edge Function admin flow
     self_reset_password: false,
     access_all_showrooms: true,
@@ -45,6 +47,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Record<SystemPermission, boolean>> = {
     toggle_staff_status: false,
     change_staff_role: false,
     void_or_delete_invoice: false,
+    delete_draft_invoice: true,
     change_own_password: false, // Staff CANNOT change or reset their own password
     self_reset_password: false,
     access_all_showrooms: false,

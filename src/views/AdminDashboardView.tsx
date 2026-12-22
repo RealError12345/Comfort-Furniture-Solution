@@ -81,6 +81,10 @@ export const AdminDashboardView: React.FC = () => {
     let overdueDeliveries = 0;
 
     invoices.forEach((inv) => {
+      if (inv.status === 'Draft') {
+        draftCount += 1; // drafts never count as sales or balances
+        return;
+      }
       const c = computeInvoiceTotals(inv);
       totalSales += c.grandTotal;
       collected += c.paidAmount;
@@ -179,7 +183,7 @@ export const AdminDashboardView: React.FC = () => {
 
   const showroomBreakdown = useMemo(() => {
     return activeShowrooms.map((sr) => {
-      const srInvoices = invoices.filter((i) => i.showroomCode === sr.code);
+      const srInvoices = invoices.filter((i) => i.showroomCode === sr.code && i.status !== 'Draft');
       const totals = srInvoices.reduce(
         (acc, inv) => {
           const c = computeInvoiceTotals(inv);
@@ -224,6 +228,7 @@ export const AdminDashboardView: React.FC = () => {
   const outstandingBalancesList = useMemo(
     () =>
       invoices
+        .filter((inv) => inv.status !== 'Draft')
         .map((inv) => ({ inv, calc: computeInvoiceTotals(inv) }))
         .filter((x) => x.calc.dueAmount > 0)
         .sort((a, b) => b.calc.dueAmount - a.calc.dueAmount)

@@ -25,7 +25,7 @@ import {
   inputCls,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
-import { getCurrentPosition, getDailyCodeStatusDb, getMyDailyCodeDb, releaseDailyCodeDb } from '../services/phase2Data';
+import { getCurrentPosition, proposeShowroomLocationDb } from '../services/phase2Data';
 import { AttendanceRecord, AttendanceStatus, Showroom } from '../types';
 import { WEEKDAY_NAMES, dayByDay, effectiveStatus, isWeeklyOff, recentMonths, summarizeStaffMonth, todayIsoDhaka, weekdayOf } from '../utils/attendance';
 import { AttendanceSummaryRow, buildAttendanceStaffDocument, buildAttendanceSummaryDocument } from '../utils/documents/builders';
@@ -37,29 +37,33 @@ const STATUS_TEXT: Record<string, string> = { present: 'Present', half_day: 'Hal
 /* ------------------------------ Staff: mark present ------------------------------ */
 
 const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showroom: Showroom }> = ({ today, mine, showroom }) => {
-  const { markMyAttendance, phase2Ready } = useApp();
-  const [code, setCode] = useState('');
+  const { markMyAttendance, phase2Ready, refreshWorkspaceData, showToast } = useApp();
   const [busy, setBusy] = useState(false);
   const off = isWeeklyOff(today);
-  const [sent, setSent] = useState<{ released: boolean; code: string | null }>({ released: false, code: null });
-  useEffect(() => {
-    if (!phase2Ready || mine) return;
-    let alive = true;
-    const load = () => getMyDailyCodeDb().then((r) => alive && setSent(r)).catch(() => undefined);
-    void load();
-    const t = window.setInterval(load, 30000);
-    return () => {
-      alive = false;
-      window.clearInterval(t);
-    };
-  }, [phase2Ready, mine]);
+  const needsLocation = showroom.latitude == null;
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setBusy(true);
-    const ok = await markMyAttendance(code.trim());
+    await markMyAttendance('');
     setBusy(false);
-    if (ok) setCode('');
+  };
+
+  const confirmLocation = async () => {
+    setBusy(true);
+    try {
+      const fix = await getCurrentPosition();
+      const r = await proposeShowroomLocationDb(fix.latitude, fix.longitude, fix.accuracy);
+      if (r.status === 'waiting') {
+        showToast(`Saved. ${r.agreeing} of ${r.needed} staff have confirmed from inside the showroom — one more person must do this.`);
+      } else {
+        showToast('Showroom location confirmed. Attendance is ready.');
+        await refreshWorkspaceData({ silent: true });
+      }
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not read your location.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -68,118 +72,40 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
       <div className="p-5 flex flex-col gap-4">
         {!phase2Ready && (
           <Notice tone="warning" title="Attendance is not set up yet">
-            The Admin needs to apply the latest database update before attendance can be recorded.
+            The latest database update has not been applied yet.
           </Notice>
         )}
         {mine ? (
           <Notice tone={mine.verification === 'flagged' ? 'warning' : 'success'} icon={mine.verification === 'flagged' ? ShieldAlert : ShieldCheck} title={`Marked ${STATUS_TEXT[effectiveStatus(mine)].toLowerCase()} today`}>
             {mine.checkInAt && `Checked in at ${new Date(mine.checkInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })}. `}
-            {mine.verification === 'flagged' ? 'This check-in is waiting for the Admin to review.' : 'Recorded and visible to the Admin.'}
+            {mine.verification === 'flagged' ? 'This check-in is marked for review.' : 'Recorded and visible to the Admin.'}
           </Notice>
-        ) : off ? (
-          <Notice tone="info" title="Weekly off">Today is a weekly day off. You can still check in if you are working.</Notice>
-        ) : null}
-        {!mine && (
-          <form onSubmit={submit} className="flex flex-col gap-4">
-            <p className="text-[13px] text-on-surface-variant">
-              You must be at <strong className="text-on-surface">{showroom.name}</strong> to mark present. Your phone's location is checked against the showroom
-              {showroom.attendanceCodeRequired ? ', and you need today\'s code sent by the Admin.' : '.'}
-            </p>
-            {showroom.attendanceCodeRequired && sent.released && sent.code && (
-              <p className="text-[13px] text-on-surface-variant">
-                Today's code: <strong className="font-mono text-[20px] tracking-[0.25em] text-on-surface">{sent.code}</strong>
-              </p>
-            )}
-            {showroom.attendanceCodeRequired && (
-              <Field label="Today's code" hint={sent.released ? 'The Admin has sent today\'s code — type it below' : 'Waiting for the Admin to send today\'s code'}>
-                <input className={`${inputCls} font-mono tracking-[0.3em] max-w-[11rem]`} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
-              </Field>
-            )}
+        ) : needsLocation ? (
+          <div className="flex flex-col gap-3">
+            <Notice tone="info" title="One-time showroom setup">
+              The showroom's position is not saved yet. While you are inside {showroom.name}, press the button below. Once two staff members have done it from the showroom, attendance switches on for everyone.
+            </Notice>
             <div>
-              <Button type="submit" variant="primary" icon={MapPin} disabled={busy || !phase2Ready || (showroom.attendanceCodeRequired && code.length !== 6)}>
+              <Button icon={MapPin} variant="primary" disabled={busy || !phase2Ready} onClick={() => void confirmLocation()}>
+                {busy ? 'Checking location…' : 'I am at the showroom — save its location'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {off && <Notice tone="info" title="Weekly off">Today is a weekly day off. You can still check in if you are working.</Notice>}
+            <p className="text-[13px] text-on-surface-variant">
+              Press the button while you are at <strong className="text-on-surface">{showroom.name}</strong>. Your phone's location is checked against the showroom (within {showroom.geofenceRadiusM ?? 150} m).
+            </p>
+            <div>
+              <Button icon={MapPin} variant="primary" disabled={busy || !phase2Ready} onClick={() => void submit()}>
                 {busy ? 'Checking location…' : 'Mark present'}
               </Button>
             </div>
-          </form>
+          </div>
         )}
       </div>
     </Card>
-  );
-};
-
-/* ------------------------------ Admin: showroom setup ------------------------------ */
-
-const ShowroomSetupRow: React.FC<{ showroom: Showroom }> = ({ showroom }) => {
-  const { saveShowroomLocation, showToast } = useApp();
-  const [lat, setLat] = useState(showroom.latitude != null ? String(showroom.latitude) : '');
-  const [lng, setLng] = useState(showroom.longitude != null ? String(showroom.longitude) : '');
-  const [radius, setRadius] = useState(String(showroom.geofenceRadiusM ?? 150));
-  const [codeRequired, setCodeRequired] = useState(showroom.attendanceCodeRequired ?? true);
-  const [daily, setDaily] = useState<{ code: string | null; releasedAt: string | null }>({ code: null, releasedAt: null });
-  const [sending, setSending] = useState(false);
-
-  useEffect(() => {
-    getDailyCodeStatusDb(showroom.id).then(setDaily).catch(() => undefined);
-  }, [showroom.id]);
-
-  const sendCode = async () => {
-    setSending(true);
-    try {
-      setDaily(await releaseDailyCodeDb(showroom.id));
-      showToast(`Today's code was sent to ${showroom.name} staff.`);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not send the code.');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const useHere = async () => {
-    try {
-      const fix = await getCurrentPosition();
-      setLat(fix.latitude.toFixed(6));
-      setLng(fix.longitude.toFixed(6));
-      showToast(`Location captured (accuracy about ${Math.round(fix.accuracy)} m). Press Save.`);
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not read your location.');
-    }
-  };
-  const latN = Number(lat);
-  const lngN = Number(lng);
-  const radiusN = Number(radius);
-  const valid = lat !== '' && lng !== '' && Number.isFinite(latN) && Number.isFinite(lngN) && Math.abs(latN) <= 90 && Math.abs(lngN) <= 180 && radiusN >= 30 && radiusN <= 2000;
-
-  return (
-    <div className="px-5 py-4 flex flex-col gap-3 border-b border-outline-variant last:border-0">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold text-on-surface">{showroom.name}</span>
-        <StatusBadge tone="neutral" dot={false}>{showroom.code}</StatusBadge>
-        {showroom.latitude == null ? <StatusBadge tone="warning">Location not set</StatusBadge> : <StatusBadge tone="success">Location set</StatusBadge>}
-        {showroom.attendanceCodeRequired && (
-          <span className="ml-auto flex items-center gap-2 text-[12.5px] text-on-surface-variant">
-            {daily.releasedAt ? (
-              <>
-                Today's code: <strong className="font-mono text-[16px] tracking-[0.2em] text-on-surface">{daily.code}</strong> · sent {new Date(daily.releasedAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })}
-              </>
-            ) : (
-              <Button size="sm" variant="primary" disabled={sending} onClick={() => void sendCode()}>
-                {sending ? 'Sending…' : "Send today's code to staff"}
-              </Button>
-            )}
-          </span>
-        )}
-      </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-        <Field label="Latitude"><input className={inputCls} value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" /></Field>
-        <Field label="Longitude"><input className={inputCls} value={lng} onChange={(e) => setLng(e.target.value)} inputMode="decimal" /></Field>
-        <Field label="Allowed radius (m)"><input className={inputCls} value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="numeric" /></Field>
-        <label className="flex items-center gap-2 text-[13px] pb-2.5"><input type="checkbox" checked={codeRequired} onChange={(e) => setCodeRequired(e.target.checked)} /> Require showroom code</label>
-      </div>
-      <div className="flex flex-wrap gap-2">
-          <Button size="sm" icon={MapPin} onClick={() => void useHere()}>Use my location</Button>
-          <Button size="sm" variant="primary" disabled={!valid} onClick={() => void saveShowroomLocation({ showroomId: showroom.id, latitude: latN, longitude: lngN, radiusM: radiusN, codeRequired })}>Save</Button>
-      </div>
-    </div>
   );
 };
 
@@ -274,6 +200,19 @@ export const AttendanceView: React.FC = () => {
           )}
         </div>
 
+        {isAdmin && showroomFilter === 'ALL' && (
+          <StatGrid cols={Math.min(5, Math.max(2, showrooms.filter((x) => x.status === 'Active').length)) as 2 | 3 | 4 | 5}>
+            {showrooms.filter((x) => x.status === 'Active').map((x) => {
+              const rows = summaryRows.filter((r) => r.showroomCode === x.code);
+              const present = rows.reduce((a, r) => a + r.present + r.halfDay * 0.5, 0);
+              const days = rows.reduce((a, r) => a + r.workingDays, 0);
+              return (
+                <StatCard key={x.id} label={x.name} value={days ? `${Math.round((present / days) * 100)}%` : '—'} icon={CalendarCheck} tone="info" hint={`${rows.length} staff · ${monthName(month)}`} />
+              );
+            })}
+          </StatGrid>
+        )}
+
         <TableCard>
           {summaryRows.length === 0 ? (
             <EmptyState icon={CalendarCheck} title="No staff to show" description="Active staff members appear here." />
@@ -361,15 +300,6 @@ export const AttendanceView: React.FC = () => {
           </Card>
         )}
 
-        {isAdmin && (
-          <Card padded={false}>
-            <CardHeader title="Showroom check-in setup" hint="Staff can only mark present inside the allowed radius, with the live showroom code" icon={MapPin} />
-            <Notice tone="info" title="How this stops marking from home">
-              Open this page at the showroom and press “Use my location” once per showroom, then Save. Each morning press “Send today's code to staff”. Staff then need to be within the radius, enter today's code that you send from here, and a second person using the same phone is flagged for your review.
-            </Notice>
-            {showrooms.filter((s) => s.status === 'Active').map((s) => <ShowroomSetupRow key={s.id} showroom={s} />)}
-          </Card>
-        )}
       </PageContainer>
     </AppShell>
   );

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Trash2,
   Activity,
   Armchair,
   BedDouble,
@@ -94,9 +95,11 @@ export const InvoicesListView: React.FC = () => {
     startNewInvoice,
     openInvoiceDetail,
     openInvoiceDraft,
+    deleteDraftInvoice,
     setPrintModal,
   } = useApp();
 
+  const [draftToDelete, setDraftToDelete] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showInvoiceDropdown, setShowInvoiceDropdown] = useState(false);
   const [invoiceHighlightedIndex, setInvoiceHighlightedIndex] = useState(-1);
@@ -138,10 +141,13 @@ export const InvoicesListView: React.FC = () => {
     let totalDue = 0;
     let draftCount = 0;
     scopedInvoices.forEach((inv) => {
+      if (inv.status === 'Draft') {
+        draftCount += 1; // drafts are not billed and carry no balance
+        return;
+      }
       const t = computeInvoiceTotals(inv);
       totalBilled += t.grandTotal;
       totalDue += t.dueAmount;
-      if (inv.status === 'Draft') draftCount += 1;
     });
     return { totalBilled, totalDue, draftCount };
   }, [scopedInvoices]);
@@ -450,9 +456,12 @@ export const InvoicesListView: React.FC = () => {
                       <Td align="right" nowrap>
                         <div className="inline-flex items-center gap-1.5">
                           {inv.status === 'Draft' ? (
-                            <Button size="sm" variant="soft" onClick={() => openInvoiceDraft(inv.id)}>
-                              Resume draft
-                            </Button>
+                            <>
+                              <Button size="sm" variant="soft" onClick={() => openInvoiceDraft(inv.id)}>
+                                Resume draft
+                              </Button>
+                              <IconButton icon={Trash2} label={`Delete draft ${inv.invoiceNo}`} onClick={() => setDraftToDelete(inv.id)} />
+                            </>
                           ) : (
                             <>
                               <Button size="sm" onClick={() => openInvoiceDetail(inv.id)}>
@@ -485,6 +494,32 @@ export const InvoicesListView: React.FC = () => {
             </Table>
           </TableCard>
           </>
+        )}
+        {draftToDelete && (
+          <Modal
+            size="sm"
+            title="Delete this draft?"
+            onClose={() => setDraftToDelete(null)}
+            footer={
+              <>
+                <Button onClick={() => setDraftToDelete(null)}>Keep draft</Button>
+                <Button
+                  variant="danger"
+                  onClick={async () => {
+                    const id = draftToDelete;
+                    setDraftToDelete(null);
+                    await deleteDraftInvoice(id);
+                  }}
+                >
+                  Delete draft
+                </Button>
+              </>
+            }
+          >
+            <p className="text-[13.5px] text-on-surface-variant">
+              The draft and everything entered in it will be removed. Drafts are not counted in sales or balances, so no totals change. This cannot be undone.
+            </p>
+          </Modal>
         )}
       </PageContainer>
     </AppShell>
@@ -982,6 +1017,7 @@ export const PaymentsView: React.FC = () => {
     let collected = 0;
     let pending = 0;
     scopedInvoices.forEach((inv) => {
+      if (inv.status === 'Draft') return;
       const t = computeInvoiceTotals(inv);
       collected += t.paidAmount;
       pending += t.dueAmount;
@@ -989,7 +1025,7 @@ export const PaymentsView: React.FC = () => {
     return { collected, pending };
   }, [scopedInvoices]);
 
-  const invoicesWithDue = scopedInvoices.filter((inv) => computeInvoiceTotals(inv).dueAmount > 0);
+  const invoicesWithDue = scopedInvoices.filter((inv) => inv.status !== 'Draft' && computeInvoiceTotals(inv).dueAmount > 0);
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();

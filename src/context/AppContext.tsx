@@ -566,6 +566,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [selectedWarrantyId, setSelectedWarrantyId] = useState<string | null>(null);
+
+  // Browser / phone Back button: every screen change is a history entry, so Back returns to the
+  // previous screen instead of leaving the app.
+  const navSnapshot = useRef({ section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId });
+  useEffect(() => {
+    const snap = { section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId };
+    navSnapshot.current = snap;
+    const cur = window.history.state as { cfs?: boolean; section?: string; inv?: string } | null;
+    if (!cur?.cfs) {
+      window.history.replaceState({ cfs: true, ...snap }, '');
+    } else if (cur.section !== snap.section || cur.inv !== snap.inv) {
+      window.history.pushState({ cfs: true, ...snap }, '');
+    }
+  }, [activeSection, selectedInvoiceId, selectedCustomerId, selectedWarrantyId]);
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const st = e.state as { cfs?: boolean; section?: NavSection; inv?: string; cust?: string | null; war?: string | null } | null;
+      if (!st?.cfs || !st.section) return;
+      setActiveSection(st.section);
+      setSelectedInvoiceId(st.inv ?? '');
+      setSelectedCustomerId(st.cust ?? null);
+      setSelectedWarrantyId(st.war ?? null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
   const [authUser, setAuthUser] = useState<StaffMember | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -1308,8 +1334,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteDraftInvoice = async (invoiceId: string): Promise<boolean> => {
-    if (!canPerformPermission(role, 'void_or_delete_invoice')) {
-      showToast('Permission denied: only Central Admin can delete draft invoices.');
+    if (!canPerformPermission(role, 'delete_draft_invoice')) {
+      showToast('Permission denied: you cannot delete draft invoices.');
       return false;
     }
     const target = state.invoices.find((i) => i.id === invoiceId);

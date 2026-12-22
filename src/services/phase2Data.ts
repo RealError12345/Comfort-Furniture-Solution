@@ -237,6 +237,17 @@ export async function getShowroomAttendanceCodeDb(showroomId: string): Promise<{
   return { code: d?.code || '------', expiresInSeconds: d?.expiresInSeconds ?? 0 };
 }
 
+export type LocationProposal =
+  | { status: 'confirmed' | 'already_set' }
+  | { status: 'waiting'; needed: number; agreeing: number };
+
+/** Staff standing in the showroom propose its position; it is confirmed once enough staff agree. */
+export async function proposeShowroomLocationDb(lat: number, lng: number, accuracy: number): Promise<LocationProposal> {
+  const { data, error } = await supabase.rpc('propose_showroom_location', { p_lat: lat, p_lng: lng, p_accuracy: accuracy });
+  if (error) throw new Error(error.message);
+  return data as LocationProposal;
+}
+
 export interface DailyCodeState {
   code: string | null;
   releasedAt: string | null;

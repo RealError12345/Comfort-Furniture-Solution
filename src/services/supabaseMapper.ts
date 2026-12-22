@@ -409,7 +409,7 @@ export function mapDbShowroom(row: DbShowroomRow, nextSeq = 1): Showroom {
     latitude: row.latitude ?? undefined,
     longitude: row.longitude ?? undefined,
     geofenceRadiusM: row.geofence_radius_m ?? 150,
-    attendanceCodeRequired: row.attendance_code_required ?? true,
+    attendanceCodeRequired: row.attendance_code_required ?? false,
   };
 }
 
