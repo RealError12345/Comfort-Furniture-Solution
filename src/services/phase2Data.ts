@@ -237,6 +237,35 @@ export async function getShowroomAttendanceCodeDb(showroomId: string): Promise<{
   return { code: d?.code || '------', expiresInSeconds: d?.expiresInSeconds ?? 0 };
 }
 
+export interface DailyCodeState {
+  code: string | null;
+  releasedAt: string | null;
+}
+
+/** Admin: today's code for a showroom (null until sent). */
+export async function getDailyCodeStatusDb(showroomId: string): Promise<DailyCodeState> {
+  const { data, error } = await supabase.rpc('admin_daily_code_status', { p_showroom_id: showroomId });
+  if (error) throw new Error(error.message);
+  const d = (data || {}) as { code?: string | null; releasedAt?: string | null };
+  return { code: d.code ?? null, releasedAt: d.releasedAt ?? null };
+}
+
+/** Admin: create today's code (once) and send it to the showroom's staff. */
+export async function releaseDailyCodeDb(showroomId: string): Promise<DailyCodeState> {
+  const { data, error } = await supabase.rpc('admin_release_daily_code', { p_showroom_id: showroomId });
+  if (error) throw new Error(error.message);
+  const d = (data || {}) as { code?: string | null; releasedAt?: string | null };
+  return { code: d.code ?? null, releasedAt: d.releasedAt ?? null };
+}
+
+/** Staff: today's code, only once the Admin has sent it. */
+export async function getMyDailyCodeDb(): Promise<{ released: boolean; code: string | null }> {
+  const { data, error } = await supabase.rpc('get_my_daily_code');
+  if (error) throw new Error(error.message);
+  const d = (data || {}) as { released?: boolean; code?: string | null };
+  return { released: !!d.released, code: d.code ?? null };
+}
+
 // ---------------------------------------------------------------------------
 // Stored documents
 // ---------------------------------------------------------------------------
