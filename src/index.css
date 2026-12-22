@@ -427,6 +427,7 @@
   }
   body {
     background: #FFFFFF !important;
+    color-scheme: light !important;
   }
   .no-print {
     display: none !important;
