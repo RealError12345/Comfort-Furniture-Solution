@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Eye, FileText, FolderOpen, Printer, Share2, Truck, Receipt, ShieldCheck, FilePen } from 'lucide-react';
+import { Download, Eye, FileText, FolderOpen, Printer, Share2, Trash2, Truck, Receipt, ShieldCheck, FilePen, Wrench } from 'lucide-react';
+import { DeleteDocumentDialog } from '../components/documents/DeleteDocumentDialog';
+import { DeletedDocumentsPanel } from '../components/documents/DeletedDocumentsPanel';
 import { AppShell } from '../components/AppShell';
 import { openDocumentPreview } from '../components/documents/documentStore';
 import {
@@ -26,7 +28,7 @@ import {
 } from '../components/ui';
 import { canAccessShowroomInvoice, useApp } from '../context/AppContext';
 import { formatShortDate } from '../data/seedData';
-import { DocumentRecord, listDocumentRecords } from '../utils/documents/builders';
+import { DocumentRecord, listDocumentRecords, listServiceReceiptRecords } from '../utils/documents/builders';
 import { downloadDocumentPdf } from '../utils/documents/actions';
 import { DOCUMENT_KIND_LABEL, DocumentKind } from '../utils/documents/model';
 
@@ -38,12 +40,13 @@ const KIND_TONE: Record<DocumentKind, Tone> = {
   receipt: 'success',
   challan: 'warning',
   warranty: 'neutral',
+  service_receipt: 'gold',
 };
 
 const day = (d: string) => (d || '').slice(0, 10);
 
 export const DocumentCenterView: React.FC = () => {
-  const { invoices, customers, showrooms, settings, role, activeShowroom, openInvoiceDetail, openCustomerProfile, showToast } = useApp();
+  const { invoices, customers, showrooms, settings, serviceCharges, deletedDocumentKeys, role, activeShowroom, openInvoiceDetail, openCustomerProfile, showToast } = useApp();
 
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<'ALL' | DocumentKind>('ALL');
@@ -57,12 +60,21 @@ export const DocumentCenterView: React.FC = () => {
     () => invoices.filter((i) => canAccessShowroomInvoice(role, activeShowroom.code, i.showroomCode)),
     [invoices, role, activeShowroom.code]
   );
-  const records = useMemo(() => listDocumentRecords(scopedInvoices), [scopedInvoices]);
+  const scopedCharges = useMemo(
+    () => serviceCharges.filter((c) => role === 'admin' || c.showroomCode === activeShowroom.code),
+    [serviceCharges, role, activeShowroom.code]
+  );
+  const [tab, setTab] = useState<'documents' | 'deleted'>('documents');
+  const [toDelete, setToDelete] = useState<DocumentRecord | null>(null);
+  const records = useMemo(() => {
+    const hidden = new Set(deletedDocumentKeys);
+    return [...listDocumentRecords(scopedInvoices), ...listServiceReceiptRecords(scopedCharges, scopedInvoices)].filter((r) => !hidden.has(r.key));
+  }, [scopedInvoices, scopedCharges, deletedDocumentKeys]);
 
   const currentName = useMemo(() => new Map(customers.map((c) => [c.id, c.name.toLowerCase()])), [customers]);
 
   const counts = useMemo(() => {
-    const c: Record<DocumentKind, number> = { invoice: 0, quotation: 0, receipt: 0, challan: 0, warranty: 0 };
+    const c: Record<DocumentKind, number> = { invoice: 0, quotation: 0, receipt: 0, challan: 0, warranty: 0, service_receipt: 0 };
     records.forEach((r) => (c[r.kind] += 1));
     return c;
   }, [records]);
@@ -94,7 +106,7 @@ export const DocumentCenterView: React.FC = () => {
 
   const quickDownload = async (rec: DocumentRecord) => {
     setBusyKey(rec.key);
-    const result = await downloadDocumentPdf(rec.ref, { invoices: scopedInvoices, showrooms, settings });
+    const result = await downloadDocumentPdf(rec.ref, { invoices: scopedInvoices, showrooms, settings, serviceCharges: scopedCharges });
     setBusyKey(null);
     if (result === 'unavailable') showToast('This document can no longer be produced from the current records.');
     else if (result === 'error') showToast('The PDF could not be generated. Please try again.');
@@ -114,20 +126,31 @@ export const DocumentCenterView: React.FC = () => {
           title="Document center"
           subtitle={
             role === 'admin'
-              ? 'Invoices, quotations, receipts, challans and warranty certificates'
+              ? 'Invoices, quotations, receipts, service receipts, challans and warranty certificates'
               : `${activeShowroom.name} (${activeShowroom.code}) documents`
           }
         />
       }
     >
       <PageContainer>
-        <StatGrid cols={5}>
+        <StatGrid cols={3}>
           <StatCard label="Invoices" value={counts.invoice} icon={FileText} tone="info" hint="Finalized sales" />
           <StatCard label="Quotations" value={counts.quotation} icon={FilePen} tone="gold" hint="From draft orders" />
           <StatCard label="Receipts" value={counts.receipt} icon={Receipt} tone="success" hint="One per payment" />
           <StatCard label="Challans" value={counts.challan} icon={Truck} tone="warning" hint="Delivery notes" />
           <StatCard label="Warranty certificates" value={counts.warranty} icon={ShieldCheck} tone="neutral" hint="Delivered, covered items" />
+          <StatCard label="Service receipts" value={counts.service_receipt} icon={Wrench} tone="gold" hint="Service charge payments" />
         </StatGrid>
+
+        {role === 'admin' && (
+          <div className="flex gap-2">
+            <Button size="sm" variant={tab === 'documents' ? 'primary' : 'soft'} onClick={() => setTab('documents')}>Documents</Button>
+            <Button size="sm" variant={tab === 'deleted' ? 'primary' : 'soft'} onClick={() => setTab('deleted')}>
+              Deleted documents
+            </Button>
+          </div>
+        )}
+        {tab === 'deleted' && role === 'admin' ? <DeletedDocumentsPanel /> : <>
 
         <div className="flex flex-col gap-3">
           <Toolbar>
@@ -221,6 +244,7 @@ export const DocumentCenterView: React.FC = () => {
                         <IconButton icon={Download} label={`Download ${r.number} as PDF`} disabled={busyKey === r.key} onClick={() => quickDownload(r)} />
                         <IconButton icon={Printer} label={`Print ${r.number}`} onClick={() => openDocumentPreview(r.ref, { autoPrint: true })} />
                         <IconButton icon={Share2} label={`Share ${r.number}`} onClick={() => openDocumentPreview(r.ref)} />
+                        <IconButton icon={Trash2} label={`Delete ${r.number}`} onClick={() => setToDelete(r)} />
                       </div>
                     </Td>
                   </tr>
@@ -229,6 +253,8 @@ export const DocumentCenterView: React.FC = () => {
             </Table>
           )}
         </TableCard>
+        </>}
+        {toDelete && <DeleteDocumentDialog record={toDelete} onClose={() => setToDelete(null)} />}
       </PageContainer>
     </AppShell>
   );

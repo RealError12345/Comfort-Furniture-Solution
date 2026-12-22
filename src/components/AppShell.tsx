@@ -27,6 +27,7 @@ import {
   UsersRound,
   Wallet,
   X,
+  CalendarCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT } from '../data/seedData';
@@ -73,6 +74,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'deliveries', label: 'Deliveries', icon: Truck },
       { id: 'payments', label: 'Payments', icon: CreditCard },
       { id: 'documents', label: 'Documents', icon: FolderOpen },
+      { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
     ],
   },
   {
@@ -125,6 +127,8 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     isRefreshing,
     dataError,
     refreshWorkspaceData,
+    notifications: adminAlerts,
+    unreadAlertCount,
   } = useApp();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -245,8 +249,26 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         });
       });
 
+    if (role === 'admin') {
+      adminAlerts
+        .filter((a) => !a.isRead)
+        .slice(0, 6)
+        .forEach((a) => {
+          list.unshift({
+            id: `alert-${a.id}`,
+            title: a.title,
+            detail: a.message,
+            tone: 'error',
+            action: () => {
+              setNotifOpen(false);
+              setActiveSection('activity');
+            },
+          });
+        });
+    }
+
     return list;
-  }, [role, invoices, warranties, activeShowroom.code, openInvoiceDetail, openWarrantyClaim]);
+  }, [role, invoices, warranties, adminAlerts, activeShowroom.code, openInvoiceDetail, openWarrantyClaim, setActiveSection]);
 
   const isItemActive = (itemId: NavSection) => {
     if (activeSection === itemId) return true;
@@ -432,6 +454,11 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
                       <span className={`text-[13px] truncate flex-1 text-left ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
                         {item.label}
                       </span>
+                      {item.id === 'activity' && role === 'admin' && unreadAlertCount > 0 && (
+                        <span className={`min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10.5px] font-semibold flex items-center justify-center ${sidebarCollapsed ? 'lg:absolute lg:top-0.5 lg:right-0.5' : ''}`}>
+                          {unreadAlertCount}
+                        </span>
+                      )}
                     </button>
                   );
                 })}

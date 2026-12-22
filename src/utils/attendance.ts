@@ -1,0 +1,135 @@
+import { AttendanceRecord, StaffMember } from '../types';
+import type { AttendanceDayRow, AttendanceSummaryRow } from './documents/builders';
+
+/**
+ * Attendance rules (kept in one place so the screen, the PDFs and the tests agree):
+ *  - Friday is the weekly off day (change here if the business works a different week).
+ *  - A working day counts for a staff member only from the day their account was created, and never in the future.
+ *  - A working day with no record is ABSENT. A check-in that the Admin rejected also counts as absent.
+ *  - Half day counts as 0.5 present.
+ */
+export const WEEKLY_OFF_DAYS: readonly number[] = [5]; // 0 = Sunday … 5 = Friday
+
+/** Calendar day in Bangladesh (Asia/Dhaka), independent of the device's own time zone. */
+export function todayIsoDhaka(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+export const monthOf = (iso: string) => iso.slice(0, 7);
+
+const parts = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return { y, m, d };
+};
+
+/** Weekday (0 = Sunday) of a YYYY-MM-DD day, computed without time-zone drift. */
+export function weekdayOf(iso: string): number {
+  const { y, m, d } = parts(iso);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export const isWeeklyOff = (iso: string) => WEEKLY_OFF_DAYS.includes(weekdayOf(iso));
+
+/** Every date (YYYY-MM-DD) of a YYYY-MM month. */
+export function daysOfMonth(month: string): string[] {
+  const [y, m] = month.split('-').map(Number);
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
+}
+
+/** Days that count for this person this month: not weekly-off, not before they joined, not in the future. */
+export function expectedDays(month: string, todayIso: string, joinedIso?: string): string[] {
+  return daysOfMonth(month).filter((d) => d <= todayIso && (!joinedIso || d >= joinedIso) && !isWeeklyOff(d));
+}
+
+/** What a record counts as, after admin review. */
+export function effectiveStatus(rec: AttendanceRecord | undefined): 'present' | 'half_day' | 'leave' | 'absent' {
+  if (!rec) return 'absent';
+  if (rec.verification === 'rejected') return 'absent';
+  return rec.status;
+}
+
+export function summarizeStaffMonth(
+  member: Pick<StaffMember, 'id' | 'name' | 'showroomCode' | 'createdAtIso'>,
+  records: AttendanceRecord[],
+  month: string,
+  todayIso: string
+): AttendanceSummaryRow {
+  const byDate = new Map(records.filter((r) => r.staffId === member.id).map((r) => [r.workDate, r]));
+  const days = expectedDays(month, todayIso, member.createdAtIso);
+  const row: AttendanceSummaryRow = {
+    staffId: member.id,
+    name: member.name,
+    showroomCode: member.showroomCode,
+    workingDays: days.length,
+    present: 0,
+    halfDay: 0,
+    leave: 0,
+    absent: 0,
+    flagged: 0,
+  };
+  for (const d of days) {
+    const rec = byDate.get(d);
+    const st = effectiveStatus(rec);
+    if (st === 'present') row.present += 1;
+    else if (st === 'half_day') row.halfDay += 1;
+    else if (st === 'leave') row.leave += 1;
+    else row.absent += 1;
+    if (rec?.verification === 'flagged') row.flagged += 1;
+  }
+  return row;
+}
+
+const STATUS_LABEL = { present: 'Present', half_day: 'Half day', leave: 'On leave', absent: 'Absent' } as const;
+
+/** Every calendar day of the month for one person, for the staff report and the profile calendar. */
+export function dayByDay(
+  member: Pick<StaffMember, 'id' | 'createdAtIso'>,
+  records: AttendanceRecord[],
+  month: string,
+  todayIso: string
+): AttendanceDayRow[] {
+  const byDate = new Map(records.filter((r) => r.staffId === member.id).map((r) => [r.workDate, r]));
+  return daysOfMonth(month)
+    .filter((d) => d <= todayIso)
+    .map((d) => {
+      const weekday = WEEKDAY_NAMES[weekdayOf(d)];
+      const rec = byDate.get(d);
+      if (isWeeklyOff(d) && !rec) return { date: d, weekday, label: 'Weekly off', tone: 'neutral' as const, detail: '' };
+      if (member.createdAtIso && d < member.createdAtIso && !rec) {
+        return { date: d, weekday, label: '—', tone: 'neutral' as const, detail: 'Before account was created' };
+      }
+      const st = effectiveStatus(rec);
+      const detailParts: string[] = [];
+      if (rec?.checkInAt) {
+        detailParts.push(
+          `Checked in ${new Date(rec.checkInAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })}`
+        );
+      }
+      if (rec?.source === 'admin') detailParts.push('Set by Admin');
+      if (rec?.verification === 'flagged') detailParts.push(`Under review: ${rec.flagReason || 'flagged'}`);
+      if (rec?.verification === 'rejected') detailParts.push('Check-in rejected by Admin');
+      if (rec?.verification === 'approved') detailParts.push('Approved by Admin');
+      if (rec?.note) detailParts.push(rec.note);
+      return {
+        date: d,
+        weekday,
+        label: STATUS_LABEL[st],
+        tone: st === 'present' ? ('success' as const) : st === 'absent' ? ('error' as const) : ('warning' as const),
+        detail: detailParts.join(' · '),
+      };
+    });
+}
+
+/** Last N months (YYYY-MM), newest first, ending with the current one. */
+export function recentMonths(todayIso: string, count = 13): string[] {
+  const { y, m } = parts(todayIso);
+  const out: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  }
+  return out;
+}

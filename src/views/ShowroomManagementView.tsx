@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, FilePlus2, Mail, MapPin, Pencil, Phone, Plus, Store, Users } from 'lucide-react';
+import { CheckCircle2, FilePlus2, Mail, MapPin, Pencil, Phone, Plus, Store, Trash2, Users } from 'lucide-react';
+import { TypedConfirmDialog } from '../components/TypedConfirmDialog';
 import { AppShell } from '../components/AppShell';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT } from '../data/seedData';
@@ -24,7 +25,9 @@ import {
 } from '../components/ui';
 
 export const ShowroomManagementView: React.FC = () => {
-  const { showrooms, staff, invoices, startNewInvoice, saveShowroom, formatInvoiceNo } = useApp();
+  const { showrooms, staff, invoices, startNewInvoice, saveShowroom, formatInvoiceNo, deleteShowroom } = useApp();
+  const [deleteTarget, setDeleteTarget] = useState<Showroom | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Active' | 'Inactive'>('all');
@@ -228,6 +231,9 @@ export const ShowroomManagementView: React.FC = () => {
                       <Button size="sm" icon={Pencil} onClick={() => openModal(sr)}>
                         Edit
                       </Button>
+                      <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Delete showroom ${sr.name}`} onClick={() => setDeleteTarget(sr)}>
+                        Delete
+                      </Button>
                     </div>
                   </div>
                 </article>
@@ -371,6 +377,68 @@ export const ShowroomManagementView: React.FC = () => {
           </form>
         </Modal>
       )}
+      {deleteTarget && (() => {
+        const staffCount = staff.filter((m) => m.showroomCode === deleteTarget.code).length;
+        const invoiceCount = invoices.filter((i) => i.showroomCode === deleteTarget.code).length;
+        if (staffCount > 0 || invoiceCount > 0) {
+          return (
+            <Modal
+              size="sm"
+              title={`${deleteTarget.name} can't be deleted yet`}
+              onClose={() => setDeleteTarget(null)}
+              footer={
+                <>
+                  <Button onClick={() => setDeleteTarget(null)}>Close</Button>
+                  {deleteTarget.status === 'Active' && (
+                    <Button
+                      variant="primary"
+                      onClick={async () => {
+                        const sr = deleteTarget;
+                        setDeleteTarget(null);
+                        await saveShowroom({ ...sr, status: 'Inactive' });
+                      }}
+                    >
+                      Set to Inactive instead
+                    </Button>
+                  )}
+                </>
+              }
+            >
+              <div className="flex flex-col gap-2 text-[13.5px] leading-relaxed text-on-surface-variant">
+                {staffCount > 0 && (
+                  <p>
+                    <strong className="text-on-surface">{staffCount} staff account{staffCount === 1 ? '' : 's'}</strong> still belong to this showroom. Delete or move them first.
+                  </p>
+                )}
+                {invoiceCount > 0 && (
+                  <p>
+                    It has <strong className="text-on-surface">{invoiceCount} invoice{invoiceCount === 1 ? '' : 's'}</strong>, with their payments and warranties. Those records must be kept for your accounts, so the showroom can only be set to Inactive.
+                  </p>
+                )}
+              </div>
+            </Modal>
+          );
+        }
+        return (
+          <TypedConfirmDialog
+            title={`Delete ${deleteTarget.name}?`}
+            expected={deleteTarget.code}
+            confirmLabel="Delete showroom"
+            busy={deleting}
+            onCancel={() => setDeleteTarget(null)}
+            onConfirm={async () => {
+              setDeleting(true);
+              const ok = await deleteShowroom(deleteTarget.id);
+              setDeleting(false);
+              if (ok) setDeleteTarget(null);
+            }}
+          >
+            <p>
+              This permanently deletes the empty showroom <strong className="text-on-surface">{deleteTarget.name}</strong> ({deleteTarget.code}). It has no staff and no invoices. The deletion is recorded in Activity History.
+            </p>
+          </TypedConfirmDialog>
+        );
+      })()}
     </AppShell>
   );
 };

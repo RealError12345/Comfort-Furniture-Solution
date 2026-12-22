@@ -6,7 +6,7 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { FileText, Loader2, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react';
 import { LoginPreviewScreen } from './components/LoginPreviewScreen';
-import { openDocumentPreview } from './components/documents/documentStore';
+import { openDocumentPreview, withPlannedAdvance } from './components/documents/documentStore';
 import { AppProvider, canAccessShowroomInvoice, useApp } from './context/AppContext';
 import { validateBangladeshiPhone } from './utils/phone';
 
@@ -61,6 +61,9 @@ const ProductCatalogueView = lazy(() =>
 const ShowroomManagementView = lazy(() =>
   import('./views/ShowroomManagementView').then((m) => ({ default: m.ShowroomManagementView }))
 );
+const AttendanceView = lazy(() =>
+  import('./views/AttendanceView').then((m) => ({ default: m.AttendanceView }))
+);
 const ServiceChargesView = lazy(() =>
   import('./views/ServiceChargesView').then((m) => ({ default: m.ServiceChargesView }))
 );
@@ -107,7 +110,7 @@ const PrintOverlay: React.FC = () => {
 
   if (!printModal) return null;
 
-  const invoice = invoices.find((i) => i.id === printModal.invoiceId);
+  const invoice = withPlannedAdvance(invoices.find((i) => i.id === printModal.invoiceId));
   if (!invoice) return null;
 
   const showroom = showrooms.find((s) => s.code === invoice.showroomCode);
@@ -419,6 +422,8 @@ const AppRouter: React.FC = () => {
         return <WarrantyManagementView />;
       case 'service-charges':
         return <ServiceChargesView />;
+      case 'attendance':
+        return <AttendanceView />;
       case 'reports':
         return role === 'admin' ? <AnalyticsView /> : <StaffDashboardView />;
       case 'activity':

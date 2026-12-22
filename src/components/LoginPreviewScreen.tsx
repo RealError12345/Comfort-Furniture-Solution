@@ -15,7 +15,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
 import { ThemeToggle } from '../theme/ThemeProvider';
-import { BrandMark } from './BrandMark';
+import { BrandMark, BRAND_SERIF, brandCase } from './BrandMark';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -94,18 +94,29 @@ export const LoginPreviewScreen: React.FC = () => {
         />
 
         <div className="flex flex-1 items-center justify-center">
-          <div className="flex w-full flex-col items-center lg:gap-12">
-            {/* Brand lockup */}
-            <div className="flex w-full items-center gap-3.5 lg:flex-col lg:gap-5">
-              <BrandMark size="lg" />
-              <div className="min-w-0 lg:text-center">
-                <p className="text-[16px] font-semibold tracking-tight leading-tight text-[#F6F1E6] lg:text-[28px]">
-                  {settings.companyName}
-                </p>
-                <p className="mt-0.5 text-[12.5px] text-[#A89F8D] lg:mt-2 lg:text-[15px]">
-                  Showroom sales, orders and warranty
-                </p>
+          <div className="flex w-full flex-col items-center lg:gap-10">
+            {/* Brand lockup — logo mark on the left of the shop name */}
+            <div className="flex w-full flex-col items-center lg:gap-6">
+              <div className="flex w-full items-center gap-3.5 lg:w-auto lg:gap-5">
+                <span className="lg:hidden"><BrandMark size="lg" /></span>
+                <span className="hidden lg:inline-flex"><BrandMark size="xl" /></span>
+                <div className="min-w-0">
+                  <p
+                    className="text-[17px] font-semibold tracking-tight leading-tight text-[#F6F1E6] lg:text-[29px] lg:font-medium lg:whitespace-nowrap"
+                    style={{ fontFamily: BRAND_SERIF }}
+                  >
+                    {brandCase(settings.companyName)}
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] text-[#A89F8D] lg:mt-1.5 lg:text-[14px] lg:tracking-[0.04em]">
+                    Showroom sales, orders and warranty
+                  </p>
+                </div>
               </div>
+              <div
+                aria-hidden="true"
+                className="hidden lg:block h-px w-full max-w-[420px]"
+                style={{ background: 'linear-gradient(90deg, rgba(201,162,91,0), rgba(201,162,91,0.7), rgba(201,162,91,0))' }}
+              />
             </div>
 
             {/* Sofa illustration — its own block below the text, so nothing sits on top of it */}

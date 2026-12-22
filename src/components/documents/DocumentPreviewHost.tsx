@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { StoredDocumentKind } from '../../types';
 import { Download, FileText, Layers, MessageCircle, Printer, Receipt, Share2 } from 'lucide-react';
 import { canAccessShowroomInvoice, useApp } from '../../context/AppContext';
 import { formatAuditTimestamp } from '../../data/seedData';
-import { buildDocument } from '../../utils/documents/builders';
+import { buildDocument, refKey } from '../../utils/documents/builders';
+import { saveDocumentSnapshot } from '../../utils/documents/storage';
 import {
   PdfBundle,
   ShareOutcome,
@@ -16,7 +18,7 @@ import {
 import { PaperDocument } from '../../utils/documents/model';
 import { Button, EmptyState, Modal, Notice, Spinner } from '../ui';
 import { DocumentPaper, PAPER_WIDTH_PX } from './DocumentPaper';
-import { closeDocumentPreview, useDocumentPreviewRequest } from './documentStore';
+import { closeDocumentPreview, useDocumentPreviewRequest, withPlannedAdvance } from './documentStore';
 
 /** Shows the fixed-size paper scaled down to fit the available width (mounted together with the paper). */
 const PaperViewport: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
@@ -61,7 +63,21 @@ const PaperViewport: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
 
 export const DocumentPreviewHost: React.FC = () => {
   const request = useDocumentPreviewRequest();
-  const { invoices, showrooms, settings, role, activeShowroom, authUser, activeStaff, addActivity, setPrintModal } = useApp();
+  const {
+    invoices,
+    showrooms,
+    settings,
+    serviceCharges,
+    role,
+    activeShowroom,
+    authUser,
+    activeStaff,
+    addActivity,
+    setPrintModal,
+    storedDocuments,
+    phase2Ready,
+    rememberStoredDocument,
+  } = useApp();
 
   const [bundle, setBundle] = useState<PdfBundle | null>(null);
   const [buildError, setBuildError] = useState<string | null>(null);
@@ -69,12 +85,31 @@ export const DocumentPreviewHost: React.FC = () => {
   const [printTick, setPrintTick] = useState(0);
   const autoPrinted = useRef(false);
 
-  const invoice = request ? invoices.find((i) => i.id === request.ref.invoiceId) : undefined;
-  const allowed = !!invoice && canAccessShowroomInvoice(role, activeShowroom.code, invoice.showroomCode);
-  const doc = useMemo(
-    () => (request && allowed ? buildDocument(request.ref, { invoices, showrooms, settings }) : null),
-    [request, allowed, invoices, showrooms, settings]
-  );
+  const ref = request?.ref;
+  const adhoc = request?.adhoc;
+  const isServiceReceipt = ref?.kind === 'service_receipt';
+  const invoice = ref && !isServiceReceipt ? invoices.find((i) => i.id === ref.invoiceId) : undefined;
+  const charge = ref && isServiceReceipt ? serviceCharges.find((c) => c.id === ref.serviceChargeId) : undefined;
+  const allowed = adhoc
+    ? role === 'admin'
+    : charge
+    ? role === 'admin' || charge.showroomCode === activeShowroom.code
+    : !!invoice && canAccessShowroomInvoice(role, activeShowroom.code, invoice.showroomCode);
+  const customerName = invoice?.customerName ?? charge?.customerName;
+  const customerPhone = invoice?.customerPhone ?? charge?.customerPhone;
+  const docShowroom = adhoc?.showroomCode ?? invoice?.showroomCode ?? charge?.showroomCode ?? '';
+
+  const doc = useMemo(() => {
+    if (!request || !allowed) return null;
+    if (request.adhoc) return request.adhoc.doc;
+    if (!request.ref) return null;
+    return buildDocument(request.ref, {
+      invoices: invoices.map((i) => (i.id === request.ref!.invoiceId ? withPlannedAdvance(i) : i)),
+      showrooms,
+      settings,
+      serviceCharges,
+    });
+  }, [request, allowed, invoices, showrooms, settings, serviceCharges]);
 
   useEffect(() => {
     setBundle(null);
@@ -119,34 +154,60 @@ export const DocumentPreviewHost: React.FC = () => {
   }, []);
 
   const record = (message: string) => {
-    if (!invoice) return;
+    if (!docShowroom || adhoc) return;
     addActivity({
       actor: authUser?.name || activeStaff.name,
-      showroomCode: invoice.showroomCode,
+      showroomCode: docShowroom,
       type: 'invoice',
       message,
-      invoiceNo: invoice.invoiceNo,
+      invoiceNo: invoice?.invoiceNo ?? charge?.invoiceNo,
       timestamp: formatAuditTimestamp(),
     });
+  };
+
+  /** Keeps a private copy of every PDF that leaves the app (download / share / print). Never blocks the action. */
+  const persistSnapshot = async (activeBundle: PdfBundle | null) => {
+    if (!doc || !activeBundle || !phase2Ready || !docShowroom) return;
+    const docKey = adhoc ? adhoc.docKey : ref ? refKey(ref) : '';
+    if (!docKey) return;
+    try {
+      const saved = await saveDocumentSnapshot({
+        doc,
+        bundle: activeBundle,
+        docKey,
+        kind: adhoc ? adhoc.kind : (ref!.kind as StoredDocumentKind),
+        showroomCode: docShowroom,
+        invoiceId: invoice?.id,
+        invoiceNo: invoice?.invoiceNo ?? charge?.invoiceNo,
+        customerName,
+        existing: storedDocuments.find((d) => d.docKey === docKey),
+      });
+      if (saved) rememberStoredDocument(saved);
+    } catch (err) {
+      console.warn('Could not keep a stored copy of this PDF:', err);
+    }
   };
 
   const handleDownload = () => {
     if (!bundle || !doc) return;
     downloadBlob(bundle.blob, doc.fileName);
     setOutcome({ status: 'downloaded', message: `Downloaded ${doc.fileName}.` });
+    void persistSnapshot(bundle);
   };
 
   const handleNativeShare = async () => {
-    if (!bundle || !doc || !invoice) return;
-    const result = await shareFileNative(doc, bundle, invoice.customerName);
+    if (!bundle || !doc) return;
+    const result = await shareFileNative(doc, bundle, customerName);
     setOutcome(result);
+    if (result.status !== 'cancelled') void persistSnapshot(bundle);
     if (result.channel === 'share-sheet') record(`${doc.title} ${doc.number} shared through the device share sheet`);
   };
 
   const handleWhatsApp = async () => {
-    if (!bundle || !doc || !invoice) return;
-    const result = await shareViaWhatsApp(doc, bundle, { name: invoice.customerName, phone: invoice.customerPhone });
+    if (!bundle || !doc) return;
+    const result = await shareViaWhatsApp(doc, bundle, { name: customerName, phone: customerPhone });
     setOutcome(result);
+    if (result.status !== 'cancelled') void persistSnapshot(bundle);
     if (result.channel === 'share-sheet') record(`${doc.title} ${doc.number} shared through the device share sheet (WhatsApp offered)`);
     if (result.channel === 'whatsapp-link') record(`WhatsApp opened for ${doc.title} ${doc.number} (PDF attached manually by staff, not sent automatically)`);
   };
@@ -158,31 +219,37 @@ export const DocumentPreviewHost: React.FC = () => {
 
   const footer = doc ? (
     <>
-      {request.ref.kind === 'invoice' && (
+      {ref?.kind === 'invoice' && (
         <Button
           variant="ghost"
           icon={Layers}
           onClick={() => {
             handleClose();
-            setPrintModal({ type: 'a4-complete', invoiceId: request.ref.invoiceId });
+            setPrintModal({ type: 'a4-complete', invoiceId: ref!.invoiceId });
           }}
         >
           Full order package
         </Button>
       )}
-      {request.ref.kind === 'receipt' && (
+      {ref?.kind === 'receipt' && (
         <Button
           variant="ghost"
           icon={Receipt}
           onClick={() => {
             handleClose();
-            setPrintModal({ type: 'thermal-80mm', invoiceId: request.ref.invoiceId, receiptId: request.ref.paymentId });
+            setPrintModal({ type: 'thermal-80mm', invoiceId: ref!.invoiceId, receiptId: ref!.paymentId });
           }}
         >
           80mm thermal
         </Button>
       )}
-      <Button icon={Printer} onClick={() => setPrintTick((n) => n + 1)}>
+      <Button
+        icon={Printer}
+        onClick={() => {
+          setPrintTick((n) => n + 1);
+          void persistSnapshot(bundle);
+        }}
+      >
         Print
       </Button>
       {nativeShare && (
@@ -205,7 +272,7 @@ export const DocumentPreviewHost: React.FC = () => {
         size="xl"
         icon={FileText}
         title={doc ? `${doc.title} · ${doc.number}` : 'Document'}
-        description={doc ? `${doc.paper.toUpperCase()} · ${invoice?.customerName ?? ''}` : undefined}
+        description={doc ? `${doc.paper.toUpperCase()} · ${customerName ?? ''}` : undefined}
         onClose={handleClose}
         footer={footer}
         escape

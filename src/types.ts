@@ -19,6 +19,7 @@ export type NavSection =
   | 'warranty'
   | 'reports'
   | 'activity'
+  | 'attendance'
   | 'settings';
 
 export interface Showroom {
@@ -33,6 +34,11 @@ export interface Showroom {
   nextSequence: number;
   monthlyTarget?: number;
   updatedAtIso?: string;
+  /** Attendance geofence centre (set by Admin while standing in the showroom). */
+  latitude?: number;
+  longitude?: number;
+  geofenceRadiusM?: number;
+  attendanceCodeRequired?: boolean;
 }
 
 export interface StaffMember {
@@ -47,6 +53,8 @@ export interface StaffMember {
   status: 'Active' | 'Inactive';
   invoicesCreated: number;
   createdAt: string;
+  /** Account creation day (YYYY-MM-DD); attendance is only expected from this day. */
+  createdAtIso?: string;
   lastLoginAt?: string;
   passwordUpdatedAt?: string;
   lastActive: string;
@@ -322,6 +330,8 @@ export interface ServicePaymentEntry {
   method: string;
   note?: string;
   recordedBy: string;
+  /** Used to number receipts in the order payments were taken. */
+  createdAtIso?: string;
 }
 
 export interface ServiceChargeDetails {
@@ -429,4 +439,80 @@ export interface CompanySettings {
   headOfficeEmail: string;
   termsVersion: string;
   warrantyNote: string;
+}
+
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'half_day';
+export type AttendanceVerification = 'verified' | 'flagged' | 'approved' | 'rejected' | 'manual';
+
+export interface AttendanceRecord {
+  id: string;
+  staffId: string;
+  staffName: string;
+  showroomCode: string;
+  /** Local (Asia/Dhaka) calendar day, YYYY-MM-DD. */
+  workDate: string;
+  status: AttendanceStatus;
+  source: 'self' | 'admin';
+  checkInAt?: string;
+  distanceM?: number;
+  accuracyM?: number;
+  deviceId?: string;
+  verification: AttendanceVerification;
+  flagReason?: string;
+  note?: string;
+  markedByName?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Stored documents (PDF snapshots) and admin alerts
+// ---------------------------------------------------------------------------
+export type StoredDocumentKind =
+  | 'invoice'
+  | 'quotation'
+  | 'receipt'
+  | 'challan'
+  | 'warranty'
+  | 'service_receipt'
+  | 'attendance_report';
+
+export interface StoredDocument {
+  id: string;
+  docKey: string;
+  kind: StoredDocumentKind;
+  number: string;
+  title: string;
+  invoiceId?: string;
+  invoiceNo?: string;
+  customerName?: string;
+  showroomCode: string;
+  storagePath?: string;
+  fileName?: string;
+  sizeBytes?: number;
+  contentHash?: string;
+  version: number;
+  isSensitive: boolean;
+  createdByName?: string;
+  createdAt: string;
+  deletedAt?: string;
+  deletedByName?: string;
+  deleteReason?: string;
+  restoredAt?: string;
+  restoredByName?: string;
+}
+
+export interface AdminNotification {
+  id: string;
+  eventType: string;
+  title: string;
+  message: string;
+  showroomCode?: string;
+  actorName: string;
+  isRead: boolean;
+  createdAt: string;
 }

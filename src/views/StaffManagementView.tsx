@@ -14,9 +14,12 @@ import {
   UserCheck,
   UserPlus,
   UsersRound,
+  Trash2,
+  CalendarCheck,
   UserX,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { TypedConfirmDialog } from '../components/TypedConfirmDialog';
 import { useApp } from '../context/AppContext';
 import {
   generateTemporaryPassword,
@@ -69,8 +72,14 @@ export const StaffManagementView: React.FC = () => {
     adminResetStaffPassword,
     assignStaffShowroom,
     toggleStaffStatus,
+    deleteStaffAccount,
+    authUser,
     showToast,
+    setActiveSection,
   } = useApp();
+
+  const [deleteMember, setDeleteMember] = useState<StaffMember | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [search, setSearch] = useState('');
   const [showroomFilter, setShowroomFilter] = useState('all');
@@ -317,6 +326,10 @@ export const StaffManagementView: React.FC = () => {
           tone={isActive ? 'danger' : 'success'}
           onClick={() => toggleStaffStatus(member.id)}
         />
+        <IconButton icon={CalendarCheck} label={`Attendance report for ${member.name}`} onClick={() => setActiveSection('attendance')} />
+        {authUser?.id !== member.id && (
+          <IconButton icon={Trash2} label="Delete account permanently" tone="danger" onClick={() => setDeleteMember(member)} />
+        )}
         <Button size="sm" variant="secondary" className="ml-1.5" onClick={() => setDetailMember(member)}>
           Details
         </Button>
@@ -833,6 +846,31 @@ export const StaffManagementView: React.FC = () => {
             </div>
           </div>
         </Drawer>
+      )}
+      {deleteMember && (
+        <TypedConfirmDialog
+          title={`Delete ${deleteMember.name}?`}
+          expected={deleteMember.name}
+          confirmLabel="Delete permanently"
+          busy={deleting}
+          onCancel={() => setDeleteMember(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            const ok = await deleteStaffAccount(deleteMember.id);
+            setDeleting(false);
+            if (ok) {
+              setDeleteMember(null);
+              setDetailMember(null);
+            }
+          }}
+        >
+          <p>
+            This permanently removes the login of <strong className="text-on-surface">{deleteMember.name}</strong> ({deleteMember.email}). They can never sign in again.
+          </p>
+          <p className="mt-2">
+            Invoices, payments and other records they created are <strong className="text-on-surface">kept</strong> and will still show their name. The deletion is recorded in Activity History and you will get an alert. If you only want to stop them signing in for now, use Deactivate instead.
+          </p>
+        </TypedConfirmDialog>
       )}
     </AppShell>
   );

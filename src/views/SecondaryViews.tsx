@@ -1501,7 +1501,7 @@ export const DeliveryStatusView: React.FC = () => {
 /* 7. ACTIVITY HISTORY VIEW (Admin)                                           */
 /* ────────────────────────────────────────────────────────────────────────── */
 export const ActivityHistoryView: React.FC = () => {
-  const { activities, showrooms } = useApp();
+  const { activities, showrooms, notifications, markAlertsRead, unreadAlertCount } = useApp();
   const [showroomFilter, setShowroomFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
 
@@ -1538,6 +1538,38 @@ export const ActivityHistoryView: React.FC = () => {
   return (
     <AppShell headerContent={<HeaderBar title="Activity" subtitle="Audit trail of invoices, forms, payments and warranty reviews" />}>
       <PageContainer>
+        {notifications.length > 0 && (
+          <Card padded={false}>
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-outline-variant">
+              <div>
+                <h3 className="text-[14px] font-semibold text-on-surface">Admin alerts</h3>
+                <p className="text-[12px] text-on-surface-variant">Deleted documents, staff and showrooms, and attendance flags · {unreadAlertCount} unread</p>
+              </div>
+              {unreadAlertCount > 0 && (
+                <Button size="sm" onClick={() => void markAlertsRead()}>
+                  Mark all read
+                </Button>
+              )}
+            </div>
+            <ul className="divide-y divide-outline-variant max-h-[320px] overflow-y-auto">
+              {notifications.slice(0, 40).map((n) => (
+                <li key={n.id} className="px-5 py-3 flex items-start gap-3 text-[13px]">
+                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.isRead ? 'bg-outline-variant' : 'bg-error'}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`${n.isRead ? 'font-medium' : 'font-semibold'} text-on-surface`}>{n.title}</p>
+                    <p className="text-[12.5px] text-on-surface-variant">{n.message}</p>
+                    <p className="text-[11.5px] text-subtle mt-0.5">{n.createdAt.slice(0, 16).replace('T', ' ')}{n.showroomCode ? ` · ${n.showroomCode}` : ''}</p>
+                  </div>
+                  {!n.isRead && (
+                    <Button size="sm" variant="soft" onClick={() => void markAlertsRead([n.id])}>
+                      Read
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <SelectField wrapperClassName="w-full sm:w-56" aria-label="Filter activity by showroom" value={showroomFilter} onChange={(e) => setShowroomFilter(e.target.value)}>
             <option value="ALL">All showrooms</option>

@@ -55,7 +55,7 @@ export const BedOrderFormView: React.FC = () => {
   const bedForm: BedOrderForm =
     (formIndex >= 0 && (editingInvoice.forms[formIndex] as BedOrderForm)) ||
     (editingInvoice.forms.find((f) => f.formType === 'bed') as BedOrderForm) ||
-    createDefaultBedForm();
+    createDefaultBedForm({ unitPrice: 0 });
 
   const displayNumber = formIndex >= 0 ? formIndex + 1 : 1;
   const canEditWarrantyDuration =
@@ -79,6 +79,7 @@ export const BedOrderFormView: React.FC = () => {
     const completedPatch: Partial<BedOrderForm> = { status: 'Completed' };
     if (nextAction === 'add-bed') {
       const nextBed = createDefaultBedForm({
+        unitPrice: 0,
         status: 'Unfinished',
         productName: 'New Custom Bed',
         signDate: editingInvoice.invoiceDate,
@@ -94,6 +95,7 @@ export const BedOrderFormView: React.FC = () => {
       showToast(`Bed Form #${displayNumber} saved. Opened new Bed Form.`);
     } else if (nextAction === 'add-sofa') {
       const nextSofa = createDefaultSofaForm({
+        unitPrice: 0,
         status: 'Unfinished',
         productName: 'New Custom Sofa',
         signDate: editingInvoice.invoiceDate,

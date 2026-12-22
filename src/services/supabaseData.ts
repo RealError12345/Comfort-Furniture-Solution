@@ -255,6 +255,15 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
   const dbStaff = (staffRes.data || []) as DbStaffProfileRow[];
   const staff = dbStaff.map((row) => mapDbStaffMember(row, showroomCodeById, invoiceCountByStaffId));
   const staffNameById = new Map(staff.map((m) => [m.id, m.name]));
+  // Deleted accounts: keep showing their name on the records they created (best-effort; table may not exist yet).
+  try {
+    const { data: archived } = await supabase.from('deleted_staff_archive').select('id, full_name');
+    for (const a of (archived || []) as Array<{ id: string; full_name: string }>) {
+      if (!staffNameById.has(a.id)) staffNameById.set(a.id, a.full_name);
+    }
+  } catch {
+    // ignore: archive is optional until the Phase 2 migration is applied
+  }
 
   const settings = settingsRes.data
     ? mapDbCompanySettings(settingsRes.data as DbCompanySettingsRow)

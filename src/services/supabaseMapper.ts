@@ -42,6 +42,10 @@ export interface DbShowroomRow {
   status: 'Active' | 'Inactive';
   monthly_target: number | string | null;
   updated_at?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  geofence_radius_m?: number | null;
+  attendance_code_required?: boolean | null;
 }
 
 export interface DbShowroomSequenceRow {
@@ -402,6 +406,10 @@ export function mapDbShowroom(row: DbShowroomRow, nextSeq = 1): Showroom {
     nextSequence: nextSeq >= 1 ? nextSeq : 1,
     monthlyTarget: row.monthly_target !== null && row.monthly_target !== undefined ? num(row.monthly_target) : undefined,
     updatedAtIso: row.updated_at || undefined,
+    latitude: row.latitude ?? undefined,
+    longitude: row.longitude ?? undefined,
+    geofenceRadiusM: row.geofence_radius_m ?? 150,
+    attendanceCodeRequired: row.attendance_code_required ?? true,
   };
 }
 
@@ -422,6 +430,7 @@ export function mapDbStaffMember(
     status: row.status,
     invoicesCreated: invoiceCountByStaffId.get(row.id) || 0,
     createdAt: row.created_at ? formatShortDate(row.created_at) : formatShortDate(new Date().toISOString()),
+    createdAtIso: row.created_at ? row.created_at.slice(0, 10) : undefined,
     lastLoginAt: row.last_login_at ? formatDbTimestamp(row.last_login_at) : undefined,
     passwordUpdatedAt: row.password_updated_at ? formatShortDate(row.password_updated_at) : undefined,
     lastActive: row.last_login_at ? formatShortDate(row.last_login_at) : 'Account provisioned (never logged in)',
@@ -803,6 +812,7 @@ export function assembleWarrantiesAndServiceCharges(params: {
       method: sp.method,
       note: sp.note || undefined,
       recordedBy: sp.recorded_by_name || 'Showroom Staff',
+      createdAtIso: sp.created_at,
     });
     spByChargeId.set(sp.service_charge_id, list);
   }

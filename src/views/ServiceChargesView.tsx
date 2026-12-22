@@ -36,6 +36,7 @@ import {
   Tone,
 } from '../components/ui';
 import { useApp } from '../context/AppContext';
+import { openDocumentPreview } from '../components/documents/documentStore';
 import { formatBDT, formatShortDate } from '../data/seedData';
 import { ServiceChargeRecord, ServiceChargeStatus } from '../types';
 import { matchesCustomerSearch } from '../utils/phone';
@@ -403,7 +404,16 @@ export const ServiceChargesView: React.FC = () => {
                             </p>
                             {sp.note && <p className="text-[12px] text-on-surface-variant">{sp.note}</p>}
                           </div>
-                          <span className="font-mono font-semibold text-success tabular-nums">{formatBDT(sp.amount, 0)}</span>
+                          <div className="flex flex-col items-end gap-1.5">
+                            <span className="font-mono font-semibold text-success tabular-nums">{formatBDT(sp.amount, 0)}</span>
+                            <Button
+                              size="sm"
+                              icon={ReceiptText}
+                              onClick={() => openDocumentPreview({ kind: 'service_receipt', invoiceId: '', paymentId: sp.id, serviceChargeId: activeRecord.id })}
+                            >
+                              Receipt PDF
+                            </Button>
+                          </div>
                         </li>
                       ))}
                     </ul>

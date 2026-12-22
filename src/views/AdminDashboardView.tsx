@@ -23,6 +23,7 @@ import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } fr
 import { useOutsideClick } from '../hooks/useOutsideClick';
 import { formatInvoiceItemsSummary } from '../utils/otherProducts';
 import { matchesCustomerSearch } from '../utils/phone';
+import { aggregateServiceCharges } from '../utils/serviceCharges';
 
 type AnalyticsRange = 'daily' | 'weekly' | 'monthly';
 
@@ -40,6 +41,7 @@ export const AdminDashboardView: React.FC = () => {
     openWarrantyClaim,
     formatInvoiceNo,
     authUser,
+    serviceCharges,
   } = useApp();
 
   const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('daily');
@@ -49,6 +51,11 @@ export const AdminDashboardView: React.FC = () => {
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const [quickSearchQuery, setQuickSearchQuery] = useState('');
   const quickSearchPanelRef = useRef<HTMLDivElement>(null);
+
+  const serviceRevenue = useMemo(
+    () => aggregateServiceCharges(serviceCharges, selectedShowroomFilter),
+    [serviceCharges, selectedShowroomFilter]
+  );
 
   const closeQuickSearch = useCallback(() => {
     setIsQuickSearchOpen(false);
@@ -457,6 +464,31 @@ export const AdminDashboardView: React.FC = () => {
               </p>
             </div>
           </article>
+        </section>
+
+        {/* Service charge revenue — kept separate from invoice sales */}
+        <section aria-label="Service charge revenue" className="saas-card p-4 flex flex-wrap items-center gap-x-8 gap-y-3">
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-lg bg-primary-container text-primary flex items-center justify-center">
+              <Wallet className="w-4.5 h-4.5" />
+            </span>
+            <div>
+              <p className="text-[12px] font-semibold text-on-surface-variant">Service charge revenue</p>
+              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums">
+                {formatBDT(serviceRevenue.totalCollected, 0)}
+              </p>
+            </div>
+          </div>
+          <div className="text-[12.5px] text-on-surface-variant">
+            Billed <strong className="text-on-surface tabular-nums">{formatBDT(serviceRevenue.totalBilled, 0)}</strong>
+          </div>
+          <div className="text-[12.5px] text-on-surface-variant">
+            Outstanding <strong className="text-warning tabular-nums">{formatBDT(serviceRevenue.totalOutstanding, 0)}</strong>
+          </div>
+          <p className="text-[12px] text-on-surface-variant">Not included in Total Sales above.</p>
+          <button type="button" onClick={() => setActiveSection('service-charges')} className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline">
+            Service charges <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
         </section>
 
         {/* Sales Analytics Chart + Showroom Comparison */}

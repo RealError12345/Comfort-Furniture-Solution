@@ -1,5 +1,5 @@
 import { computeInvoiceTotals, formatNumber, formatShortDate } from '../../data/seedData';
-import { CompanySettings, Invoice, PaymentRecord, Showroom } from '../../types';
+import { AttendanceRecord, CompanySettings, Invoice, PaymentRecord, ServiceChargeRecord, ServicePaymentEntry, Showroom, StaffMember } from '../../types';
 import { formatOtherItemStaffReference, formatWarrantyLabel, getEffectiveWarrantyMonths } from '../otherProducts';
 import { calculateWarrantyExpiryIso, formatWarrantyDateLabel } from '../warranty';
 import { DOCUMENT_KIND_LABEL, DocCell, DocSection, DocTone, DocumentKind, PaperDocument } from './model';
@@ -17,12 +17,16 @@ export interface DocumentRef {
   paymentId?: string;
   /** Warranty certificates: the order form / direct item the certificate covers. */
   itemId?: string;
+  /** Service receipts: the service charge (invoiceId is '' for these; paymentId is the service payment). */
+  serviceChargeId?: string;
 }
 
 export interface DocumentContext {
   invoices: Invoice[];
   showrooms: Showroom[];
   settings: CompanySettings;
+  /** Needed only for service receipts. */
+  serviceCharges?: ServiceChargeRecord[];
 }
 
 export interface DocumentRecord {
@@ -43,7 +47,7 @@ export interface DocumentRecord {
 }
 
 export const refKey = (ref: DocumentRef) =>
-  [ref.kind, ref.invoiceId, ref.paymentId ?? '', ref.itemId ?? ''].join(':');
+  [ref.kind, ref.invoiceId, ref.paymentId ?? '', ref.itemId ?? '', ref.serviceChargeId ?? ''].join(':').replace(/:+$/, '');
 
 /* ---------- Item helpers ---------- */
 
@@ -134,7 +138,11 @@ const generatedStamp = () =>
 const safeFile = (s: string) => s.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'document';
 
 function brandFor(ctx: DocumentContext, invoice: Invoice): PaperDocument['brand'] {
-  const sr = ctx.showrooms.find((s) => s.code === invoice.showroomCode);
+  return brandForShowroom(ctx, invoice.showroomCode);
+}
+
+function brandForShowroom(ctx: DocumentContext, showroomCode: string): PaperDocument['brand'] {
+  const sr = ctx.showrooms.find((s) => s.code === showroomCode);
   const lines: string[] = [];
   if (sr) {
     lines.push(`${sr.name} (${sr.code})`);
@@ -482,7 +490,263 @@ function buildWarranty(invoice: Invoice, itemId: string, ctx: DocumentContext): 
 }
 
 /** Builds the printable document for a reference, or null if it cannot be produced from current records. */
+
+/* ---------- Service charge receipts ---------- */
+
+/** Chronological order of payments on a service charge (oldest first) — receipts are numbered in this order. */
+function orderedServicePayments(charge: ServiceChargeRecord): ServicePaymentEntry[] {
+  return [...charge.payments].sort(
+    (a, b) =>
+      (a.date || '').localeCompare(b.date || '') ||
+      (a.createdAtIso || '').localeCompare(b.createdAtIso || '') ||
+      a.id.localeCompare(b.id)
+  );
+}
+
+/** e.g. SVC-DHK-0004 -> SVR-DHK-0004-2 for the second payment taken. */
+export function serviceReceiptNumber(charge: ServiceChargeRecord, paymentId: string): string {
+  const idx = orderedServicePayments(charge).findIndex((p) => p.id === paymentId);
+  return `SVR-${charge.id.replace(/^SVC-/, '')}-${idx >= 0 ? idx + 1 : 1}`;
+}
+
+function buildServiceReceipt(charge: ServiceChargeRecord, payment: ServicePaymentEntry, ctx: DocumentContext): PaperDocument {
+  const number = serviceReceiptNumber(charge, payment.id);
+  const ordered = orderedServicePayments(charge);
+  const upToThis = ordered.slice(0, ordered.findIndex((p) => p.id === payment.id) + 1);
+  const paidToDate = upToThis.reduce((sum, p) => sum + p.amount, 0);
+  const remaining = Math.max(0, charge.chargeAmount - paidToDate);
+  const sr = ctx.showrooms.find((s) => s.code === charge.showroomCode);
+  const details: Array<{ label: string; value: string }> = [
+    { label: 'Payment date', value: formatShortDate(payment.date) },
+    { label: 'Payment method', value: payment.method },
+    { label: 'Received by', value: payment.recordedBy },
+  ];
+  if (payment.note?.trim()) details.push({ label: 'Note', value: payment.note.trim() });
+  return {
+    kind: 'service_receipt',
+    paper: 'a5',
+    title: 'Service Charge Receipt',
+    number,
+    fileName: `${safeFile(number)}-service-receipt.pdf`,
+    brand: brandForShowroom(ctx, charge.showroomCode),
+    meta: [
+      { label: 'Receipt no.', value: number },
+      { label: 'Service ref.', value: charge.id },
+      { label: 'Complaint', value: charge.complaintId },
+      { label: 'Date', value: formatShortDate(payment.date) },
+    ],
+    badge: remaining <= 0 ? { text: 'PAID IN FULL', tone: 'success' } : { text: 'PARTLY PAID', tone: 'warning' },
+    parties: [
+      { title: 'Received from', lines: [charge.customerName, charge.customerPhone && `Phone: ${charge.customerPhone}`].filter(Boolean) as string[] },
+      {
+        title: 'Service for',
+        lines: [charge.productName, `Invoice ${charge.invoiceNo}`, sr ? `${sr.name} (${sr.code})` : charge.showroomCode].filter(Boolean),
+      },
+    ],
+    sections: [
+      { type: 'text', title: 'Service description', lines: [charge.description || 'Warranty service visit charge'] },
+      { type: 'details', title: 'Payment details', items: details },
+      {
+        type: 'totals',
+        rows: [
+          { label: 'Service charge', value: bdt(charge.chargeAmount) },
+          { label: 'Paid to date', value: bdt(paidToDate), tone: 'success' },
+          { label: 'Balance due', value: bdt(remaining), tone: remaining > 0 ? 'warning' : 'success' },
+          { label: 'Amount received', value: `BDT ${bdt(payment.amount)}`, strong: true },
+        ],
+      },
+      {
+        type: 'text',
+        lines: [
+          'This is a receipt for a warranty service charge. It is separate from the furniture invoice and is not part of the invoice total.',
+        ],
+      },
+    ],
+    signatures: ['Customer', 'Received by'],
+    generatedAt: generatedStamp(),
+    author: payment.recordedBy,
+  };
+}
+
+/** Receipts for every service charge payment (shown in the Document Center). */
+export function listServiceReceiptRecords(charges: ServiceChargeRecord[], invoices: Invoice[]): DocumentRecord[] {
+  const out: DocumentRecord[] = [];
+  for (const charge of charges) {
+    const inv = invoices.find((i) => i.invoiceNo === charge.invoiceNo);
+    for (const p of orderedServicePayments(charge)) {
+      const ref: DocumentRef = { kind: 'service_receipt', invoiceId: '', paymentId: p.id, serviceChargeId: charge.id };
+      out.push({
+        key: refKey(ref),
+        ref,
+        kind: 'service_receipt',
+        number: serviceReceiptNumber(charge, p.id),
+        customerId: inv?.customerId || '',
+        customerName: charge.customerName,
+        customerPhone: charge.customerPhone,
+        invoiceId: inv?.id || '',
+        invoiceNo: charge.invoiceNo,
+        date: p.date,
+        createdBy: p.recordedBy,
+        showroomCode: charge.showroomCode,
+        voided: false,
+      });
+    }
+  }
+  return out;
+}
+
+/* ---------- Attendance reports ---------- */
+
+export interface AttendanceSummaryRow {
+  staffId: string;
+  name: string;
+  showroomCode: string;
+  workingDays: number;
+  present: number;
+  halfDay: number;
+  leave: number;
+  absent: number;
+  flagged: number;
+}
+
+const monthLabel = (month: string) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+};
+
+/** Company-wide monthly attendance summary (all staff on one PDF). */
+export function buildAttendanceSummaryDocument(
+  month: string,
+  rows: AttendanceSummaryRow[],
+  ctx: DocumentContext,
+  author: string
+): PaperDocument {
+  const number = `ATT-${month}`;
+  const totalPresent = rows.reduce((s, r) => s + r.present + r.halfDay * 0.5, 0);
+  return {
+    kind: 'report',
+    paper: 'a4',
+    title: 'Monthly Attendance Summary',
+    number,
+    fileName: `${number}-attendance-summary.pdf`,
+    brand: { name: ctx.settings.companyName, tagline: ctx.settings.tagline || undefined, lines: ['All showrooms'] },
+    meta: [
+      { label: 'Month', value: monthLabel(month) },
+      { label: 'Staff', value: String(rows.length) },
+      { label: 'Working days', value: String(rows[0]?.workingDays ?? 0) },
+    ],
+    parties: [],
+    sections: [
+      {
+        type: 'table',
+        title: 'Presence by staff member',
+        columns: [
+          { header: '#', align: 'center', weight: 0.5 },
+          { header: 'Staff', weight: 3 },
+          { header: 'Showroom', align: 'center', weight: 1.2 },
+          { header: 'Present', align: 'center', weight: 1 },
+          { header: 'Half day', align: 'center', weight: 1 },
+          { header: 'Leave', align: 'center', weight: 1 },
+          { header: 'Absent', align: 'center', weight: 1 },
+          { header: 'Attendance', align: 'right', weight: 1.3 },
+        ],
+        rows: rows.map((r, i) => [
+          String(i + 1),
+          { text: r.name, bold: true },
+          r.showroomCode,
+          { text: String(r.present), tone: 'success' as DocTone },
+          String(r.halfDay),
+          String(r.leave),
+          { text: String(r.absent), tone: (r.absent > 0 ? 'error' : 'neutral') as DocTone },
+          { text: r.workingDays > 0 ? `${Math.round(((r.present + r.halfDay * 0.5) / r.workingDays) * 100)}%` : '—', bold: true },
+        ]),
+        emptyText: 'No staff accounts.',
+      },
+      {
+        type: 'text',
+        lines: [
+          `Working days exclude Fridays (weekly off). Total present-days across staff: ${totalPresent}.`,
+          'Days with no check-in are counted as absent. Check-ins rejected on review also count as absent.',
+        ],
+      },
+    ],
+    generatedAt: generatedStamp(),
+    author,
+  };
+}
+
+export interface AttendanceDayRow {
+  date: string;
+  weekday: string;
+  label: string;
+  tone: DocTone;
+  detail: string;
+}
+
+/** One staff member's month: summary plus a day-by-day list. */
+export function buildAttendanceStaffDocument(
+  month: string,
+  member: Pick<StaffMember, 'name' | 'showroomCode' | 'email'>,
+  summary: AttendanceSummaryRow,
+  days: AttendanceDayRow[],
+  ctx: DocumentContext,
+  author: string
+): PaperDocument {
+  const slug = member.name.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'staff';
+  const number = `ATT-${month}-${slug}`;
+  return {
+    kind: 'report',
+    paper: 'a4',
+    title: 'Staff Attendance Report',
+    number,
+    fileName: `${number}.pdf`,
+    brand: brandForShowroom(ctx, member.showroomCode),
+    meta: [
+      { label: 'Month', value: monthLabel(month) },
+      { label: 'Staff', value: member.name },
+      { label: 'Showroom', value: member.showroomCode || '—' },
+    ],
+    parties: [],
+    sections: [
+      {
+        type: 'details',
+        title: 'Month at a glance',
+        items: [
+          { label: 'Working days', value: String(summary.workingDays) },
+          { label: 'Present', value: String(summary.present) },
+          { label: 'Half days', value: String(summary.halfDay) },
+          { label: 'On leave', value: String(summary.leave) },
+          { label: 'Absent', value: String(summary.absent) },
+          {
+            label: 'Attendance',
+            value: summary.workingDays > 0 ? `${Math.round(((summary.present + summary.halfDay * 0.5) / summary.workingDays) * 100)}%` : '—',
+          },
+        ],
+      },
+      {
+        type: 'table',
+        title: 'Day by day',
+        columns: [
+          { header: 'Date', weight: 1.6 },
+          { header: 'Day', weight: 1.2 },
+          { header: 'Status', weight: 1.6 },
+          { header: 'Details', weight: 4 },
+        ],
+        rows: days.map((d) => [d.date, d.weekday, { text: d.label, bold: true, tone: d.tone }, d.detail]),
+        emptyText: 'No days to show.',
+      },
+    ],
+    generatedAt: generatedStamp(),
+    author,
+  };
+}
+
 export function buildDocument(ref: DocumentRef, ctx: DocumentContext): PaperDocument | null {
+  if (ref.kind === 'service_receipt') {
+    const charge = (ctx.serviceCharges || []).find((c) => c.id === ref.serviceChargeId);
+    const payment = charge?.payments.find((p) => p.id === ref.paymentId);
+    return charge && payment ? buildServiceReceipt(charge, payment, ctx) : null;
+  }
   const invoice = ctx.invoices.find((i) => i.id === ref.invoiceId);
   if (!invoice) return null;
   switch (ref.kind) {

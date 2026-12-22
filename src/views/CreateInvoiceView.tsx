@@ -1,3 +1,4 @@
+import { getPlannedAdvance, setPlannedAdvance } from '../components/documents/documentStore';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, BedDouble, Check, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Eye, FileCheck2, FileEdit, Lock, PackagePlus, Phone, Plus, Receipt, ReceiptText, Search, ShieldCheck, SlidersHorizontal, Sofa, Trash2, UserPlus } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
@@ -105,7 +106,9 @@ export const CreateInvoiceView: React.FC = () => {
         setInitialPaymentAmount(existingPaid);
         setPaymentMethod(editingInvoice.payments[0]?.method || 'Bank Transfer (BEFTN / NPSB)');
       } else {
-        setInitialPaymentAmount(0);
+        const planned = getPlannedAdvance(editingInvoice.id);
+        setInitialPaymentAmount(planned?.amount ?? 0);
+        if (planned) setPaymentMethod(planned.method);
       }
       setShowCustomerDropdown(false);
       setHighlightedIndex(-1);
@@ -212,6 +215,7 @@ export const CreateInvoiceView: React.FC = () => {
 
   const handleAddBedForm = () => {
     const newBed = createDefaultBedForm({
+      unitPrice: 0,
       status: 'Unfinished',
       signDate: editingInvoice.invoiceDate,
     });
@@ -226,6 +230,7 @@ export const CreateInvoiceView: React.FC = () => {
 
   const handleAddSofaForm = () => {
     const newSofa = createDefaultSofaForm({
+      unitPrice: 0,
       status: 'Unfinished',
       signDate: editingInvoice.invoiceDate,
     });
@@ -488,6 +493,13 @@ export const CreateInvoiceView: React.FC = () => {
     };
   };
 
+  // Drafts cannot hold real payments, so keep the typed advance for previews until the invoice is finalized.
+  const rememberPlannedAdvance = (savedId: string, finalized: boolean) => {
+    const advance = !finalized && initialPaymentAmount > 0 ? { amount: initialPaymentAmount, method: paymentMethod } : null;
+    setPlannedAdvance(savedId, advance);
+    if (editingInvoice.id !== savedId) setPlannedAdvance(editingInvoice.id, advance);
+  };
+
   const handleSave = async (finalize: boolean, navigateToDetail = finalize) => {
     if (saving) return;
     const invoiceToSave = validateAndPrepareInvoiceToSave(finalize);
@@ -516,6 +528,7 @@ export const CreateInvoiceView: React.FC = () => {
     setSaving(false);
     if (!saved) return;
 
+    rememberPlannedAdvance(saved.id, saved.status === 'Finalized');
     setRevisionNote('');
     if (navigateToDetail) {
       openInvoiceDetail(saved.id);
@@ -537,6 +550,7 @@ export const CreateInvoiceView: React.FC = () => {
     setSaving(false);
     if (!saved) return;
 
+    rememberPlannedAdvance(saved.id, saved.status === 'Finalized');
     setRevisionNote('');
     setPrintModal({
       type,

@@ -12,6 +12,7 @@ const ICON: Record<DocumentKind, React.ComponentType<{ className?: string }>> = 
   receipt: Receipt,
   challan: Truck,
   warranty: ShieldCheck,
+  service_receipt: Receipt,
 };
 
 const labelFor = (r: DocumentRecord) => {
@@ -24,6 +25,8 @@ const labelFor = (r: DocumentRecord) => {
       return `Receipt ${r.number}`;
     case 'challan':
       return 'Delivery challan';
+    case 'service_receipt':
+      return `Service receipt ${r.number}`;
     default:
       return `Warranty ${r.number}`;
   }

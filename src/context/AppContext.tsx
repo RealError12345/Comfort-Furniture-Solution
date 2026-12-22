@@ -8,6 +8,10 @@ import {
   Invoice,
   InvoiceAdditionalDetails,
   NavSection,
+  AdminNotification,
+  AttendanceRecord,
+  AttendanceStatus,
+  StoredDocument,
   OrderForm,
   OtherProductItem,
   PaymentRecord,
@@ -31,6 +35,18 @@ import {
   validateOtherItemsStaffReferences,
 } from '../utils/otherProducts';
 import { clearSignedUrlCache } from '../services/storageService';
+import {
+  adminReviewAttendanceDb,
+  adminSetAttendanceDb,
+  deleteShowroomDb,
+  deleteStoredDocumentDb,
+  getCurrentPosition,
+  loadPhase2Dataset,
+  markMyAttendanceDb,
+  markNotificationsReadDb,
+  restoreStoredDocumentDb,
+  setShowroomLocationDb,
+} from '../services/phase2Data';
 import {
   ConcurrencyConflictError,
   createCustomerDb,
@@ -460,6 +476,24 @@ interface AppContextValue extends WorkspaceState {
   adminResetStaffPassword: (staffId: string, newPassword: string) => Promise<boolean>;
   assignStaffShowroom: (staffId: string, showroomCode: string) => Promise<boolean>;
   toggleStaffStatus: (staffId: string) => Promise<void>;
+  deleteStaffAccount: (staffId: string) => Promise<boolean>;
+  deleteShowroom: (showroomId: string) => Promise<boolean>;
+  saveShowroomLocation: (input: { showroomId: string; latitude: number; longitude: number; radiusM: number; codeRequired: boolean }) => Promise<boolean>;
+  // Phase 2: attendance, stored documents, admin alerts
+  phase2Ready: boolean;
+  attendance: AttendanceRecord[];
+  storedDocuments: StoredDocument[];
+  deletedDocumentKeys: string[];
+  notifications: AdminNotification[];
+  unreadAlertCount: number;
+  markMyAttendance: (code: string) => Promise<boolean>;
+  setAttendanceForStaff: (staffId: string, date: string, status: AttendanceStatus, note: string) => Promise<boolean>;
+  reviewAttendance: (id: string, decision: 'approved' | 'rejected', note: string) => Promise<boolean>;
+  rememberStoredDocument: (doc: StoredDocument) => void;
+  deleteStoredDocument: (docKey: string, reason: string) => Promise<boolean>;
+  restoreStoredDocument: (docKey: string) => Promise<boolean>;
+  markAlertsRead: (ids?: string[]) => Promise<void>;
+  refreshPhase2: () => Promise<void>;
   authenticateLogin: (
     email: string,
     password: string,
@@ -521,6 +555,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const [state, setState] = useState<WorkspaceState>(EMPTY_WORKSPACE_STATE);
+  const [phase2, setPhase2] = useState<{
+    ready: boolean;
+    attendance: AttendanceRecord[];
+    documents: StoredDocument[];
+    deletedKeys: string[];
+    notifications: AdminNotification[];
+  }>({ ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] });
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -633,8 +674,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       try {
-        const dataset = await loadWorkspaceDataset(targetRole);
+        const [dataset, p2] = await Promise.all([
+          loadWorkspaceDataset(targetRole),
+          loadPhase2Dataset(targetRole).catch(() => ({
+            ready: false,
+            attendance: [] as AttendanceRecord[],
+            documents: [] as StoredDocument[],
+            deletedKeys: [] as string[],
+            notifications: [] as AdminNotification[],
+          })),
+        ]);
         if (seq !== refreshSeqRef.current || !authUserIdRef.current) return;
+        setPhase2({ ready: p2.ready, attendance: p2.attendance, documents: p2.documents, deletedKeys: p2.deletedKeys, notifications: p2.notifications });
 
         setState({
           showrooms: dataset.showrooms,
@@ -782,7 +833,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => {
     const showroomCode = activeShowroom.code || state.showrooms[0]?.code || 'DHK';
     const draftNo = `DRAFT-${showroomCode}-NEW`;
-    const defaultCustomer = customer || state.customers[0];
+    const defaultCustomer = customer; // no auto-selected customer: staff must choose or add one
     const actor = getCurrentActorName();
     const today = localIsoDay();
 
@@ -1431,6 +1482,174 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const refreshPhase2 = async (): Promise<void> => {
+    const targetRole = authUser?.appRole;
+    if (!targetRole) return;
+    try {
+      const p2 = await loadPhase2Dataset(targetRole);
+      setPhase2({ ready: p2.ready, attendance: p2.attendance, documents: p2.documents, deletedKeys: p2.deletedKeys, notifications: p2.notifications });
+    } catch {
+      // keep previous data
+    }
+  };
+
+  const deleteStaffAccount = async (staffId: string): Promise<boolean> => {
+    if (role !== 'admin') {
+      showToast('Permission denied: only Central Admin can delete accounts.');
+      return false;
+    }
+    const target = state.staff.find((s) => s.id === staffId);
+    if (!target || !UUID_RE.test(staffId)) {
+      showToast(NOT_PROVISIONED_MSG);
+      return false;
+    }
+    if (authUser && staffId === authUser.id) {
+      showToast('You cannot delete your own account.');
+      return false;
+    }
+    const opKey = `delete:${staffId}`;
+    if (staffOpsInFlightRef.current.has(opKey)) return false;
+    staffOpsInFlightRef.current.add(opKey);
+    try {
+      const result = await invokeAdminFunction<{ ok: true; name: string | null }>('admin-delete-staff', { staffId });
+      if (!result.ok) {
+        showToast(`Account not deleted: ${result.error}`);
+        return false;
+      }
+      await refreshWorkspaceData({ silent: true });
+      showToast(`${target.name}'s account was permanently deleted. Their past records are kept.`);
+      return true;
+    } finally {
+      staffOpsInFlightRef.current.delete(opKey);
+    }
+  };
+
+  const deleteShowroom = async (showroomId: string): Promise<boolean> => {
+    if (role !== 'admin') {
+      showToast('Permission denied: only Central Admin can delete a showroom.');
+      return false;
+    }
+    const target = state.showrooms.find((s) => s.id === showroomId);
+    if (!target || !UUID_RE.test(showroomId)) {
+      showToast(NOT_PROVISIONED_MSG);
+      return false;
+    }
+    try {
+      await runMutation(`delete-sr:${showroomId}`, () => deleteShowroomDb(showroomId));
+      await refreshWorkspaceData({ silent: true });
+      showToast(`Showroom ${target.name} (${target.code}) was deleted.`);
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not delete the showroom.'));
+      return false;
+    }
+  };
+
+  const saveShowroomLocation = async (input: {
+    showroomId: string;
+    latitude: number;
+    longitude: number;
+    radiusM: number;
+    codeRequired: boolean;
+  }): Promise<boolean> => {
+    try {
+      await setShowroomLocationDb(input);
+      await refreshWorkspaceData({ silent: true });
+      showToast('Showroom attendance location saved.');
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not save the showroom location.'));
+      return false;
+    }
+  };
+
+  const markMyAttendance = async (code: string): Promise<boolean> => {
+    try {
+      const fix = await getCurrentPosition();
+      await markMyAttendanceDb({ fix, code });
+      await refreshPhase2();
+      showToast('Attendance recorded. Have a good day!');
+      return true;
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not record attendance.');
+      return false;
+    }
+  };
+
+  const setAttendanceForStaff = async (staffId: string, date: string, status: AttendanceStatus, note: string): Promise<boolean> => {
+    try {
+      await adminSetAttendanceDb({ staffId, date, status, note });
+      await refreshPhase2();
+      showToast('Attendance updated.');
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not update attendance.'));
+      return false;
+    }
+  };
+
+  const reviewAttendance = async (id: string, decision: 'approved' | 'rejected', note: string): Promise<boolean> => {
+    try {
+      await adminReviewAttendanceDb(id, decision, note);
+      await refreshPhase2();
+      showToast(decision === 'approved' ? 'Attendance approved.' : 'Attendance rejected (counted as absent).');
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not review attendance.'));
+      return false;
+    }
+  };
+
+  const rememberStoredDocument = (doc: StoredDocument) => {
+    setPhase2((prev) => ({
+      ...prev,
+      documents: [doc, ...prev.documents.filter((d) => d.docKey !== doc.docKey)],
+      deletedKeys: doc.deletedAt
+        ? Array.from(new Set([...prev.deletedKeys, doc.docKey]))
+        : prev.deletedKeys.filter((k) => k !== doc.docKey),
+    }));
+  };
+
+  const deleteStoredDocument = async (docKey: string, reason: string): Promise<boolean> => {
+    try {
+      const doc = await deleteStoredDocumentDb(docKey, reason);
+      rememberStoredDocument(doc);
+      await refreshPhase2();
+      showToast(`${doc.number} deleted. The Admin has been notified.`);
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not delete the document.'));
+      return false;
+    }
+  };
+
+  const restoreStoredDocument = async (docKey: string): Promise<boolean> => {
+    try {
+      const doc = await restoreStoredDocumentDb(docKey);
+      rememberStoredDocument(doc);
+      showToast(`${doc.number} restored.`);
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not restore the document.'));
+      return false;
+    }
+  };
+
+  const markAlertsRead = async (ids?: string[]): Promise<void> => {
+    if (!authUser || role !== 'admin') return;
+    const targets = ids ?? phase2.notifications.filter((n) => !n.isRead).map((n) => n.id);
+    if (targets.length === 0) return;
+    try {
+      await markNotificationsReadDb(targets, authUser.id);
+      setPhase2((prev) => ({
+        ...prev,
+        notifications: prev.notifications.map((n) => (targets.includes(n.id) ? { ...n, isRead: true } : n)),
+      }));
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not update alerts.'));
+    }
+  };
+
   const toggleStaffStatus = async (staffId: string): Promise<void> => {
     if (!canPerformPermission(role, 'toggle_staff_status')) {
       showToast('Permission denied: only Central Admin can activate or deactivate accounts.');
@@ -1498,6 +1717,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lastSyncedAtRef.current = null;
     setLastSyncedAt(null);
     setState(EMPTY_WORKSPACE_STATE);
+    setPhase2({ ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] });
     setEditingInvoice(null);
     setEditingBaselineSnapshot(null);
     setEditingFormId(null);
@@ -2174,6 +2394,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminResetStaffPassword,
         assignStaffShowroom,
         toggleStaffStatus,
+        deleteStaffAccount,
+        deleteShowroom,
+        saveShowroomLocation,
+        phase2Ready: phase2.ready,
+        attendance: phase2.attendance,
+        storedDocuments: phase2.documents,
+        deletedDocumentKeys: phase2.deletedKeys,
+        notifications: phase2.notifications,
+        unreadAlertCount: phase2.notifications.filter((n) => !n.isRead).length,
+        markMyAttendance,
+        setAttendanceForStaff,
+        reviewAttendance,
+        rememberStoredDocument,
+        deleteStoredDocument,
+        restoreStoredDocument,
+        markAlertsRead,
+        refreshPhase2,
         authenticateLogin,
         addCustomer,
         updateCustomer,

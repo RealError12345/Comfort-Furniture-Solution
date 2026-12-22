@@ -4,7 +4,7 @@
  * and by the PDF generator (renderPdf), so what users preview is what they download.
  */
 
-export type DocumentKind = 'invoice' | 'quotation' | 'receipt' | 'challan' | 'warranty';
+export type DocumentKind = 'invoice' | 'quotation' | 'receipt' | 'challan' | 'warranty' | 'service_receipt';
 export type DocTone = 'neutral' | 'success' | 'warning' | 'error';
 
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
@@ -13,6 +13,7 @@ export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
   receipt: 'Payment Receipt',
   challan: 'Delivery Challan',
   warranty: 'Warranty Certificate',
+  service_receipt: 'Service Receipt',
 };
 
 export interface DocCell {
