@@ -1,5 +1,6 @@
 import { normalizeBangladeshiPhone } from '../phone';
 import { PaperDocument } from './model';
+import { isNativeApp, saveFileNative } from '../native';
 import { renderDocumentPdf } from './renderPdf';
 
 export interface PdfBundle {
@@ -14,6 +15,11 @@ export async function createPdfBundle(doc: PaperDocument): Promise<PdfBundle> {
 }
 
 export function downloadBlob(blob: Blob, fileName: string) {
+  if (isNativeApp()) {
+    // WebViews cannot save <a download> links; hand the file to the system share / save sheet.
+    void saveFileNative(blob, fileName).catch(() => undefined);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -27,6 +33,7 @@ export function downloadBlob(blob: Blob, fileName: string) {
 
 /** True when this browser can hand a PDF *file* to the system share sheet (mostly phones / tablets). */
 export function supportsNativeFileShare(): boolean {
+  if (isNativeApp()) return true;
   try {
     if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
       return false;
@@ -63,6 +70,16 @@ export async function shareFileNative(doc: PaperDocument, bundle: PdfBundle, cus
       status: 'downloaded',
       message: 'This browser cannot share files directly, so the PDF was downloaded instead. Attach it from your device.',
     };
+  }
+  if (isNativeApp()) {
+    try {
+      const r = await saveFileNative(bundle.blob, doc.fileName, `${doc.title} ${doc.number}`);
+      return r === 'cancelled'
+        ? { status: 'cancelled', message: 'Sharing was cancelled.' }
+        : { status: 'shared', message: 'Shared through the device share sheet.', channel: 'share-sheet' };
+    } catch {
+      return { status: 'error', message: 'The PDF could not be shared. Please try again.' };
+    }
   }
   try {
     await navigator.share({

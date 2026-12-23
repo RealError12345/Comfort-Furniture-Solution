@@ -36,7 +36,7 @@ export const HeaderBar: React.FC<{
       </div>
       {subtitle && <p className="hidden sm:block text-[12.5px] text-on-surface-variant mt-0.5 truncate">{subtitle}</p>}
     </div>
-    {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+    {actions && <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">{actions}</div>}
   </div>
 );
 

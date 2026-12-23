@@ -58,7 +58,8 @@ export function summarizeStaffMonth(
   todayIso: string
 ): AttendanceSummaryRow {
   const byDate = new Map(records.filter((r) => r.staffId === member.id).map((r) => [r.workDate, r]));
-  const days = expectedDays(month, todayIso, member.createdAtIso);
+  // Today is not "absent" until the day is over: with no record yet it is simply pending.
+  const days = expectedDays(month, todayIso, member.createdAtIso).filter((d) => d !== todayIso || byDate.has(d));
   const row: AttendanceSummaryRow = {
     staffId: member.id,
     name: member.name,
@@ -101,6 +102,7 @@ export function dayByDay(
       if (member.createdAtIso && d < member.createdAtIso && !rec) {
         return { date: d, weekday, label: '—', tone: 'neutral' as const, detail: 'Before account was created' };
       }
+      if (d === todayIso && !rec) return { date: d, weekday, label: 'Not yet', tone: 'neutral' as const, detail: 'Has not checked in yet today' };
       const st = effectiveStatus(rec);
       const detailParts: string[] = [];
       if (rec?.checkInAt) {

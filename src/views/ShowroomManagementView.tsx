@@ -25,7 +25,8 @@ import {
 } from '../components/ui';
 
 export const ShowroomManagementView: React.FC = () => {
-  const { showrooms, staff, invoices, startNewInvoice, saveShowroom, formatInvoiceNo, deleteShowroom } = useApp();
+  const { showrooms, staff, invoices, startNewInvoice, saveShowroom, formatInvoiceNo, deleteShowroom, resetShowroomLocation } = useApp();
+  const [confirmReset, setConfirmReset] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Showroom | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -258,6 +259,41 @@ export const ShowroomManagementView: React.FC = () => {
                   openModal(sr);
                 }}
               >
+          <div className="rounded-xl border border-outline-variant p-4 mb-4 flex flex-col gap-2.5">
+            <p className="text-[13px] font-semibold text-on-surface">Attendance location</p>
+            {detailShowroom.latitude != null && detailShowroom.longitude != null ? (
+              <>
+                <p className="text-[12.5px] text-on-surface-variant">
+                  Saved by staff from inside the showroom. Allowed distance {detailShowroom.geofenceRadiusM ?? 150} m. Check that the pin is really at the showroom.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    className="inline-flex items-center h-8 px-3 rounded-lg border border-outline text-[12.5px] font-semibold text-primary hover:bg-primary-container"
+                    href={`https://www.google.com/maps?q=${detailShowroom.latitude},${detailShowroom.longitude}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View on map
+                  </a>
+                  {confirmReset ? (
+                    <>
+                      <Button size="sm" variant="danger" onClick={async () => { await resetShowroomLocation(detailShowroom.id); setConfirmReset(false); }}>
+                        Yes, reset it
+                      </Button>
+                      <Button size="sm" onClick={() => setConfirmReset(false)}>Cancel</Button>
+                    </>
+                  ) : (
+                    <Button size="sm" onClick={() => setConfirmReset(true)}>Reset location</Button>
+                  )}
+                </div>
+                {confirmReset && <p className="text-[12px] text-warning">Staff cannot mark attendance until two staff confirm the location again.</p>}
+              </>
+            ) : (
+              <p className="text-[12.5px] text-on-surface-variant">
+                Not saved yet. Staff confirm it once from inside the showroom (two staff on different phones), then attendance switches on.
+              </p>
+            )}
+          </div>
                 Edit showroom
               </Button>
               <Button variant="primary" onClick={() => setDetailId(null)}>

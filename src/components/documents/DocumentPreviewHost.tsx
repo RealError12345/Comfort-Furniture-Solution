@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { StoredDocumentKind } from '../../types';
+import { isNativeApp } from '../../utils/native';
 import { Download, FileText, Layers, MessageCircle, Printer, Receipt, Share2 } from 'lucide-react';
 import { canAccessShowroomInvoice, useApp } from '../../context/AppContext';
 import { formatAuditTimestamp } from '../../data/seedData';
@@ -130,6 +131,11 @@ export const DocumentPreviewHost: React.FC = () => {
   /* ---------- Printing: print the same HTML the user is previewing ---------- */
   useEffect(() => {
     if (printTick === 0) return;
+    if (isNativeApp()) {
+      // No print dialog in an app shell: hand over the PDF instead.
+      if (bundle) void shareFileNative(doc!, bundle).catch(() => undefined);
+      return;
+    }
     document.body.classList.add('printing-document');
     const cleanup = () => document.body.classList.remove('printing-document');
     window.addEventListener('afterprint', cleanup, { once: true });

@@ -4,6 +4,7 @@
  */
 
 import React, { Suspense, lazy, useEffect } from 'react';
+import { isNativeApp } from './utils/native';
 import { FileText, Loader2, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react';
 import { LoginPreviewScreen } from './components/LoginPreviewScreen';
 import { openDocumentPreview, withPlannedAdvance } from './components/documents/documentStore';
@@ -200,14 +201,14 @@ const PrintOverlay: React.FC = () => {
             <Share2 className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
             PDF &amp; share
           </button>
-          <button
+          {!isNativeApp() && <button
             type="button"
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-solid text-[13px] font-semibold hover:bg-primary-hover shadow-[var(--shadow-sm)] transition-colors"
           >
             <Printer className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
             Print / Save as PDF
-          </button>
+          </button>}
           <button
             type="button"
             onClick={handleCloseToInvoice}

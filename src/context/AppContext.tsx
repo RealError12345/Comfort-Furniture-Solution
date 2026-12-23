@@ -1,3 +1,4 @@
+import { installNativeBackButton } from '../utils/native';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
@@ -46,6 +47,7 @@ import {
   markNotificationsReadDb,
   restoreStoredDocumentDb,
   setShowroomLocationDb,
+  resetShowroomLocationDb,
 } from '../services/phase2Data';
 import {
   ConcurrencyConflictError,
@@ -478,6 +480,7 @@ interface AppContextValue extends WorkspaceState {
   toggleStaffStatus: (staffId: string) => Promise<void>;
   deleteStaffAccount: (staffId: string) => Promise<boolean>;
   deleteShowroom: (showroomId: string) => Promise<boolean>;
+  resetShowroomLocation: (showroomId: string) => Promise<boolean>;
   saveShowroomLocation: (input: { showroomId: string; latitude: number; longitude: number; radiusM: number; codeRequired: boolean }) => Promise<boolean>;
   // Phase 2: attendance, stored documents, admin alerts
   phase2Ready: boolean;
@@ -580,14 +583,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       window.history.pushState({ cfs: true, ...snap }, '');
     }
   }, [activeSection, selectedInvoiceId, selectedCustomerId, selectedWarrantyId]);
+  useEffect(
+    () => installNativeBackButton(() => navSnapshot.current.section !== 'dashboard'),
+    []
+  );
+  const backGuardRef = useRef<{ unsaved: boolean; ask: (label: string, go: () => void) => void }>({ unsaved: false, ask: () => undefined });
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const st = e.state as { cfs?: boolean; section?: NavSection; inv?: string; cust?: string | null; war?: string | null } | null;
       if (!st?.cfs || !st.section) return;
-      setActiveSection(st.section);
-      setSelectedInvoiceId(st.inv ?? '');
-      setSelectedCustomerId(st.cust ?? null);
-      setSelectedWarrantyId(st.war ?? null);
+      const apply = () => {
+        setActiveSection(st.section as NavSection);
+        setSelectedInvoiceId(st.inv ?? '');
+        setSelectedCustomerId(st.cust ?? null);
+        setSelectedWarrantyId(st.war ?? null);
+      };
+      const leavingFlow = ['create-invoice', 'bed-form', 'sofa-form'].includes(navSnapshot.current.section) &&
+        !['create-invoice', 'bed-form', 'sofa-form'].includes(st.section);
+      if (leavingFlow && backGuardRef.current.unsaved) {
+        // Cancel this Back press (re-add the screen we are on) and ask first.
+        window.history.pushState({ cfs: true, ...navSnapshot.current }, '');
+        backGuardRef.current.ask('the previous screen', apply);
+        return;
+      }
+      apply();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -648,6 +667,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       onProceed();
     }
   };
+
+  backGuardRef.current = { unsaved: hasUnsavedInvoiceChanges, ask: requestSafeNavigation };
 
   const discardUnsavedAndProceed = () => {
     const action = pendingLeaveConfirm?.onProceed;
@@ -1571,6 +1592,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const resetShowroomLocation = async (showroomId: string): Promise<boolean> => {
+    try {
+      await resetShowroomLocationDb(showroomId);
+      await refreshWorkspaceData({ silent: true });
+      showToast('Attendance location cleared. Staff can confirm it again.');
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not reset the showroom location.'));
+      return false;
+    }
+  };
+
   const saveShowroomLocation = async (input: {
     showroomId: string;
     latitude: number;
@@ -2423,6 +2456,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteStaffAccount,
         deleteShowroom,
         saveShowroomLocation,
+        resetShowroomLocation,
         phase2Ready: phase2.ready,
         attendance: phase2.attendance,
         storedDocuments: phase2.documents,

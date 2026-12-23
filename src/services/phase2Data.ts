@@ -1,3 +1,4 @@
+import { getNativePosition, isNativeApp } from '../utils/native';
 import { supabase } from '../lib/supabase';
 import {
   AdminNotification,
@@ -176,6 +177,7 @@ export interface GeoFix {
 }
 
 export function getCurrentPosition(timeoutMs = 20000): Promise<GeoFix> {
+  if (isNativeApp()) return getNativePosition(timeoutMs);
   return new Promise((resolve, reject) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       reject(new Error('This device or browser cannot share its location.'));
@@ -243,9 +245,15 @@ export type LocationProposal =
 
 /** Staff standing in the showroom propose its position; it is confirmed once enough staff agree. */
 export async function proposeShowroomLocationDb(lat: number, lng: number, accuracy: number): Promise<LocationProposal> {
-  const { data, error } = await supabase.rpc('propose_showroom_location', { p_lat: lat, p_lng: lng, p_accuracy: accuracy });
+  const { data, error } = await supabase.rpc('propose_showroom_location', { p_lat: lat, p_lng: lng, p_accuracy: accuracy, p_device_id: getDeviceId() });
   if (error) throw new Error(error.message);
   return data as LocationProposal;
+}
+
+/** Admin: clear a showroom's attendance location so staff can confirm it again. */
+export async function resetShowroomLocationDb(showroomId: string): Promise<void> {
+  const { error } = await supabase.rpc('admin_reset_showroom_location', { p_showroom_id: showroomId });
+  if (error) throw new Error(error.message);
 }
 
 export interface DailyCodeState {

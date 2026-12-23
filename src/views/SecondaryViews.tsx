@@ -339,8 +339,8 @@ export const InvoicesListView: React.FC = () => {
             {pageRows.map((inv) => {
               const totals = computeInvoiceTotals(inv);
               return (
+                <div key={inv.id} className="flex flex-col gap-2">
                 <button
-                  key={inv.id}
                   type="button"
                   onClick={() => (inv.status === 'Draft' ? openInvoiceDraft(inv.id) : openInvoiceDetail(inv.id))}
                   className="saas-card p-4 text-left flex flex-col gap-3 active:bg-surface-container-low"
@@ -360,11 +360,21 @@ export const InvoicesListView: React.FC = () => {
                     <span className="text-on-surface-variant">
                       Total <span className="font-mono font-semibold text-on-surface tabular-nums">{formatNumber(totals.grandTotal, 0)}</span>
                     </span>
-                    <span className={`font-mono font-semibold tabular-nums ${totals.dueAmount > 0 ? 'text-warning' : 'text-success'}`}>
-                      {totals.dueAmount > 0 ? `Due ${formatNumber(totals.dueAmount, 0)}` : 'Settled'}
-                    </span>
+                    {inv.status === 'Draft' ? (
+                      <span className="text-[12.5px] font-semibold text-on-surface-variant">Draft — not billed yet</span>
+                    ) : (
+                      <span className={`font-mono font-semibold tabular-nums ${totals.dueAmount > 0 ? 'text-warning' : 'text-success'}`}>
+                        {totals.dueAmount > 0 ? `Due ${formatNumber(totals.dueAmount, 0)}` : 'Settled'}
+                      </span>
+                    )}
                   </div>
                 </button>
+                {inv.status === 'Draft' && (
+                  <Button size="sm" variant="danger" icon={Trash2} onClick={() => setDraftToDelete(inv.id)}>
+                    Delete draft
+                  </Button>
+                )}
+                </div>
               );
             })}
             <div className="px-1">
@@ -436,7 +446,11 @@ export const InvoicesListView: React.FC = () => {
                         {formatNumber(totals.grandTotal, 0)}
                       </Td>
                       <Td align="right" nowrap className="font-mono font-semibold tabular-nums">
-                        <span className={totals.dueAmount > 0 ? 'text-warning' : 'text-success'}>{formatNumber(totals.dueAmount, 0)}</span>
+                        {inv.status === 'Draft' ? (
+                          <span className="text-on-surface-variant">—</span>
+                        ) : (
+                          <span className={totals.dueAmount > 0 ? 'text-warning' : 'text-success'}>{formatNumber(totals.dueAmount, 0)}</span>
+                        )}
                       </Td>
                       <Td nowrap>
                         <div className="flex flex-col items-start gap-1">

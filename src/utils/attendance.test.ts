@@ -42,11 +42,13 @@ test('summary: missing days are absent, rejected check-ins are absent, half days
     rec('b', '2026-12-07'), // someone else's record must be ignored
   ];
   const s = summarizeStaffMonth(member, records, '2026-12', '2026-12-07');
-  assert.equal(s.workingDays, 6); // Dec 1,2,3,5,6,7 (Fri the 4th excluded)
+  assert.equal(s.workingDays, 5); // Dec 1,2,3,5,6 — today (7th) is pending, Fri the 4th is off
   assert.equal(s.present, 2);
   assert.equal(s.halfDay, 1);
   assert.equal(s.leave, 1);
-  assert.equal(s.absent, 2); // rejected 3rd + missing 7th
+  assert.equal(s.absent, 1); // rejected 3rd; today (no check-in yet) is not absent
+  const later = summarizeStaffMonth(member, records, '2026-12', '2026-12-08');
+  assert.equal(later.absent, 2); // once the day is over, the missing 7th is absent
   assert.equal(s.present + s.halfDay + s.leave + s.absent, s.workingDays);
 });
 

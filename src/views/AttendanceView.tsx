@@ -39,6 +39,14 @@ const STATUS_TEXT: Record<string, string> = { present: 'Present', half_day: 'Hal
 const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showroom: Showroom }> = ({ today, mine, showroom }) => {
   const { markMyAttendance, phase2Ready, refreshWorkspaceData, showToast } = useApp();
   const [busy, setBusy] = useState(false);
+  const voteKey = `cfs-location-vote:${showroom.id}`;
+  const [voted, setVoted] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(voteKey);
+    } catch {
+      return null;
+    }
+  });
   const off = isWeeklyOff(today);
   const needsLocation = showroom.latitude == null;
 
@@ -54,7 +62,14 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
       const fix = await getCurrentPosition();
       const r = await proposeShowroomLocationDb(fix.latitude, fix.longitude, fix.accuracy);
       if (r.status === 'waiting') {
-        showToast(`Saved. ${r.agreeing} of ${r.needed} staff have confirmed from inside the showroom — one more person must do this.`);
+        const msg = `${r.agreeing} of ${r.needed} staff have confirmed from inside the showroom.`;
+        try {
+          window.localStorage.setItem(voteKey, msg);
+        } catch {
+          /* ignore */
+        }
+        setVoted(msg);
+        showToast('Your confirmation is saved.');
       } else {
         showToast('Showroom location confirmed. Attendance is ready.');
         await refreshWorkspaceData({ silent: true });
@@ -82,12 +97,17 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
           </Notice>
         ) : needsLocation ? (
           <div className="flex flex-col gap-3">
+            {voted && (
+              <Notice tone="success" icon={ShieldCheck} title="Your confirmation is saved">
+                {voted} Attendance switches on once another staff member, on their own phone, confirms from inside the showroom. Nothing more to do on your side.
+              </Notice>
+            )}
             <Notice tone="info" title="One-time showroom setup">
               The showroom's position is not saved yet. While you are inside {showroom.name}, press the button below. Once two staff members have done it from the showroom, attendance switches on for everyone.
             </Notice>
             <div>
               <Button icon={MapPin} variant="primary" disabled={busy || !phase2Ready} onClick={() => void confirmLocation()}>
-                {busy ? 'Checking location…' : 'I am at the showroom — save its location'}
+                {busy ? 'Checking location…' : voted ? 'Confirm again' : 'I am at the showroom — save its location'}
               </Button>
             </div>
           </div>
@@ -239,7 +259,7 @@ export const AttendanceView: React.FC = () => {
                       </Td>
                       {isAdmin && (
                         <Td nowrap>
-                          <StatusBadge tone={t ? STATUS_TONE[effectiveStatus(t)] : isWeeklyOff(today) ? 'neutral' : 'error'}>
+                          <StatusBadge tone={t ? STATUS_TONE[effectiveStatus(t)] : 'neutral'}>
                             {t ? STATUS_TEXT[effectiveStatus(t)] : isWeeklyOff(today) ? 'Off' : 'Not yet'}
                           </StatusBadge>
                         </Td>

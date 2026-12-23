@@ -106,6 +106,10 @@ interface AppNotification {
   action: () => void;
 }
 
+// Messages that report a problem get a warning icon instead of the green tick.
+const TOAST_ERROR_RE =
+  /^(please|permission denied|could not|couldn't|cannot|can't|unable|failed|error|invalid|no |not |you can only|only |enter |select |choose |.*\b(is required|are required|required before|must be|not allowed|denied|failed|wrong|incorrect|already exists|too many)\b)/i;
+
 export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) => {
   const {
     role,
@@ -535,8 +539,8 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
 
       {/* Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 bg-[var(--header-bg)] backdrop-blur-xl border-b border-outline-variant px-4 lg:px-8 py-3 flex items-center justify-between gap-3 no-print">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+        <header className="sticky top-0 z-20 bg-[var(--header-bg)] backdrop-blur-xl border-b border-outline-variant px-4 lg:px-8 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2 no-print">
+          <div className="flex items-center gap-3 flex-1 basis-[16rem] min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -548,14 +552,14 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
             <div className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-2.5">{headerContent}</div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 ml-auto">
             <button
               type="button"
               onClick={() => void refreshWorkspaceData()}
               disabled={isRefreshing}
               aria-label="Sync latest database records"
               title="Sync latest database records"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-outline bg-surface text-tertiary hover:text-primary hover:border-primary-border hover:bg-primary-container transition-colors shadow-[var(--shadow-sm)] disabled:opacity-60"
+              className="w-9 h-9 hidden sm:inline-flex items-center justify-center rounded-xl border border-outline bg-surface text-tertiary hover:text-primary hover:border-primary-border hover:bg-primary-container transition-colors shadow-[var(--shadow-sm)] disabled:opacity-60"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
             </button>
@@ -635,7 +639,11 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
             role="status"
             className="cf-pop fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-inverse-surface text-on-solid text-[13px] font-medium shadow-[var(--shadow-lg)] border border-inverse-border flex items-center gap-2.5 no-print max-w-[calc(100vw-2rem)]"
           >
-            <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+            {TOAST_ERROR_RE.test(toastMessage) ? (
+              <AlertTriangle className="w-4 h-4 text-error shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+            )}
             <span>{toastMessage}</span>
           </div>
         )}
