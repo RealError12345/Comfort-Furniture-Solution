@@ -231,7 +231,11 @@ BEGIN
     END IF;
   END;
 
-  -- Direct UPDATE on finalized invoice without audited RPC must be rejected
+  -- Direct UPDATE on finalized invoice without audited RPC must be rejected.
+  -- (The RPC flags are transaction-local; in real requests each call is its own transaction, but this
+  -- script runs everything in one, so reset them to simulate a fresh direct client call.)
+  PERFORM set_config('cfs.in_rpc', '0', true);
+  PERFORM set_config('cfs.edit_reason', '', true);
   BEGIN
     UPDATE public.invoices SET discount = 5000 WHERE id = v_ctx.inv_dhk_id;
     RAISE EXCEPTION 'Expected direct UPDATE on finalized invoice to be blocked';

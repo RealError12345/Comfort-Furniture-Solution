@@ -15,7 +15,7 @@ Both functions: verify the caller's JWT → load the caller's **database** profi
 Optional: restrict browser origins (the JWT check still applies either way):
 
 ```bash
-supabase secrets set ALLOWED_ORIGIN=https://your-app-domain.example
+supabase secrets set ALLOWED_ORIGIN="https://your-app-domain.example,https://localhost,capacitor://localhost"  # website + Android app (see docs/ANDROID.md)
 ```
 
 ## Deploy

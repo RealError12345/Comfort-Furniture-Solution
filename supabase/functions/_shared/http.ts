@@ -3,9 +3,17 @@
 
 // Optional: set ALLOWED_ORIGIN (e.g. https://your-app.example.com) to restrict browser origins.
 // Requests are still authenticated by the caller's JWT, so '*' is safe as a default.
+// ALLOWED_ORIGIN may be one origin, or a comma-separated list (e.g. your website plus the Android app's
+// "https://localhost" / "capacitor://localhost"). A header can only carry one origin, so several
+// entries fall back to '*', which is safe because every function also requires an Admin JWT.
+function resolveOrigin(allowedOrigin?: string): string {
+  const list = (allowedOrigin || '').split(',').map((o) => o.trim()).filter(Boolean);
+  return list.length === 1 ? list[0] : '*';
+}
+
 export function corsHeaders(allowedOrigin?: string, requestedHeaders?: string | null): Record<string, string> {
   return {
-    'Access-Control-Allow-Origin': allowedOrigin || '*',
+    'Access-Control-Allow-Origin': resolveOrigin(allowedOrigin),
     // Echo what the browser asks for so newer SDK versions' extra headers never fail preflight.
     'Access-Control-Allow-Headers':
       requestedHeaders || 'authorization, x-client-info, apikey, content-type',
