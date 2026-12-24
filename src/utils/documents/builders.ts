@@ -1,6 +1,7 @@
 import { computeInvoiceTotals, formatNumber, formatShortDate } from '../../data/seedData';
-import { AttendanceRecord, CompanySettings, Invoice, PaymentRecord, ServiceChargeRecord, ServicePaymentEntry, Showroom, StaffMember } from '../../types';
+import { AttendanceRecord, BedOrderForm, CompanySettings, Invoice, OtherProductItem, PaymentRecord, ServiceChargeRecord, ServicePaymentEntry, Showroom, SofaOrderForm, StaffMember } from '../../types';
 import { formatOtherItemStaffReference, formatWarrantyLabel, getEffectiveWarrantyMonths } from '../otherProducts';
+import { getBedSpecLines, getOtherItemSpecLines, getSofaSpecLines, hasOtherItemSoAttachments } from '../formSpecSummary';
 import { calculateWarrantyExpiryIso, formatWarrantyDateLabel } from '../warranty';
 import { DOCUMENT_KIND_LABEL, DocCell, DocSection, DocTone, DocumentKind, PaperDocument } from './model';
 
@@ -82,16 +83,16 @@ export function getInvoiceItemLines(invoice: Invoice): InvoiceItemLine[] {
     const isBed = form.formType === 'bed';
     const qty = Math.max(1, Number(form.quantity) || 1);
     const unitPrice = Number(form.unitPrice) || 0;
-    const specLine = isBed
-      ? `${form.length} × ${form.width} · ${form.legType} · ${form.fabricBody}`
-      : `${form.sofaDetails.size} · ${form.divanSpec.position} Divan · ${form.fabricBody}`;
-    const title = form.productTitle?.trim() || form.productName;
-    const sub = [form.productType];
-    if (form.productTitle?.trim() && form.productTitle.trim() !== form.productName) sub.push(`Model: ${form.productName}`);
-    sub.push(specLine);
-    if (form.description?.trim()) sub.push(form.description.trim());
-    if (form.additionalSpecs?.trim()) sub.push(`Specs: ${form.additionalSpecs.trim()}`);
-    if (form.productNotes?.trim()) sub.push(`Note: ${form.productNotes.trim()}`);
+    const title = form.productTitle?.trim() || form.productName || (isBed ? `Bed #${idx + 1}` : `Sofa #${idx + 1}`);
+    const sub: string[] = [];
+    if (form.productType?.trim()) sub.push(form.productType.trim());
+    if (form.productTitle?.trim() && form.productName?.trim() && form.productTitle.trim() !== form.productName.trim()) {
+      sub.push(`Model: ${form.productName.trim()}`);
+    }
+    const specLines = isBed
+      ? getBedSpecLines(form as BedOrderForm)
+      : getSofaSpecLines(form as SofaOrderForm);
+    sub.push(...specLines);
     const del = resolveDelivery(invoice, form);
     lines.push({
       id: form.id,
@@ -109,10 +110,7 @@ export function getInvoiceItemLines(invoice: Invoice): InvoiceItemLine[] {
   (invoice.otherItems || []).forEach((item, idx) => {
     const qty = Math.max(1, Number(item.quantity) || 1);
     const unitPrice = Number(item.unitPrice) || 0;
-    const sub: string[] = [item.category];
-    if (item.description?.trim()) sub.push(item.description.trim());
-    const ref = formatOtherItemStaffReference(item);
-    if (ref) sub.push(`Referred by: ${ref}`);
+    const sub: string[] = [item.category, ...getOtherItemSpecLines(item)];
     const del = resolveDelivery(invoice, item);
     lines.push({
       id: item.id,
@@ -128,6 +126,248 @@ export function getInvoiceItemLines(invoice: Invoice): InvoiceItemLine[] {
     });
   });
   return lines;
+}
+
+function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
+  const soSections: DocSection[] = [];
+
+  const appendMediaAndSignatures = (opts: {
+    drawingDataUrl?: string;
+    referenceImageDataUrl?: string;
+    referenceImageName?: string;
+    acknowledged?: boolean;
+    customerSignatureDataUrl?: string;
+    staffSignatureDataUrl?: string;
+    signDate?: string;
+    ackText: string;
+  }) => {
+    const mediaItems: Array<{ label: string; src: string; caption?: string }> = [];
+    if (opts.drawingDataUrl) {
+      mediaItems.push({ label: 'Freehand Drawing', src: opts.drawingDataUrl });
+    }
+    if (opts.referenceImageDataUrl) {
+      mediaItems.push({
+        label: 'Reference Photo',
+        src: opts.referenceImageDataUrl,
+        caption: opts.referenceImageName,
+      });
+    }
+    if (mediaItems.length > 0) {
+      soSections.push({ type: 'media', title: 'Drawing & Reference', items: mediaItems });
+    }
+    if (opts.acknowledged) {
+      soSections.push({ type: 'text', lines: [`[Checked] ${opts.ackText}`] });
+    }
+    soSections.push({
+      type: 'signatures',
+      items: [
+        {
+          label: 'Customer Signature',
+          name: invoice.customerName,
+          imageSrc: opts.customerSignatureDataUrl,
+        },
+        {
+          label: 'Date',
+          date: opts.signDate ? formatShortDate(opts.signDate) : '',
+        },
+        {
+          label: 'Sales Representative',
+          name: invoice.staffName,
+          imageSrc: opts.staffSignatureDataUrl,
+        },
+      ],
+    });
+  };
+
+  invoice.forms.forEach((form, idx) => {
+    if (form.formType === 'bed') {
+      const f = form as BedOrderForm;
+      const qty = Math.max(1, Number(f.quantity) || 1);
+      const overviewItems: Array<{ label: string; value: string }> = [
+        { label: 'Product Name', value: f.productTitle?.trim() || f.productName || '—' },
+        { label: 'Quantity', value: String(qty) },
+      ];
+      if (f.productType?.trim()) overviewItems.push({ label: 'Product Type', value: f.productType.trim() });
+      if (f.readyStock || f.customised) {
+        overviewItems.push({
+          label: 'Order Mode',
+          value: [f.readyStock ? 'Ready Stock' : '', f.customised ? 'Customised' : ''].filter(Boolean).join(', '),
+        });
+      }
+      if (f.description?.trim()) overviewItems.push({ label: 'Description', value: f.description.trim() });
+      if (f.additionalSpecs?.trim()) overviewItems.push({ label: 'Additional Specs', value: f.additionalSpecs.trim() });
+      if (f.productNotes?.trim()) overviewItems.push({ label: 'Notes', value: f.productNotes.trim() });
+
+      soSections.push({
+        type: 'pageBreak',
+        title: `Bed Sales Order Form #${idx + 1}`,
+        subtitle: `${invoice.customerName} · ${invoice.invoiceNo}`,
+      });
+      soSections.push({ type: 'details', title: 'Order Overview', items: overviewItems });
+
+      const sizeItems: Array<{ label: string; value: string }> = [];
+      if (f.bedSize?.trim()) sizeItems.push({ label: 'Bed Size', value: f.bedSize.trim() });
+      if (f.length?.trim()) sizeItems.push({ label: 'Length', value: f.length.trim() });
+      if (f.width?.trim()) sizeItems.push({ label: 'Width', value: f.width.trim() });
+      if (f.heightFromFloor?.trim()) sizeItems.push({ label: 'Height (from floor)', value: f.heightFromFloor.trim() });
+      if (f.legHeight?.trim()) sizeItems.push({ label: 'Leg Height', value: f.legHeight.trim() });
+      if (f.legType?.trim()) sizeItems.push({ label: 'Leg Type', value: f.legType.trim() });
+      if (f.sizeNote?.trim()) sizeItems.push({ label: 'Size Note', value: f.sizeNote.trim() });
+      if (sizeItems.length > 0) soSections.push({ type: 'details', title: 'Bed Dimensions & Legs', items: sizeItems });
+
+      const headSlatItems: Array<{ label: string; value: string }> = [];
+      if (f.bedheadMode?.trim()) headSlatItems.push({ label: 'Bedhead Mode', value: f.bedheadMode.trim() });
+      if (f.bedheadHeight?.trim()) headSlatItems.push({ label: 'Bedhead Height', value: f.bedheadHeight.trim() });
+      if (f.bedheadThickness?.trim()) headSlatItems.push({ label: 'Bedhead Thickness', value: f.bedheadThickness.trim() });
+      if (f.bedheadWidth?.trim()) headSlatItems.push({ label: 'Bedhead Width', value: f.bedheadWidth.trim() });
+      if (f.bedheadOther?.trim()) headSlatItems.push({ label: 'Bedhead Note', value: f.bedheadOther.trim() });
+      if (f.slatMode?.trim()) headSlatItems.push({ label: 'Slat Mode', value: f.slatMode.trim() });
+      if (f.slatHeight?.trim()) headSlatItems.push({ label: 'Slat Height', value: f.slatHeight.trim() });
+      if (f.slatMattressSpace?.trim()) headSlatItems.push({ label: 'Slat Mattress Space', value: f.slatMattressSpace.trim() });
+      if (f.slatOther?.trim()) headSlatItems.push({ label: 'Slat Note', value: f.slatOther.trim() });
+      if (headSlatItems.length > 0) soSections.push({ type: 'details', title: 'Bedhead & Slat', items: headSlatItems });
+
+      const fabricStorageItems: Array<{ label: string; value: string }> = [];
+      if (f.fabricBody?.trim()) fabricStorageItems.push({ label: 'Fabric Body', value: f.fabricBody.trim() });
+      if (f.fabricSeat?.trim()) fabricStorageItems.push({ label: 'Fabric Seat', value: f.fabricSeat.trim() });
+      if (f.fabricBackCushion?.trim()) fabricStorageItems.push({ label: 'Back Cushion Fabric', value: f.fabricBackCushion.trim() });
+      if (f.fabricSmallCushion?.trim()) fabricStorageItems.push({ label: 'Small Cushion Fabric', value: f.fabricSmallCushion.trim() });
+      if (f.bedStorage?.trim()) fabricStorageItems.push({ label: 'Bed Storage', value: f.bedStorage.trim() });
+      const loc = [f.storageLeft ? 'Left' : '', f.storageRight ? 'Right' : ''].filter(Boolean).join(', ');
+      if (loc) fabricStorageItems.push({ label: 'Storage Location', value: loc });
+      if (fabricStorageItems.length > 0) soSections.push({ type: 'details', title: 'Fabric & Storage', items: fabricStorageItems });
+
+      appendMediaAndSignatures({
+        drawingDataUrl: f.drawingDataUrl,
+        referenceImageDataUrl: f.referenceImageDataUrl,
+        referenceImageName: f.referenceImageName,
+        acknowledged: f.acknowledged,
+        customerSignatureDataUrl: f.customerSignatureDataUrl,
+        staffSignatureDataUrl: f.staffSignatureDataUrl,
+        signDate: f.signDate,
+        ackText: 'Customer confirms Bed Order Form dimensions, fabric codes, storage specification, and drawing.',
+      });
+    } else {
+      const f = form as SofaOrderForm;
+      const qty = Math.max(1, Number(f.quantity) || 1);
+      const overviewItems: Array<{ label: string; value: string }> = [
+        { label: 'Product Name', value: f.productTitle?.trim() || f.productName || '—' },
+        { label: 'Quantity', value: String(qty) },
+      ];
+      if (f.productType?.trim()) overviewItems.push({ label: 'Product Type', value: f.productType.trim() });
+      if (f.readyStock || f.customised) {
+        overviewItems.push({
+          label: 'Order Mode',
+          value: [f.readyStock ? 'Ready Stock' : '', f.customised ? 'Customized' : ''].filter(Boolean).join(', '),
+        });
+      }
+      if (f.description?.trim()) overviewItems.push({ label: 'Description', value: f.description.trim() });
+      if (f.additionalSpecs?.trim()) overviewItems.push({ label: 'Additional Specs', value: f.additionalSpecs.trim() });
+      if (f.productNotes?.trim()) overviewItems.push({ label: 'Notes', value: f.productNotes.trim() });
+
+      soSections.push({
+        type: 'pageBreak',
+        title: `Sofa / Couch Sales Order Form #${idx + 1}`,
+        subtitle: `${invoice.customerName} · ${invoice.invoiceNo}`,
+      });
+      soSections.push({ type: 'details', title: 'Order Overview', items: overviewItems });
+
+      const sofaSpecItems: Array<{ label: string; value: string }> = [];
+      const selectedTypes = (f.sofaTypes || [])
+        .filter((t) => t.checked || t.qty?.trim())
+        .map((t) => (t.qty?.trim() ? `${t.label} (Qty: ${t.qty.trim()})` : t.label));
+      if (selectedTypes.length > 0) sofaSpecItems.push({ label: 'Sofa Type', value: selectedTypes.join(', ') });
+      else if (f.seatingConfig?.trim()) sofaSpecItems.push({ label: 'Seating Configuration', value: f.seatingConfig.trim() });
+      if (f.sofaDetails?.size?.trim()) sofaSpecItems.push({ label: 'Size', value: f.sofaDetails.size.trim() });
+      if (f.sofaDetails?.width?.trim()) sofaSpecItems.push({ label: 'Width', value: f.sofaDetails.width.trim() });
+      if (f.sofaDetails?.note?.trim()) sofaSpecItems.push({ label: 'Sofa Note', value: f.sofaDetails.note.trim() });
+      if (f.divanSpec?.length?.trim()) sofaSpecItems.push({ label: 'Divan Length', value: f.divanSpec.length.trim() });
+      if (f.divanSpec?.position) sofaSpecItems.push({ label: 'Divan Position', value: `${f.divanSpec.position} Facing` });
+      if (f.divanSpec?.seat) sofaSpecItems.push({ label: 'Divan Seat', value: f.divanSpec.seat });
+      (f.seaterRows || []).forEach((r) => {
+        if (r.label?.trim() || r.size?.trim()) {
+          sofaSpecItems.push({ label: r.label?.trim() || 'Seater', value: r.size?.trim() || '—' });
+        }
+      });
+      if (f.frameSpec?.frameBox?.trim()) sofaSpecItems.push({ label: 'Frame Box', value: f.frameSpec.frameBox.trim() });
+      if (f.frameSpec?.note?.trim()) sofaSpecItems.push({ label: 'Frame Note', value: f.frameSpec.note.trim() });
+      if (f.legSpec?.legType?.trim()) sofaSpecItems.push({ label: 'Leg Type', value: f.legSpec.legType.trim() });
+      if (f.legSpec?.legHeight?.trim()) sofaSpecItems.push({ label: 'Leg Height', value: f.legSpec.legHeight.trim() });
+      if (f.foamSpec?.foamType?.trim()) sofaSpecItems.push({ label: 'Foam Type', value: f.foamSpec.foamType.trim() });
+      if (f.foamSpec?.note?.trim()) sofaSpecItems.push({ label: 'Foam Note', value: f.foamSpec.note.trim() });
+      if (sofaSpecItems.length > 0) soSections.push({ type: 'details', title: 'Sofa Structure & Sizing', items: sofaSpecItems });
+
+      const cushionRows = [
+        { label: 'Back Pillow', row: f.cushionSpec.backPillow },
+        { label: 'Small Cushion', row: f.cushionSpec.smallCushion },
+        { label: 'Extra Cushion', row: f.cushionSpec.extraCushion },
+      ].filter((c) => Boolean(c.row?.number?.trim() || c.row?.size?.trim() || c.row?.swing?.trim()));
+      if (cushionRows.length > 0) {
+        soSections.push({
+          type: 'table',
+          title: 'Cushion Specification',
+          columns: [
+            { header: 'Cushion Type', weight: 2.5 },
+            { header: 'Number', weight: 1.5 },
+            { header: 'Size', weight: 2 },
+            { header: 'Sewing', weight: 2 },
+          ],
+          rows: cushionRows.map((c) => [c.label, c.row.number || '—', c.row.size || '—', c.row.swing || '—']),
+        });
+      }
+
+      const fabricItems: Array<{ label: string; value: string }> = [];
+      if (f.cushionSpec?.note?.trim()) fabricItems.push({ label: 'Cushion Note', value: f.cushionSpec.note.trim() });
+      if (f.fabricBody?.trim()) fabricItems.push({ label: 'Fabric Body', value: f.fabricBody.trim() });
+      if (f.fabricSeat?.trim()) fabricItems.push({ label: 'Fabric Seat', value: f.fabricSeat.trim() });
+      if (f.fabricBackPillow?.trim()) fabricItems.push({ label: 'Fabric Back Pillow', value: f.fabricBackPillow.trim() });
+      if (f.fabricCushion?.trim()) fabricItems.push({ label: 'Fabric Cushion', value: f.fabricCushion.trim() });
+      if (f.extraNote?.trim()) fabricItems.push({ label: 'Extra Note', value: f.extraNote.trim() });
+      if (fabricItems.length > 0) soSections.push({ type: 'details', title: 'Fabric & Notes', items: fabricItems });
+
+      appendMediaAndSignatures({
+        drawingDataUrl: f.drawingDataUrl,
+        referenceImageDataUrl: f.referenceImageDataUrl,
+        referenceImageName: f.referenceImageName,
+        acknowledged: f.acknowledged,
+        customerSignatureDataUrl: f.customerSignatureDataUrl,
+        staffSignatureDataUrl: f.staffSignatureDataUrl,
+        signDate: f.signDate,
+        ackText: 'Customer confirms Sofa Order Form dimensions, fabric codes, cushion specification, and drawing.',
+      });
+    }
+  });
+
+  (invoice.otherItems || []).forEach((item: OtherProductItem, idx) => {
+    if (!hasOtherItemSoAttachments(item)) return;
+    const ref = formatOtherItemStaffReference(item);
+    const items: Array<{ label: string; value: string }> = [
+      { label: 'Category', value: item.category },
+      { label: 'Product Name', value: item.productName || '—' },
+      { label: 'Quantity', value: String(Math.max(1, Number(item.quantity) || 1)) },
+    ];
+    if (item.description?.trim()) items.push({ label: 'Specifications', value: item.description.trim() });
+    if (ref) items.push({ label: 'Referred By', value: ref });
+
+    soSections.push({
+      type: 'pageBreak',
+      title: `${item.category} Sales Order Form #${idx + 1}`,
+      subtitle: `${invoice.customerName} · ${invoice.invoiceNo}`,
+    });
+    soSections.push({ type: 'details', title: 'Product Details', items });
+    appendMediaAndSignatures({
+      drawingDataUrl: item.drawingDataUrl,
+      referenceImageDataUrl: item.referenceImageDataUrl,
+      referenceImageName: item.referenceImageName,
+      acknowledged: item.acknowledged,
+      customerSignatureDataUrl: item.customerSignatureDataUrl,
+      staffSignatureDataUrl: item.staffSignatureDataUrl,
+      signDate: item.signDate,
+      ackText: 'Customer understands and acknowledges this sales order.',
+    });
+  });
+
+  return soSections;
 }
 
 /* ---------- Shared pieces ---------- */
@@ -240,6 +480,26 @@ function buildInvoice(invoice: Invoice, ctx: DocumentContext): PaperDocument {
   ];
   if (invoice.payments.length) sections.push(paymentsTable(invoice));
   if (notes.length) sections.push({ type: 'text', title: 'Notes', lines: notes });
+
+  const soSections = buildSoSectionsForInvoice(invoice);
+  const firstCustomerSig =
+    invoice.forms.find((f) => f.customerSignatureDataUrl)?.customerSignatureDataUrl ||
+    (invoice.otherItems || []).find((o) => o.customerSignatureDataUrl)?.customerSignatureDataUrl;
+  const firstStaffSig =
+    invoice.forms.find((f) => f.staffSignatureDataUrl)?.staffSignatureDataUrl ||
+    (invoice.otherItems || []).find((o) => o.staffSignatureDataUrl)?.staffSignatureDataUrl;
+
+  if (soSections.length > 0) {
+    sections.push({
+      type: 'signatures',
+      items: [
+        { label: 'Customer signature', name: invoice.customerName, imageSrc: firstCustomerSig },
+        { label: 'Authorized signature', name: invoice.staffName, imageSrc: firstStaffSig },
+      ],
+    });
+    sections.push(...soSections);
+  }
+
   return {
     kind: 'invoice',
     paper: 'a4',
@@ -266,7 +526,7 @@ function buildInvoice(invoice: Invoice, ctx: DocumentContext): PaperDocument {
       },
     ],
     sections,
-    signatures: ['Customer signature', 'Authorized signature'],
+    signatures: soSections.length === 0 ? ['Customer signature', 'Authorized signature'] : undefined,
     generatedAt: generatedStamp(),
     author: invoice.createdBy || invoice.staffName,
   };
@@ -275,6 +535,39 @@ function buildInvoice(invoice: Invoice, ctx: DocumentContext): PaperDocument {
 function buildQuotation(invoice: Invoice, ctx: DocumentContext): PaperDocument {
   const sr = ctx.showrooms.find((s) => s.code === invoice.showroomCode);
   const number = `QT-${invoice.invoiceNo}`;
+  const soSections = buildSoSectionsForInvoice(invoice);
+  const firstCustomerSig =
+    invoice.forms.find((f) => f.customerSignatureDataUrl)?.customerSignatureDataUrl ||
+    (invoice.otherItems || []).find((o) => o.customerSignatureDataUrl)?.customerSignatureDataUrl;
+  const firstStaffSig =
+    invoice.forms.find((f) => f.staffSignatureDataUrl)?.staffSignatureDataUrl ||
+    (invoice.otherItems || []).find((o) => o.staffSignatureDataUrl)?.staffSignatureDataUrl;
+
+  const sections: DocSection[] = [
+    itemsTable(getInvoiceItemLines(invoice), 'Quoted items'),
+    { type: 'totals', rows: totalsRows(invoice, false) },
+    {
+      type: 'text',
+      title: 'Notes',
+      lines: [
+        'This quotation is an estimate prepared from a draft order. It is not an invoice and does not confirm an order or reserve stock.',
+        ...(invoice.additionalDetails?.customerRequests?.trim()
+          ? [`Customer requests: ${invoice.additionalDetails.customerRequests.trim()}`]
+          : []),
+      ],
+    },
+  ];
+  if (soSections.length > 0) {
+    sections.push({
+      type: 'signatures',
+      items: [
+        { label: 'Customer acceptance', name: invoice.customerName, imageSrc: firstCustomerSig },
+        { label: 'Authorized signature', name: invoice.staffName, imageSrc: firstStaffSig },
+      ],
+    });
+    sections.push(...soSections);
+  }
+
   return {
     kind: 'quotation',
     paper: 'a4',
@@ -292,21 +585,8 @@ function buildQuotation(invoice: Invoice, ctx: DocumentContext): PaperDocument {
       { title: 'Prepared for', lines: customerLines(invoice) },
       { title: 'Showroom', lines: [sr ? `${sr.name} (${sr.code})` : invoice.showroomCode, `Salesperson: ${invoice.staffName}`] },
     ],
-    sections: [
-      itemsTable(getInvoiceItemLines(invoice), 'Quoted items'),
-      { type: 'totals', rows: totalsRows(invoice, false) },
-      {
-        type: 'text',
-        title: 'Notes',
-        lines: [
-          'This quotation is an estimate prepared from a draft order. It is not an invoice and does not confirm an order or reserve stock.',
-          ...(invoice.additionalDetails?.customerRequests?.trim()
-            ? [`Customer requests: ${invoice.additionalDetails.customerRequests.trim()}`]
-            : []),
-        ],
-      },
-    ],
-    signatures: ['Customer acceptance', 'Authorized signature'],
+    sections,
+    signatures: soSections.length === 0 ? ['Customer acceptance', 'Authorized signature'] : undefined,
     generatedAt: generatedStamp(),
     author: invoice.createdBy || invoice.staffName,
   };

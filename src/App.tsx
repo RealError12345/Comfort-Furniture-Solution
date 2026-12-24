@@ -9,6 +9,7 @@ import { FileText, Loader2, Pencil, Printer, ReceiptText, Share2, X } from 'luci
 import { LoginPreviewScreen } from './components/LoginPreviewScreen';
 import { openDocumentPreview, withPlannedAdvance } from './components/documents/documentStore';
 import { AppProvider, canAccessShowroomInvoice, useApp } from './context/AppContext';
+import { hasOtherItemSoAttachments } from './utils/formSpecSummary';
 import { validateBangladeshiPhone } from './utils/phone';
 
 const DocumentPreviewHost = lazy(() =>
@@ -171,7 +172,11 @@ const PrintOverlay: React.FC = () => {
                 ? 'Formatted for 80mm POS thermal printers'
                 : printModal.type === 'a4-financial'
                 ? 'Financial A4 sheet only (excludes order forms and Terms & Conditions)'
-                : `Complete ${2 + invoice.forms.length}-page A4 package (Financial + ${invoice.forms.length} Form${invoice.forms.length === 1 ? '' : 's'} + 1 Terms & Conditions)`}
+                : (() => {
+                    const otherSoCount = (invoice.otherItems || []).filter(hasOtherItemSoAttachments).length;
+                    const formPages = invoice.forms.length + otherSoCount;
+                    return `Complete ${2 + formPages}-page A4 package (Financial + ${formPages} Form${formPages === 1 ? '' : 's'} + 1 Terms & Conditions)`;
+                  })()}
             </p>
           </div>
         </div>

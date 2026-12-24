@@ -2,12 +2,17 @@ import { Armchair, SquareCheckBig } from 'lucide-react';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatNumber, formatShortDate } from '../data/seedData';
-import { BedOrderForm, Invoice, PaymentRecord, Showroom, SofaOrderForm } from '../types';
+import { BedOrderForm, Invoice, OtherProductItem, PaymentRecord, Showroom, SofaOrderForm } from '../types';
 import {
   formatOtherItemStaffReference,
   formatWarrantyLabel,
   getEffectiveWarrantyMonths,
 } from '../utils/otherProducts';
+import {
+  getBedSpecLines,
+  getSofaSpecLines,
+  hasOtherItemSoAttachments,
+} from '../utils/formSpecSummary';
 
 interface PrintableA4Props {
   invoice: Invoice;
@@ -27,14 +32,24 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   const bedCount = invoice.forms.filter((f) => f.formType === 'bed').length;
   const sofaCount = invoice.forms.filter((f) => f.formType === 'sofa').length;
   const otherCount = (invoice.otherItems || []).length;
+  const otherItemsWithSo = (invoice.otherItems || []).filter(hasOtherItemSoAttachments);
   const formsSummaryParts: string[] = [];
   if (bedCount > 0) formsSummaryParts.push(`${bedCount} Bed ${bedCount === 1 ? 'Form' : 'Forms'}`);
   if (sofaCount > 0) formsSummaryParts.push(`${sofaCount} Sofa ${sofaCount === 1 ? 'Form' : 'Forms'}`);
   if (otherCount > 0) formsSummaryParts.push(`${otherCount} Other ${otherCount === 1 ? 'Item' : 'Items'}`);
 
-  const totalPages = financialOnly ? 1 : 2 + invoice.forms.length;
-  const firstCustomerSig = invoice.forms.find((f) => f.customerSignatureDataUrl)?.customerSignatureDataUrl;
-  const firstStaffSig = invoice.forms.find((f) => f.staffSignatureDataUrl)?.staffSignatureDataUrl;
+  const totalPages = financialOnly ? 1 : 2 + invoice.forms.length + otherItemsWithSo.length;
+  const otherSoPageById = new Map<string, number>();
+  otherItemsWithSo.forEach((item, oIdx) => {
+    otherSoPageById.set(item.id, 2 + invoice.forms.length + oIdx);
+  });
+
+  const firstCustomerSig =
+    invoice.forms.find((f) => f.customerSignatureDataUrl)?.customerSignatureDataUrl ||
+    (invoice.otherItems || []).find((o) => o.customerSignatureDataUrl)?.customerSignatureDataUrl;
+  const firstStaffSig =
+    invoice.forms.find((f) => f.staffSignatureDataUrl)?.staffSignatureDataUrl ||
+    (invoice.otherItems || []).find((o) => o.staffSignatureDataUrl)?.staffSignatureDataUrl;
 
   return (
     <div className="max-w-[794px] mx-auto flex flex-col gap-6">
@@ -185,19 +200,21 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                     const qty = Math.max(1, Number(form.quantity) || 1);
                     const unitPrice = Number(form.unitPrice) || 0;
                     const lineTotal = unitPrice * qty;
-                    const primaryTitle = form.productTitle?.trim() || form.productName;
-                    const specLine = isBed
-                      ? `${form.length} × ${form.width} · ${form.legType} · ${form.fabricBody}`
-                      : [form.sofaDetails.size, form.divanSpec.position && `${form.divanSpec.position} Divan`, form.fabricBody].filter(Boolean).join(' · ');
+                    const primaryTitle = form.productTitle?.trim() || form.productName || (isBed ? `Bed #${idx + 1}` : `Sofa #${idx + 1}`);
+                    const specLines = isBed
+                      ? getBedSpecLines(form as BedOrderForm)
+                      : getSofaSpecLines(form as SofaOrderForm);
                     return (
                       <tr key={form.id}>
                         <td className="px-3.5 py-3 align-top whitespace-nowrap">
                           <p className="font-title text-title-md text-on-surface">
                             {isBed ? `Bed Order Form #${idx + 1}` : `Sofa Order Form #${idx + 1}`}
                           </p>
-                          <p className="font-body text-[11px] text-on-surface-variant">
-                            {form.productType}
-                          </p>
+                          {form.productType?.trim() && (
+                            <p className="font-body text-[11px] text-on-surface-variant">
+                              {form.productType.trim()}
+                            </p>
+                          )}
                           {!financialOnly && (
                             <p className="font-mono text-mono-sm text-secondary">
                               Page {idx + 2} Attached
@@ -208,27 +225,16 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                           <p className="font-body font-semibold text-body-md text-on-surface">
                             {primaryTitle}
                           </p>
-                          {form.productTitle?.trim() && form.productTitle.trim() !== form.productName && (
+                          {form.productTitle?.trim() && form.productName?.trim() && form.productTitle.trim() !== form.productName.trim() && (
                             <p className="font-body text-[11.5px] text-on-surface-variant">
-                              Model: {form.productName}
+                              Model: {form.productName.trim()}
                             </p>
                           )}
-                          <p className="font-body text-body-sm text-on-surface-variant">{specLine}</p>
-                          {form.description?.trim() && (
-                            <p className="font-body text-[11.5px] text-on-surface mt-0.5">
-                              {form.description.trim()}
+                          {specLines.map((line, lIdx) => (
+                            <p key={lIdx} className="font-body text-[11.5px] text-on-surface-variant mt-0.5">
+                              {line}
                             </p>
-                          )}
-                          {form.additionalSpecs?.trim() && (
-                            <p className="font-body text-[11.5px] text-on-surface-variant mt-0.5">
-                              Specs: {form.additionalSpecs.trim()}
-                            </p>
-                          )}
-                          {form.productNotes?.trim() && (
-                            <p className="font-body text-[11.5px] text-secondary mt-0.5">
-                              Note: {form.productNotes.trim()}
-                            </p>
-                          )}
+                          ))}
                           <p className="font-body text-[11px] text-on-surface-variant mt-0.5">
                             Warranty: {formatWarrantyLabel(getEffectiveWarrantyMonths(form))}
                           </p>
@@ -252,15 +258,22 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                     const unitPrice = Number(item.unitPrice) || 0;
                     const lineTotal = unitPrice * qty;
                     const referredByName = formatOtherItemStaffReference(item);
+                    const attachedPage = otherSoPageById.get(item.id);
                     return (
                       <tr key={item.id}>
                         <td className="px-3.5 py-3 align-top whitespace-nowrap">
                           <p className="font-title text-title-md text-on-surface">
                             {item.category} #{idx + 1}
                           </p>
-                          <p className="font-body text-[11px] text-on-surface-variant">
-                            Direct Invoice Item
-                          </p>
+                          {!financialOnly && attachedPage ? (
+                            <p className="font-mono text-mono-sm text-secondary">
+                              Page {attachedPage} Attached
+                            </p>
+                          ) : (
+                            <p className="font-body text-[11px] text-on-surface-variant">
+                              Direct Invoice Item
+                            </p>
+                          )}
                         </td>
                         <td className="px-3.5 py-3 align-top">
                           <p className="font-body font-semibold text-body-md text-on-surface">
@@ -446,19 +459,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                 <div className="h-14 border-b border-outline-variant flex items-center justify-center">
                   {firstCustomerSig ? (
                     <img src={firstCustomerSig} alt="Customer signature" className="h-12 object-contain" />
-                  ) : (
-                    <svg
-                      viewBox="0 0 200 44"
-                      className="h-11 text-on-surface"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M18 32 C 26 12, 34 12, 36 30 C 38 22, 48 18, 54 28 C 60 20, 72 16, 78 26 C 88 24, 108 14, 126 24 C 138 28, 152 20, 174 23" />
-                    </svg>
-                  )}
+                  ) : null}
                 </div>
                 <p className="font-body text-body-sm text-on-surface-variant">
                   {invoice.customerName}
@@ -477,19 +478,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                 <div className="h-14 border-b border-outline-variant flex items-center justify-center">
                   {firstStaffSig ? (
                     <img src={firstStaffSig} alt="Staff signature" className="h-12 object-contain" />
-                  ) : (
-                    <svg
-                      viewBox="0 0 200 44"
-                      className="h-11 text-primary"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M22 34 L 34 10 L 42 32 M 26 24 L 40 24 M 52 28 C 62 14, 74 28, 84 18 C 94 28, 110 18, 128 24 C 142 26, 156 18, 172 22" />
-                    </svg>
-                  )}
+                  ) : null}
                 </div>
                 <p className="font-body text-body-sm text-on-surface-variant">
                   {invoice.staffName} · {sr.name} ({sr.code})
@@ -530,6 +519,18 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
             />
           )
         )}
+
+      {!financialOnly &&
+        otherItemsWithSo.map((item, oIdx) => (
+          <PrintableOtherProductPage
+            key={item.id}
+            invoice={invoice}
+            item={item}
+            pageNumber={2 + invoice.forms.length + oIdx}
+            totalPages={totalPages}
+            companyName={settings.companyName}
+          />
+        ))}
 
       {/* FINAL PAGE: TERMS & CONDITIONS (Master v1.0) */}
       {!financialOnly && (
@@ -691,18 +692,21 @@ const PrintableBedPage: React.FC<{
         </header>
 
         <div className="grid grid-cols-12 gap-3 text-body-sm border border-outline-variant rounded p-2.5 bg-surface-container-low">
-          <div className="col-span-4">
-            <span className="font-medium text-on-surface">Product Type:</span> {form.productType}
-          </div>
-          <div className="col-span-5">
+          {form.productType?.trim() && (
+            <div className="col-span-4">
+              <span className="font-medium text-on-surface">Product Type:</span> {form.productType}
+            </div>
+          )}
+          <div className={form.productType?.trim() ? 'col-span-5' : 'col-span-9'}>
             <span className="font-medium text-on-surface">Product Name:</span>{' '}
-            {form.productTitle?.trim()
-              ? `${form.productTitle.trim()} (${form.productName})`
-              : form.productName}
+            {form.productTitle?.trim() && form.productName?.trim() && form.productTitle.trim() !== form.productName.trim()
+              ? `${form.productTitle.trim()} (${form.productName.trim()})`
+              : form.productTitle?.trim() || form.productName || '—'}
           </div>
           <div className="col-span-3 text-right font-medium text-primary">
-            Qty: {Math.max(1, Number(form.quantity) || 1)} · [{form.readyStock ? '✓' : ' '}] Ready · [
-            {form.customised ? '✓' : ' '}] Custom
+            Qty: {Math.max(1, Number(form.quantity) || 1)}
+            {form.readyStock ? ' · [✓] Ready' : ''}
+            {form.customised ? ' · [✓] Custom' : ''}
           </div>
           {(form.description?.trim() || form.additionalSpecs?.trim() || form.productNotes?.trim()) && (
             <div className="col-span-12 border-t border-outline-variant pt-1.5 mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-on-surface-variant">
@@ -726,266 +730,250 @@ const PrintableBedPage: React.FC<{
           )}
         </div>
 
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant text-center">
-            <h3 className="font-label text-label-md text-primary tracking-wider">BED SIZE</h3>
-          </div>
-          <div className="grid grid-cols-4 divide-x divide-outline-variant text-center py-2 font-body text-body-sm">
-            {(['KING (7/6 ft)', 'QUEEN (7/5 ft)', 'DOUBLE', 'CUSTOMISED'] as const).map((sz) => (
-              <span
-                key={sz}
-                className={form.bedSize === sz ? 'font-semibold text-primary' : 'text-on-surface-variant'}
-              >
-                [{form.bedSize === sz ? '✓' : ' '}] {sz}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
-            <h3 className="font-label text-label-md text-primary tracking-wider">
-              BED SIZE CUSTOMISATION DETAILS
-            </h3>
-          </div>
-          <div className="grid grid-cols-2 divide-x divide-outline-variant">
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Length
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.length}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Width
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.width}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Note
-                  </td>
-                  <td className="px-2.5 py-1.5">{form.sizeNote}</td>
-                </tr>
-              </tbody>
-            </table>
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Height (from floor)
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.heightFromFloor}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Leg Height
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.legHeight}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Leg Type
-                  </td>
-                  <td className="px-2.5 py-1.5">{form.legType}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant flex items-center justify-between text-body-sm">
-            <h3 className="font-label text-label-md text-primary tracking-wider">BEDHEAD SIZE</h3>
-            <span className="font-medium text-primary">
-              [{form.bedheadMode === 'STANDARD' ? '✓' : ' '}] STANDARD &nbsp; [
-              {form.bedheadMode === 'CUSTOMISED' ? '✓' : ' '}] CUSTOMISED
-            </span>
-          </div>
-          <div className="grid grid-cols-2 divide-x divide-outline-variant">
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Height
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.bedheadHeight}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Thickness
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.bedheadThickness}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Design
-                  </td>
-                  <td className="px-2.5 py-1.5">{form.bedheadDesign}</td>
-                </tr>
-              </tbody>
-            </table>
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Sewing
-                  </td>
-                  <td className="px-2.5 py-1.5">{form.bedheadSwing}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Width
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.bedheadWidth}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Extra Note
-                  </td>
-                  <td className="px-2.5 py-1.5">{form.bedheadOther}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant flex items-center justify-between text-body-sm">
-            <h3 className="font-label text-label-md text-primary tracking-wider">Slat | (হাইসা)</h3>
-            <span className="font-medium text-primary">
-              [{form.slatMode === 'STANDARD' ? '✓' : ' '}] STANDARD &nbsp; [
-              {form.slatMode === 'CUSTOMISED' ? '✓' : ' '}] CUSTOMISED
-            </span>
-          </div>
-          <div className="grid grid-cols-2 divide-x divide-outline-variant">
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Height
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.slatHeight}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Thickness
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.slatThickness}</td>
-                </tr>
-              </tbody>
-            </table>
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Mattress Space
-                  </td>
-                  <td className="px-2.5 py-1.5 font-mono text-mono-sm">{form.slatMattressSpace}</td>
-                </tr>
-                <tr>
-                  <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Extra Note
-                  </td>
-                  <td className="px-2.5 py-1.5">{form.slatOther}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-12 gap-3">
-          <div className="col-span-7 border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-3 py-1 border-b border-outline-variant">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">FABRIC DETAILS</h3>
+        {form.bedSize?.trim() && (
+          <div className="border border-outline-variant rounded overflow-hidden">
+            <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant text-center">
+              <h3 className="font-label text-label-md text-primary tracking-wider">BED SIZE</h3>
             </div>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1 p-2.5 text-body-sm">
-              <div>
-                <span className="font-medium">BODY:</span>{' '}
-                <span className="font-mono text-mono-sm">{form.fabricBody}</span>
-              </div>
-              <div>
-                <span className="font-medium">SEAT:</span>{' '}
-                <span className="font-mono text-mono-sm">{form.fabricSeat}</span>
-              </div>
-              <div>
-                <span className="font-medium">BACK CUSHON:</span> {form.fabricBackCushion || '—'}
-              </div>
-              <div>
-                <span className="font-medium">SMALL CUSHON:</span> {form.fabricSmallCushion || '—'}
-              </div>
+            <div className="text-center py-2 font-body text-body-sm font-semibold text-primary">
+              [✓] {form.bedSize}
             </div>
           </div>
+        )}
 
-          <div className="col-span-5 border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-3 py-1 border-b border-outline-variant">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                STORAGE SPACIFICATION
+        {(() => {
+          const leftRows = [
+            { label: 'Length', val: form.length, mono: true },
+            { label: 'Width', val: form.width, mono: true },
+            { label: 'Note', val: form.sizeNote, mono: false },
+          ].filter((r) => r.val?.trim());
+          const rightRows = [
+            { label: 'Height (from floor)', val: form.heightFromFloor, mono: true },
+            { label: 'Leg Height', val: form.legHeight, mono: true },
+            { label: 'Leg Type', val: form.legType, mono: false },
+          ].filter((r) => r.val?.trim());
+          if (leftRows.length === 0 && rightRows.length === 0) return null;
+          return (
+            <div className="border border-outline-variant rounded overflow-hidden">
+              <div className="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
+                <h3 className="font-label text-label-md text-primary tracking-wider">
+                  BED SIZE CUSTOMISATION DETAILS
+                </h3>
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-outline-variant">
+                <table className="w-full text-left border-collapse text-body-sm">
+                  <tbody className="divide-y divide-outline-variant">
+                    {leftRows.map((r) => (
+                      <tr key={r.label}>
+                        <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
+                          {r.label}
+                        </td>
+                        <td className={`px-2.5 py-1.5 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table className="w-full text-left border-collapse text-body-sm">
+                  <tbody className="divide-y divide-outline-variant">
+                    {rightRows.map((r) => (
+                      <tr key={r.label}>
+                        <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
+                          {r.label}
+                        </td>
+                        <td className={`px-2.5 py-1.5 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          );
+        })()}
+
+        {(() => {
+          const leftRows = [
+            { label: 'Height', val: form.bedheadHeight, mono: true },
+            { label: 'Thickness', val: form.bedheadThickness, mono: true },
+          ].filter((r) => r.val?.trim());
+          const rightRows = [
+            { label: 'Width', val: form.bedheadWidth, mono: true },
+            { label: 'Extra Note', val: form.bedheadOther, mono: false },
+          ].filter((r) => r.val?.trim());
+          if (!form.bedheadMode && leftRows.length === 0 && rightRows.length === 0) return null;
+          return (
+            <div className="border border-outline-variant rounded overflow-hidden">
+              <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant flex items-center justify-between text-body-sm">
+                <h3 className="font-label text-label-md text-primary tracking-wider">BEDHEAD SIZE</h3>
+                {form.bedheadMode && (
+                  <span className="font-medium text-primary">[✓] {form.bedheadMode}</span>
+                )}
+              </div>
+              {(leftRows.length > 0 || rightRows.length > 0) && (
+                <div className="grid grid-cols-2 divide-x divide-outline-variant">
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {leftRows.map((r) => (
+                        <tr key={r.label}>
+                          <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
+                            {r.label}
+                          </td>
+                          <td className={`px-2.5 py-1.5 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {rightRows.map((r) => (
+                        <tr key={r.label}>
+                          <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
+                            {r.label}
+                          </td>
+                          <td className={`px-2.5 py-1.5 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {(() => {
+          const leftRows = [{ label: 'Height', val: form.slatHeight, mono: true }].filter((r) => r.val?.trim());
+          const rightRows = [
+            { label: 'Mattress Space', val: form.slatMattressSpace, mono: true },
+            { label: 'Extra Note', val: form.slatOther, mono: false },
+          ].filter((r) => r.val?.trim());
+          if (!form.slatMode && leftRows.length === 0 && rightRows.length === 0) return null;
+          return (
+            <div className="border border-outline-variant rounded overflow-hidden">
+              <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant flex items-center justify-between text-body-sm">
+                <h3 className="font-label text-label-md text-primary tracking-wider">Slat | (হাইসা)</h3>
+                {form.slatMode && (
+                  <span className="font-medium text-primary">[✓] {form.slatMode}</span>
+                )}
+              </div>
+              {(leftRows.length > 0 || rightRows.length > 0) && (
+                <div className="grid grid-cols-2 divide-x divide-outline-variant">
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {leftRows.map((r) => (
+                        <tr key={r.label}>
+                          <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
+                            {r.label}
+                          </td>
+                          <td className={`px-2.5 py-1.5 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {rightRows.map((r) => (
+                        <tr key={r.label}>
+                          <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
+                            {r.label}
+                          </td>
+                          <td className={`px-2.5 py-1.5 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {(() => {
+          const fabricEntries = [
+            { label: 'BODY', val: form.fabricBody },
+            { label: 'SEAT', val: form.fabricSeat },
+            { label: 'BACK CUSHON', val: form.fabricBackCushion },
+            { label: 'SMALL CUSHON', val: form.fabricSmallCushion },
+          ].filter((f) => f.val?.trim());
+          const storageLoc = [form.storageLeft ? 'Left' : '', form.storageRight ? 'Right' : ''].filter(Boolean).join(', ');
+          const hasStorage = Boolean(form.bedStorage || storageLoc);
+          if (fabricEntries.length === 0 && !hasStorage) return null;
+          return (
+            <div className="grid grid-cols-12 gap-3">
+              {fabricEntries.length > 0 && (
+                <div className={`${hasStorage ? 'col-span-7' : 'col-span-12'} border border-outline-variant rounded overflow-hidden`}>
+                  <div className="bg-surface-container px-3 py-1 border-b border-outline-variant">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">FABRIC DETAILS</h3>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 p-2.5 text-body-sm">
+                    {fabricEntries.map((f) => (
+                      <div key={f.label}>
+                        <span className="font-medium">{f.label}:</span>{' '}
+                        <span className="font-mono text-mono-sm">{f.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {hasStorage && (
+                <div className={`${fabricEntries.length > 0 ? 'col-span-5' : 'col-span-12'} border border-outline-variant rounded overflow-hidden`}>
+                  <div className="bg-surface-container px-3 py-1 border-b border-outline-variant">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      STORAGE SPECIFICATION
+                    </h3>
+                  </div>
+                  <div className="p-2.5 text-body-sm flex flex-col gap-1">
+                    {form.bedStorage && (
+                      <div>
+                        <span className="font-medium">BED STORAGE:</span>{' '}
+                        <span className="text-primary font-medium">[✓] {form.bedStorage}</span>
+                      </div>
+                    )}
+                    {storageLoc && (
+                      <div>
+                        <span className="font-medium">STORAGE LOCATION:</span> {storageLoc}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {(form.drawingDataUrl || form.referenceImageDataUrl) && (
+          <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-1 print-avoid-break">
+            <div className="flex items-center justify-between">
+              <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
+                {form.drawingDataUrl ? 'Drawing' : 'Reference Photo'}
               </h3>
-            </div>
-            <div className="p-2.5 text-body-sm flex flex-col gap-1">
-              <div>
-                <span className="font-medium">BED STORAGE:</span>{' '}
-                <span className="text-primary font-medium">
-                  [{form.bedStorage === 'YES' ? '✓' : ' '}] YES &nbsp; [
-                  {form.bedStorage === 'NO' ? '✓' : ' '}] NO
+              {form.drawingDataUrl && form.referenceImageDataUrl && (
+                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
+                  Reference Photo Attached
                 </span>
-              </div>
-              <div>
-                <span className="font-medium">STORAGE LOCATION:</span>{' '}
-                {form.storageLocationNote || `${form.storageLeft ? 'Left' : ''} ${form.storageRight ? 'Right' : ''}`}
-              </div>
+              )}
+            </div>
+            <div className="flex items-center justify-center gap-4 min-h-24 py-1">
+              {form.drawingDataUrl && (
+                <img src={form.drawingDataUrl} alt="Bed drawing" className="h-24 object-contain" />
+              )}
+              {form.referenceImageDataUrl && (
+                <img
+                  src={form.referenceImageDataUrl}
+                  alt="Bed reference"
+                  className="h-24 max-w-[180px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
+                />
+              )}
             </div>
           </div>
-        </div>
-
-        <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-1 print-avoid-break">
-          <div className="flex items-center justify-between">
-            <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">Drawing</h3>
-            {form.referenceImageDataUrl && (
-              <span className="font-label text-label-sm text-primary uppercase tracking-wider">
-                Reference Photo Attached
-              </span>
-            )}
-          </div>
-          <div className="flex items-center justify-center gap-4 h-28">
-            {form.drawingDataUrl ? (
-              <img src={form.drawingDataUrl} alt="Bed drawing" className="h-24 object-contain" />
-            ) : (
-              <svg
-                viewBox="0 0 360 110"
-                className="h-24 text-primary"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <rect x="40" y="12" width="28" height="84" rx="3" strokeWidth="2" />
-                <line x1="54" y1="20" x2="54" y2="88" strokeDasharray="3 3" />
-                <rect x="68" y="16" width="210" height="76" rx="3" strokeWidth="1.8" />
-                <rect x="74" y="22" width="38" height="28" rx="3" />
-                <rect x="74" y="58" width="38" height="28" rx="3" />
-                <text x="132" y="58" fill="currentColor" stroke="none" fontSize="11" fontFamily="monospace">
-                  {form.length} × {form.width}
-                </text>
-              </svg>
-            )}
-            {form.referenceImageDataUrl && (
-              <img
-                src={form.referenceImageDataUrl}
-                alt="Bed reference"
-                className="h-24 max-w-[180px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
-              />
-            )}
-          </div>
-        </div>
+        )}
 
         <div className="flex flex-col gap-2 pt-1 text-body-sm">
-          <p className="text-on-surface">
-            [{form.acknowledged ? '✓' : ' '}] I confirm all dimensions, fabric codes, storage
-            specification, and drawing above are accurate.
-          </p>
+          {form.acknowledged && (
+            <p className="text-on-surface">
+              [✓] I confirm all dimensions, fabric codes, storage specification, and drawing above are accurate.
+            </p>
+          )}
           <div className="grid grid-cols-12 gap-3 pt-1">
             <div className="col-span-5 border-b border-outline pb-1">
               {form.customerSignatureDataUrl && (
@@ -999,7 +987,7 @@ const PrintableBedPage: React.FC<{
             </div>
             <div className="col-span-3 border-b border-outline pb-1 flex items-end">
               <span>
-                <span className="font-medium">Date:</span> {formatShortDate(form.signDate)}
+                <span className="font-medium">Date:</span> {form.signDate ? formatShortDate(form.signDate) : ''}
               </span>
             </div>
             <div className="col-span-4 border-b border-outline pb-1">
@@ -1056,18 +1044,21 @@ const PrintableSofaPage: React.FC<{
         </header>
 
         <div className="grid grid-cols-12 gap-3 text-body-sm border border-outline-variant rounded p-2.5 bg-surface-container-low">
-          <div className="col-span-4">
-            <span className="font-medium text-on-surface">Product Type:</span> {form.productType}
-          </div>
-          <div className="col-span-5">
+          {form.productType?.trim() && (
+            <div className="col-span-4">
+              <span className="font-medium text-on-surface">Product Type:</span> {form.productType}
+            </div>
+          )}
+          <div className={form.productType?.trim() ? 'col-span-5' : 'col-span-9'}>
             <span className="font-medium text-on-surface">Product Name:</span>{' '}
-            {form.productTitle?.trim()
-              ? `${form.productTitle.trim()} (${form.productName})`
-              : form.productName}
+            {form.productTitle?.trim() && form.productName?.trim() && form.productTitle.trim() !== form.productName.trim()
+              ? `${form.productTitle.trim()} (${form.productName.trim()})`
+              : form.productTitle?.trim() || form.productName || '—'}
           </div>
           <div className="col-span-3 text-right font-medium text-primary">
-            Qty: {Math.max(1, Number(form.quantity) || 1)} · [{form.readyStock ? '✓' : ' '}] Ready · [
-            {form.customised ? '✓' : ' '}] Custom
+            Qty: {Math.max(1, Number(form.quantity) || 1)}
+            {form.readyStock ? ' · [✓] Ready' : ''}
+            {form.customised ? ' · [✓] Custom' : ''}
           </div>
           {(form.description?.trim() || form.additionalSpecs?.trim() || form.productNotes?.trim()) && (
             <div className="col-span-12 border-t border-outline-variant pt-1.5 mt-0.5 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-on-surface-variant">
@@ -1091,301 +1082,345 @@ const PrintableSofaPage: React.FC<{
           )}
         </div>
 
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant text-center">
-            <h3 className="font-label text-label-md text-primary tracking-wider">
-              SOFA/COUCH/LOUNGE TYPE
-            </h3>
-          </div>
-          <div className="grid grid-cols-6 divide-x divide-outline-variant text-center py-1.5 font-body text-body-sm">
-            {form.sofaTypes.map((st) => (
-              <div key={st.key}>
-                <span
-                  className={`block ${
-                    st.checked ? 'font-semibold text-primary' : 'text-on-surface-variant'
-                  }`}
-                >
-                  [{st.checked ? '✓' : ' '}] {st.label}
-                </span>
-                <span className="text-label-sm text-on-surface-variant">
-                  Qnt: {st.qty || '—'}
-                </span>
+        {(() => {
+          const selectedTypes = form.sofaTypes.filter((st) => st.checked || st.qty?.trim());
+          if (selectedTypes.length === 0 && !form.seatingConfig?.trim()) return null;
+          return (
+            <div className="border border-outline-variant rounded overflow-hidden">
+              <div className="bg-tertiary-container px-3 py-1 border-b border-outline-variant text-center">
+                <h3 className="font-label text-label-md text-primary tracking-wider">
+                  SOFA/COUCH/LOUNGE TYPE
+                </h3>
               </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                SOFA/COUCH DETAILS
-              </h3>
+              {selectedTypes.length > 0 ? (
+                <div className="flex flex-wrap justify-around gap-3 px-3 py-1.5 font-body text-body-sm">
+                  {selectedTypes.map((st) => (
+                    <div key={st.key} className="text-center">
+                      <span className="font-semibold text-primary block">[✓] {st.label}</span>
+                      {st.qty?.trim() && (
+                        <span className="text-label-sm text-on-surface-variant">Qnt: {st.qty}</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="px-3 py-1.5 text-center font-body text-body-sm text-on-surface">
+                  Seating Configuration: {form.seatingConfig}
+                </div>
+              )}
             </div>
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">
-                    Size / Width
-                  </td>
-                  <td className="px-2 py-1 font-mono text-mono-sm">{form.sofaDetails.size}</td>
-                </tr>
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Seat Depth
-                  </td>
-                  <td className="px-2 py-1 font-mono text-mono-sm">{form.sofaDetails.width}</td>
-                </tr>
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Seat
-                  </td>
-                  <td className="px-2 py-1">{form.sofaDetails.seat}</td>
-                </tr>
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Note
-                  </td>
-                  <td className="px-2 py-1">{form.sofaDetails.note}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          );
+        })()}
 
-          <div className="border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                DIVAN/CHAISE SPECIFICATION
-              </h3>
-            </div>
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">
-                    Length
-                  </td>
-                  <td className="px-2 py-1 font-mono text-mono-sm">{form.divanSpec.length}</td>
-                </tr>
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Position
-                  </td>
-                  <td className="px-2 py-1">{form.divanSpec.position && `${form.divanSpec.position} Facing`}</td>
-                </tr>
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Seat
-                  </td>
-                  <td className="px-2 py-1">{form.divanSpec.seat}</td>
-                </tr>
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Note
-                  </td>
-                  <td className="px-2 py-1">{form.divanSpec.note}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        {(() => {
+          const detailRows = [
+            { label: 'Size', val: form.sofaDetails.size, mono: true },
+            { label: 'Width', val: form.sofaDetails.width, mono: true },
+            { label: 'Note', val: form.sofaDetails.note, mono: false },
+          ].filter((r) => r.val?.trim());
+          const divanRows = [
+            { label: 'Divan Length', val: form.divanSpec.length, mono: true },
+            { label: 'Position', val: form.divanSpec.position ? `${form.divanSpec.position} Facing` : '', mono: false },
+            { label: 'Divan Seat', val: form.divanSpec.seat, mono: false },
+          ].filter((r) => r.val?.trim());
+          const nonEmptySeaterRows = form.seaterRows.filter((r) => r.label?.trim() || r.size?.trim());
+          const cols = [
+            detailRows.length > 0 ? 'details' : null,
+            divanRows.length > 0 ? 'divan' : null,
+            nonEmptySeaterRows.length > 0 ? 'seater' : null,
+          ].filter(Boolean);
+          const colsClass =
+            cols.length === 1
+              ? 'grid-cols-1'
+              : cols.length === 2
+              ? 'grid-cols-2'
+              : 'grid-cols-3';
+          if (cols.length === 0) return null;
+          return (
+            <div className={`grid ${colsClass} gap-2.5`}>
+              {detailRows.length > 0 && (
+                <div className="border border-outline-variant rounded overflow-hidden">
+                  <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      SOFA/COUCH DETAILS
+                    </h3>
+                  </div>
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {detailRows.map((r) => (
+                        <tr key={r.label}>
+                          <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">
+                            {r.label}
+                          </td>
+                          <td className={`px-2 py-1 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
-          <div className="border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                1/2/3-SEATER SIZE
-              </h3>
+              {divanRows.length > 0 && (
+                <div className="border border-outline-variant rounded overflow-hidden">
+                  <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      DIVAN/CHAISE SPECIFICATION
+                    </h3>
+                  </div>
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {divanRows.map((r) => (
+                        <tr key={r.label}>
+                          <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">
+                            {r.label}
+                          </td>
+                          <td className={`px-2 py-1 ${r.mono ? 'font-mono text-mono-sm' : ''}`}>{r.val}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {nonEmptySeaterRows.length > 0 && (
+                <div className="border border-outline-variant rounded overflow-hidden">
+                  <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      1/2/3-SEATER SIZE
+                    </h3>
+                  </div>
+                  <table className="w-full text-left border-collapse text-body-sm">
+                    <tbody className="divide-y divide-outline-variant">
+                      {nonEmptySeaterRows.map((row, i) => (
+                        <tr key={i}>
+                          <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">
+                            {row.label || '—'}
+                          </td>
+                          <td className="px-2 py-1 font-mono text-mono-sm">{row.size || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
-            <table className="w-full text-left border-collapse text-body-sm">
-              <tbody className="divide-y divide-outline-variant">
-                {form.seaterRows.map((row, i) => (
-                  <tr key={i}>
-                    <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant w-2/5">
-                      {row.label || '—'}
-                    </td>
-                    <td className="px-2 py-1 font-mono text-mono-sm">{row.size || '—'}</td>
+          );
+        })()}
+
+        {(() => {
+          const hasFrame = Boolean(form.frameSpec.frameBox?.trim() || form.frameSpec.note?.trim());
+          const hasLeg = Boolean(form.legSpec.legType?.trim() || form.legSpec.legHeight?.trim());
+          const hasFoam = Boolean(form.foamSpec.foamType?.trim() || form.foamSpec.note?.trim());
+          const count = [hasFrame, hasLeg, hasFoam].filter(Boolean).length;
+          const countClass =
+            count === 1 ? 'grid-cols-1' : count === 2 ? 'grid-cols-2' : 'grid-cols-3';
+          if (count === 0) return null;
+          return (
+            <div className={`grid ${countClass} gap-2.5`}>
+              {hasFrame && (
+                <div className="border border-outline-variant rounded overflow-hidden">
+                  <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      FRAME SPECIFICATION
+                    </h3>
+                  </div>
+                  <div className="p-2 text-body-sm flex flex-col gap-0.5">
+                    {form.frameSpec.frameBox?.trim() && (
+                      <div>
+                        <span className="font-medium">Frame:</span> {form.frameSpec.frameBox}
+                      </div>
+                    )}
+                    {form.frameSpec.note?.trim() && (
+                      <div>
+                        <span className="font-medium">Note:</span> {form.frameSpec.note}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {hasLeg && (
+                <div className="border border-outline-variant rounded overflow-hidden">
+                  <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      LEG SPECIFICATION
+                    </h3>
+                  </div>
+                  <div className="p-2 text-body-sm flex flex-col gap-0.5">
+                    {form.legSpec.legType?.trim() && (
+                      <div>
+                        <span className="font-medium">Type:</span> {form.legSpec.legType}
+                      </div>
+                    )}
+                    {form.legSpec.legHeight?.trim() && (
+                      <div>
+                        <span className="font-medium">Height:</span> {form.legSpec.legHeight}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {hasFoam && (
+                <div className="border border-outline-variant rounded overflow-hidden">
+                  <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
+                    <h3 className="font-label text-label-sm text-primary tracking-wider">
+                      FOAM SPECIFICATION
+                    </h3>
+                  </div>
+                  <div className="p-2 text-body-sm flex flex-col gap-0.5">
+                    {form.foamSpec.foamType?.trim() && (
+                      <div>
+                        <span className="font-medium">Type:</span> {form.foamSpec.foamType}
+                      </div>
+                    )}
+                    {form.foamSpec.note?.trim() && (
+                      <div>
+                        <span className="font-medium">Note:</span> {form.foamSpec.note}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {(() => {
+          const cushionRows = [
+            { label: 'Back Pillow', data: form.cushionSpec.backPillow },
+            { label: 'Small Cushion', data: form.cushionSpec.smallCushion },
+            { label: 'Extra Cushion', data: form.cushionSpec.extraCushion },
+          ].filter(
+            (r) =>
+              Boolean(r.data.number?.trim()) ||
+              Boolean(r.data.size?.trim()) ||
+              Boolean(r.data.swing?.trim())
+          );
+          const hasCushionNote = Boolean(form.cushionSpec.note?.trim());
+          if (cushionRows.length === 0 && !hasCushionNote) return null;
+          return (
+            <div className="border border-outline-variant rounded overflow-hidden">
+              <div className="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
+                <h3 className="font-label text-label-sm text-primary tracking-wider">
+                  CUSHION SPECIFICATION
+                </h3>
+              </div>
+              <table className="w-full text-left border-collapse text-body-sm">
+                <thead className="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
+                  <tr>
+                    <th className="px-2 py-1 border-r border-outline-variant">CUSHION TYPE</th>
+                    <th className="px-2 py-1 border-r border-outline-variant">NUMBER</th>
+                    <th className="px-2 py-1 border-r border-outline-variant">SIZE</th>
+                    <th className="px-2 py-1">SEWING</th>
                   </tr>
-                ))}
-                <tr>
-                  <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
-                    Seat Height
-                  </td>
-                  <td className="px-2 py-1 font-mono text-mono-sm">{form.seatHeight}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {cushionRows.map((row) => (
+                    <tr key={row.label}>
+                      <td className="px-2 py-1 font-medium border-r border-outline-variant">
+                        {row.label}
+                      </td>
+                      <td className="px-2 py-1 font-mono border-r border-outline-variant">
+                        {row.data.number || '—'}
+                      </td>
+                      <td className="px-2 py-1 font-mono border-r border-outline-variant">
+                        {row.data.size || '—'}
+                      </td>
+                      <td className="px-2 py-1">{row.data.swing || '—'}</td>
+                    </tr>
+                  ))}
+                  {hasCushionNote && (
+                    <tr>
+                      <td className="px-2 py-1 font-medium border-r border-outline-variant">NOTE:</td>
+                      <td colSpan={3} className="px-2 py-1">
+                        {form.cushionSpec.note}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
 
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                FRAME SPECIFICATION
+        {(() => {
+          const fabricEntries = [
+            { label: 'BODY', val: form.fabricBody },
+            { label: 'SEAT', val: form.fabricSeat },
+            { label: 'BACK PILLOW', val: form.fabricBackPillow },
+            { label: 'CUSHION', val: form.fabricCushion },
+          ].filter((f) => f.val?.trim());
+          if (fabricEntries.length === 0 && !form.extraNote?.trim()) return null;
+          return (
+            <div className="border border-outline-variant rounded overflow-hidden">
+              <div className="bg-surface-container px-3 py-1 border-b border-outline-variant">
+                <h3 className="font-label text-label-sm text-primary tracking-wider">FABRIC DETAILS</h3>
+              </div>
+              {fabricEntries.length > 0 && (() => {
+                const fabricColsClass =
+                  fabricEntries.length === 1
+                    ? 'grid-cols-1'
+                    : fabricEntries.length === 2
+                    ? 'grid-cols-2'
+                    : fabricEntries.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-4';
+                return (
+                <div className={`grid ${fabricColsClass} divide-x divide-outline-variant text-body-sm`}>
+                  {fabricEntries.map((f) => (
+                    <div key={f.label} className="p-2">
+                      <span className="font-medium block text-label-sm text-on-surface-variant">
+                        {f.label}:
+                      </span>
+                      <span className="font-mono text-mono-sm">{f.val}</span>
+                    </div>
+                  ))}
+                </div>
+                );
+              })()}
+              {form.extraNote?.trim() && (
+                <div className="px-3 py-1.5 border-t border-outline-variant bg-surface-container-low text-body-sm">
+                  <span className="font-medium mr-1">Extra Note:</span> {form.extraNote}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {(form.drawingDataUrl || form.referenceImageDataUrl) && (
+          <div className="border border-outline rounded bg-surface p-2.5 flex flex-col gap-1 print-avoid-break">
+            <div className="flex items-center justify-between">
+              <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
+                {form.drawingDataUrl ? 'Drawing' : 'Reference Photo'}
               </h3>
+              {form.drawingDataUrl && form.referenceImageDataUrl && (
+                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
+                  Reference Photo Attached
+                </span>
+              )}
             </div>
-            <div className="p-2 text-body-sm flex flex-col gap-0.5">
-              <div>
-                <span className="font-medium">Frame:</span> {form.frameSpec.frameBox}
-              </div>
-              <div>
-                <span className="font-medium">Note:</span> {form.frameSpec.note}
-              </div>
-            </div>
-          </div>
-
-          <div className="border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                LEG SPECIFICATION
-              </h3>
-            </div>
-            <div className="p-2 text-body-sm flex flex-col gap-0.5">
-              <div>
-                <span className="font-medium">Type:</span> {form.legSpec.legType}
-              </div>
-              <div>
-                <span className="font-medium">Height:</span> {form.legSpec.legHeight}
-              </div>
+            <div className="flex items-center justify-center gap-4 min-h-20 py-1">
+              {form.drawingDataUrl && (
+                <img src={form.drawingDataUrl} alt="Sofa drawing" className="h-20 object-contain" />
+              )}
+              {form.referenceImageDataUrl && (
+                <img
+                  src={form.referenceImageDataUrl}
+                  alt="Sofa reference"
+                  className="h-20 max-w-[160px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
+                />
+              )}
             </div>
           </div>
-
-          <div className="border border-outline-variant rounded overflow-hidden">
-            <div className="bg-surface-container px-2.5 py-1 border-b border-outline-variant text-center">
-              <h3 className="font-label text-label-sm text-primary tracking-wider">
-                FOAM SPECIFICATION
-              </h3>
-            </div>
-            <div className="p-2 text-body-sm flex flex-col gap-0.5">
-              <div>
-                <span className="font-medium">Type:</span> {form.foamSpec.foamType}
-              </div>
-              <div>
-                <span className="font-medium">Note:</span> {form.foamSpec.note}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-surface-container px-3 py-1 border-b border-outline-variant text-center">
-            <h3 className="font-label text-label-sm text-primary tracking-wider">
-              CUSHON SPECIFICATION
-            </h3>
-          </div>
-          <table className="w-full text-left border-collapse text-body-sm">
-            <thead className="bg-surface-container-low border-b border-outline-variant font-label text-label-sm text-on-surface-variant">
-              <tr>
-                <th className="px-2 py-1 border-r border-outline-variant">CUSHON TYPE</th>
-                <th className="px-2 py-1 border-r border-outline-variant">QNT</th>
-                <th className="px-2 py-1 border-r border-outline-variant">SIZE</th>
-                <th className="px-2 py-1 border-r border-outline-variant">FILLING</th>
-                <th className="px-2 py-1 border-r border-outline-variant">PIPING</th>
-                <th className="px-2 py-1 border-r border-outline-variant">ZIP</th>
-                <th className="px-2 py-1">SEWING</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant">
-              {[
-                { label: 'BACK pillow', data: form.cushionSpec.backPillow },
-                { label: 'SMALL CUSHON', data: form.cushionSpec.smallCushion },
-                { label: 'EXTRA CUSHON', data: form.cushionSpec.extraCushion },
-              ].map((row) => (
-                <tr key={row.label}>
-                  <td className="px-2 py-1 font-medium border-r border-outline-variant">
-                    {row.label}
-                  </td>
-                  <td className="px-2 py-1 font-mono border-r border-outline-variant">
-                    {row.data.number}
-                  </td>
-                  <td className="px-2 py-1 font-mono border-r border-outline-variant">
-                    {row.data.size}
-                  </td>
-                  <td className="px-2 py-1 border-r border-outline-variant">{row.data.filling}</td>
-                  <td className="px-2 py-1 border-r border-outline-variant">{row.data.piping}</td>
-                  <td className="px-2 py-1 border-r border-outline-variant">{row.data.zip}</td>
-                  <td className="px-2 py-1">{row.data.swing}</td>
-                </tr>
-              ))}
-              <tr>
-                <td className="px-2 py-1 font-medium border-r border-outline-variant">NOTE:</td>
-                <td colSpan={6} className="px-2 py-1">
-                  {form.cushionSpec.note}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div className="border border-outline-variant rounded overflow-hidden">
-          <div className="bg-surface-container px-3 py-1 border-b border-outline-variant">
-            <h3 className="font-label text-label-sm text-primary tracking-wider">FABRIC DETAILS</h3>
-          </div>
-          <div className="grid grid-cols-4 divide-x divide-outline-variant text-body-sm">
-            <div className="p-2">
-              <span className="font-medium block text-label-sm text-on-surface-variant">BODY:</span>
-              <span className="font-mono text-mono-sm">{form.fabricBody}</span>
-            </div>
-            <div className="p-2">
-              <span className="font-medium block text-label-sm text-on-surface-variant">SEAT:</span>
-              <span className="font-mono text-mono-sm">{form.fabricSeat}</span>
-            </div>
-            <div className="p-2">
-              <span className="font-medium block text-label-sm text-on-surface-variant">
-                BACK PILLOW:
-              </span>
-              <span className="font-mono text-mono-sm">{form.fabricBackPillow}</span>
-            </div>
-            <div className="p-2">
-              <span className="font-medium block text-label-sm text-on-surface-variant">CUSHON:</span>
-              <span className="font-mono text-mono-sm">{form.fabricCushion}</span>
-            </div>
-          </div>
-          <div className="px-3 py-1.5 border-t border-outline-variant bg-surface-container-low text-body-sm">
-            <span className="font-medium mr-1">Extra Note:</span> {form.extraNote}
-          </div>
-        </div>
-
-        <div className="border border-outline rounded bg-surface p-2.5 flex flex-col gap-1 print-avoid-break">
-          <div className="flex items-center justify-between">
-            <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">Drawing</h3>
-            {form.referenceImageDataUrl && (
-              <span className="font-label text-label-sm text-primary uppercase tracking-wider">
-                Reference Photo Attached
-              </span>
-            )}
-          </div>
-          <div className="flex items-center justify-center gap-4 h-24">
-            {form.drawingDataUrl ? (
-              <img src={form.drawingDataUrl} alt="Sofa drawing" className="h-20 object-contain" />
-            ) : (
-              <svg
-                viewBox="0 0 360 110"
-                className="h-20 text-secondary"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <rect x="45" y="18" width="185" height="48" rx="3" strokeWidth="1.8" />
-                <rect x="230" y="18" width="75" height="80" rx="3" strokeWidth="1.8" />
-                <text x="82" y="88" fill="currentColor" stroke="none" fontSize="11" fontFamily="monospace">
-                  {[form.sofaDetails.size, form.divanSpec.position && `${form.divanSpec.position} Divan`].filter(Boolean).join(' · ')}
-                </text>
-              </svg>
-            )}
-            {form.referenceImageDataUrl && (
-              <img
-                src={form.referenceImageDataUrl}
-                alt="Sofa reference"
-                className="h-20 max-w-[160px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
-              />
-            )}
-          </div>
-        </div>
+        )}
 
         <div className="flex flex-col gap-2 pt-1 text-body-sm">
-          <p className="text-on-surface">
-            [{form.acknowledged ? '✓' : ' '}] I confirm all dimensions, fabric codes, cushion
-            specification, and drawing above are accurate.
-          </p>
+          {form.acknowledged && (
+            <p className="text-on-surface">
+              [✓] I confirm all dimensions, fabric codes, cushion specification, and drawing above are accurate.
+            </p>
+          )}
           <div className="grid grid-cols-12 gap-3 pt-1">
             <div className="col-span-5 border-b border-outline pb-1">
               {form.customerSignatureDataUrl && (
@@ -1399,7 +1434,7 @@ const PrintableSofaPage: React.FC<{
             </div>
             <div className="col-span-3 border-b border-outline pb-1 flex items-end">
               <span>
-                <span className="font-medium">Date:</span> {formatShortDate(form.signDate)}
+                <span className="font-medium">Date:</span> {form.signDate ? formatShortDate(form.signDate) : ''}
               </span>
             </div>
             <div className="col-span-4 border-b border-outline pb-1">
@@ -1408,6 +1443,136 @@ const PrintableSofaPage: React.FC<{
                   src={form.staffSignatureDataUrl}
                   alt="Staff signature"
                   className="h-8 object-contain mb-0.5"
+                />
+              )}
+              <span className="font-medium">Sales Representative:</span> {invoice.staffName}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer className="border-t border-outline-variant pt-2.5 flex items-center justify-between text-body-sm text-on-surface-variant">
+        <span className="font-mono text-mono-sm tabular-nums">
+          Invoice: {invoice.invoiceNo} · {companyName}
+        </span>
+        <span className="font-mono text-mono-sm tabular-nums">
+          Page {pageNumber} of {totalPages}
+        </span>
+      </footer>
+    </article>
+  );
+};
+
+const PrintableOtherProductPage: React.FC<{
+  invoice: Invoice;
+  item: OtherProductItem;
+  pageNumber: number;
+  totalPages: number;
+  companyName: string;
+}> = ({ invoice, item, pageNumber, totalPages, companyName }) => {
+  const referredBy = formatOtherItemStaffReference(item);
+  return (
+    <article className="a4-page print-paper bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      <div className="flex flex-col gap-3">
+        <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
+          <div>
+            <p className="font-headline text-headline-sm text-primary">{companyName}</p>
+            <p className="font-title text-title-md text-on-surface">
+              {item.category.toUpperCase()} ORDER FORM
+            </p>
+          </div>
+          <div className="text-right font-body text-body-sm text-on-surface-variant">
+            <p>
+              <span className="font-medium text-on-surface">Invoice Number:</span>{' '}
+              <span className="font-mono text-mono-sm text-primary">{invoice.invoiceNo}</span>
+            </p>
+            <p>
+              <span className="font-medium text-on-surface">Customer Name:</span>{' '}
+              {invoice.customerName}
+            </p>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-12 gap-3 text-body-sm border border-outline-variant rounded p-3 bg-surface-container-low">
+          <div className="col-span-4">
+            <span className="font-medium text-on-surface">Category:</span> {item.category}
+          </div>
+          <div className="col-span-5">
+            <span className="font-medium text-on-surface">Product Name:</span>{' '}
+            {item.productName || '—'}
+          </div>
+          <div className="col-span-3 text-right font-medium text-primary">
+            Qty: {Math.max(1, Number(item.quantity) || 1)}
+          </div>
+          {item.description?.trim() && (
+            <div className="col-span-12 border-t border-outline-variant pt-1.5 mt-0.5 text-[12px] text-on-surface-variant">
+              <strong className="text-on-surface">Description / Specifications:</strong>{' '}
+              {item.description.trim()}
+            </div>
+          )}
+          {referredBy && (
+            <div className="col-span-12 text-[11.5px] text-secondary">
+              <strong>Referred By:</strong> {referredBy}
+            </div>
+          )}
+        </div>
+
+        {(item.drawingDataUrl || item.referenceImageDataUrl) && (
+          <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-2 print-avoid-break">
+            <div className="flex items-center justify-between">
+              <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
+                {item.drawingDataUrl ? 'Drawing' : 'Reference Photo'}
+              </h3>
+              {item.drawingDataUrl && item.referenceImageDataUrl && (
+                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
+                  Reference Photo Attached
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-4 py-2">
+              {item.drawingDataUrl && (
+                <img src={item.drawingDataUrl} alt={`${item.category} drawing`} className="h-44 object-contain" />
+              )}
+              {item.referenceImageDataUrl && (
+                <img
+                  src={item.referenceImageDataUrl}
+                  alt={item.referenceImageName || `${item.category} reference`}
+                  className="h-44 max-w-[260px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
+                />
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2 pt-2 text-body-sm">
+          {item.acknowledged && (
+            <p className="text-on-surface">
+              [✓] I hereby confirm that I understand and acknowledge my order. Comfort Furniture
+              Solution will not take any responsibility for anything outside the scope of the sales order.
+            </p>
+          )}
+          <div className="grid grid-cols-12 gap-3 pt-2">
+            <div className="col-span-5 border-b border-outline pb-1">
+              {item.customerSignatureDataUrl && (
+                <img
+                  src={item.customerSignatureDataUrl}
+                  alt="Customer signature"
+                  className="h-10 object-contain mb-0.5"
+                />
+              )}
+              <span className="font-medium">Customer Signature:</span> {invoice.customerName}
+            </div>
+            <div className="col-span-3 border-b border-outline pb-1 flex items-end">
+              <span>
+                <span className="font-medium">Date:</span> {item.signDate ? formatShortDate(item.signDate) : ''}
+              </span>
+            </div>
+            <div className="col-span-4 border-b border-outline pb-1">
+              {item.staffSignatureDataUrl && (
+                <img
+                  src={item.staffSignatureDataUrl}
+                  alt="Staff signature"
+                  className="h-10 object-contain mb-0.5"
                 />
               )}
               <span className="font-medium">Sales Representative:</span> {invoice.staffName}

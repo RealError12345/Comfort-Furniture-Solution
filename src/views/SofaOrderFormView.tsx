@@ -84,8 +84,6 @@ export const SofaOrderFormView: React.FC = () => {
       const nextSofa = createDefaultSofaForm({
         unitPrice: 0,
         status: 'Unfinished',
-        productName: 'New Custom Sofa',
-        signDate: editingInvoice.invoiceDate,
       });
       setEditingInvoice((prev) => {
         if (!prev) return prev;
@@ -100,8 +98,6 @@ export const SofaOrderFormView: React.FC = () => {
       const nextBed = createDefaultBedForm({
         unitPrice: 0,
         status: 'Unfinished',
-        productName: 'New Custom Bed',
-        signDate: editingInvoice.invoiceDate,
       });
       setEditingInvoice((prev) => {
         if (!prev) return prev;
@@ -218,7 +214,8 @@ export const SofaOrderFormView: React.FC = () => {
                 Unit Price (BDT):
               </span>
               <NumberInput
-                value={sofaForm.unitPrice}
+                value={sofaForm.unitPrice === 0 ? '' : sofaForm.unitPrice}
+                placeholder="0"
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
                 className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
               />

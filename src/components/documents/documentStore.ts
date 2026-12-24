@@ -76,7 +76,10 @@ export function getPlannedAdvance(invoiceId: string): PlannedAdvance | undefined
 /** Returns the invoice with the planned advance shown as a payment, for preview/PDF rendering only. */
 export function withPlannedAdvance<T extends Invoice | undefined>(invoice: T): T {
   if (!invoice || invoice.status === 'Finalized' || invoice.payments.length > 0) return invoice;
-  const planned = plannedAdvances.get(invoice.id);
+  const planned =
+    invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
+      ? invoice.plannedAdvance
+      : plannedAdvances.get(invoice.id);
   if (!planned) return invoice;
   return {
     ...invoice,

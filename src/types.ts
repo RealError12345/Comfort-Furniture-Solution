@@ -241,6 +241,14 @@ export interface OtherProductItem {
   warrantyMonths?: number;
   referredByStaffId?: string;
   referredByStaffName?: string;
+  drawingDataUrl?: string;
+  referenceImageName?: string;
+  referenceImageDataUrl?: string;
+  acknowledged?: boolean;
+  customerSignatureDataUrl?: string;
+  staffSignatureDataUrl?: string;
+  mediaPaths?: FormMediaPaths;
+  signDate?: string;
   deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
   actualDeliveryDate?: string;
   deliveryNote?: string;
@@ -295,6 +303,7 @@ export interface Invoice {
   customerAddress: string;
   customerEmail?: string;
   additionalDetails?: InvoiceAdditionalDetails;
+  plannedAdvance?: { amount: number; method: string };
   status: 'Draft' | 'Finalized';
   voided?: boolean;
   voidedAt?: string;

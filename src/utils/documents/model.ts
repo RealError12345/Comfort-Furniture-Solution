@@ -34,7 +34,10 @@ export type DocSection =
   | { type: 'table'; title?: string; columns: DocColumn[]; rows: Array<Array<DocCell | string>>; emptyText?: string }
   | { type: 'totals'; rows: Array<{ label: string; value: string; strong?: boolean; tone?: DocTone }> }
   | { type: 'details'; title?: string; items: Array<{ label: string; value: string }> }
-  | { type: 'text'; title?: string; lines: string[] };
+  | { type: 'text'; title?: string; lines: string[] }
+  | { type: 'pageBreak'; title: string; subtitle?: string }
+  | { type: 'media'; title?: string; items: Array<{ label: string; src: string; caption?: string }> }
+  | { type: 'signatures'; items: Array<{ label: string; name?: string; date?: string; imageSrc?: string }> };
 
 export interface PaperDocument {
   kind: DocumentKind | 'report';

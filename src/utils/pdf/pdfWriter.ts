@@ -204,6 +204,15 @@ interface RasterJob {
   color: RGB;
 }
 
+interface ImageJob {
+  page: number;
+  x: number;
+  y: number; // top-origin
+  w: number;
+  h: number;
+  src: string;
+}
+
 interface PageData {
   ops: string[];
   rasterOps: string[];
@@ -220,6 +229,7 @@ export class PdfBuilder {
   readonly height: number;
   private pages: PageData[] = [];
   private rasterJobs: RasterJob[] = [];
+  private imageJobs: ImageJob[] = [];
   private current = -1;
 
   constructor(size: PageSizeName, private info: PdfInfo) {
@@ -325,6 +335,12 @@ export class PdfBuilder {
     return total;
   }
 
+  /** Draws an image (data URL or signed URL) inside the given box, preserving aspect ratio. */
+  image(x: number, y: number, w: number, h: number, src: string) {
+    if (!src) return;
+    this.imageJobs.push({ page: this.current, x, y, w, h, src });
+  }
+
   /* ---------- Assembly ---------- */
 
   private async buildRasterImages(
@@ -337,6 +353,87 @@ export class PdfBuilder {
     if (!canvas || !ctx) return byPage;
     const SCALE = 3;
     let counter = 0;
+
+    const addStream = async (dict: string, data: Uint8Array): Promise<number> => {
+      const packed = await deflate(data);
+      const body = packed ?? data;
+      const id = alloc();
+      objects[id - 1] = [
+        latin1(`<< ${dict} /Length ${body.length}${packed ? ' /Filter /FlateDecode' : ''} >>\nstream\n`),
+        body,
+        latin1('\nendstream'),
+      ];
+      return id;
+    };
+
+    for (const imgJob of this.imageJobs) {
+      if (typeof Image === 'undefined') continue;
+      try {
+        const loaded = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const el = new Image();
+          el.crossOrigin = 'anonymous';
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('Image load failed'));
+          el.src = imgJob.src;
+        });
+        const natW = loaded.naturalWidth || loaded.width;
+        const natH = loaded.naturalHeight || loaded.height;
+        if (!natW || !natH) continue;
+
+        const targetScale = 2;
+        const maxPxW = Math.max(1, Math.round(imgJob.w * targetScale));
+        const maxPxH = Math.max(1, Math.round(imgJob.h * targetScale));
+        const ratio = Math.min(maxPxW / natW, maxPxH / natH, 1);
+        const pxW = Math.max(1, Math.round(natW * ratio));
+        const pxH = Math.max(1, Math.round(natH * ratio));
+        canvas.width = pxW;
+        canvas.height = pxH;
+        ctx.clearRect(0, 0, pxW, pxH);
+        ctx.drawImage(loaded, 0, 0, pxW, pxH);
+
+        const px = ctx.getImageData(0, 0, pxW, pxH).data;
+        const pixels = pxW * pxH;
+        const rgb = new Uint8Array(pixels * 3);
+        const alpha = new Uint8Array(pixels);
+        let hasAlpha = false;
+        for (let i = 0; i < pixels; i++) {
+          rgb[i * 3] = px[i * 4];
+          rgb[i * 3 + 1] = px[i * 4 + 1];
+          rgb[i * 3 + 2] = px[i * 4 + 2];
+          const a = px[i * 4 + 3];
+          alpha[i] = a;
+          if (a < 255) hasAlpha = true;
+        }
+
+        const maskId = hasAlpha
+          ? await addStream(
+              `/Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceGray /BitsPerComponent 8`,
+              alpha
+            )
+          : null;
+        const imgId = await addStream(
+          `/Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace /DeviceRGB /BitsPerComponent 8${
+            maskId ? ` /SMask ${maskId} 0 R` : ''
+          }`,
+          rgb
+        );
+
+        const fitScale = Math.min(imgJob.w / pxW, imgJob.h / pxH);
+        const drawW = pxW * fitScale;
+        const drawH = pxH * fitScale;
+        const drawX = imgJob.x + (imgJob.w - drawW) / 2;
+        const drawYTop = imgJob.y + (imgJob.h - drawH) / 2;
+        const py = this.height - drawYTop - drawH;
+
+        const name = `Im${++counter}`;
+        const list = byPage.get(imgJob.page) ?? [];
+        list.push({ name, id: imgId });
+        byPage.set(imgJob.page, list);
+        this.pages[imgJob.page].rasterOps.push(`q ${num(drawW)} 0 0 ${num(drawH)} ${num(drawX)} ${num(py)} cm /${name} Do Q`);
+      } catch {
+        // Ignore unrenderable image assets rather than failing the PDF download
+      }
+    }
 
     for (const job of this.rasterJobs) {
       const textW = measureRaster(job.text, job.size, job.bold);
@@ -363,7 +460,7 @@ export class PdfBuilder {
         alpha[i] = px[i * 4 + 3];
       }
 
-      const addStream = async (dict: string, data: Uint8Array): Promise<number> => {
+      const addStreamLocal = async (dict: string, data: Uint8Array): Promise<number> => {
         const packed = await deflate(data);
         const body = packed ?? data;
         const id = alloc();
@@ -375,11 +472,11 @@ export class PdfBuilder {
         return id;
       };
 
-      const maskId = await addStream(
+      const maskId = await addStreamLocal(
         `/Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceGray /BitsPerComponent 8`,
         alpha
       );
-      const imgId = await addStream(
+      const imgId = await addStreamLocal(
         `/Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${maskId} 0 R`,
         rgb
       );

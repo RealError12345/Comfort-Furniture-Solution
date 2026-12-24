@@ -231,6 +231,95 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
               </div>
             );
           }
+          if (s.type === 'pageBreak') {
+            return (
+              <div
+                key={idx}
+                style={{
+                  marginTop: '20pt',
+                  paddingTop: '12pt',
+                  borderTop: `1.5pt solid ${C.bronze}`,
+                  breakBefore: 'page',
+                  pageBreakBefore: 'always',
+                }}
+              >
+                <p style={{ margin: 0, fontWeight: 700, fontSize: `${base + 3}pt`, color: C.bronze, textTransform: 'uppercase' }}>
+                  {s.title}
+                </p>
+                {s.subtitle && (
+                  <p style={{ margin: '2pt 0 0', fontSize: `${base - 0.5}pt`, color: C.muted }}>{s.subtitle}</p>
+                )}
+              </div>
+            );
+          }
+          if (s.type === 'media') {
+            return (
+              <div key={idx} style={{ breakInside: 'avoid', marginTop: '10pt' }}>
+                {s.title && <SectionTitle>{s.title}</SectionTitle>}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: s.items.length > 1 ? '1fr 1fr' : '1fr',
+                    gap: '12pt',
+                  }}
+                >
+                  {s.items.map((item, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        border: `0.6pt solid ${C.line}`,
+                        padding: '8pt',
+                        textAlign: 'center',
+                        background: '#FFFFFF',
+                      }}
+                    >
+                      <p style={{ margin: '0 0 6pt', fontSize: '7.5pt', fontWeight: 700, color: C.muted, textTransform: 'uppercase' }}>
+                        {item.label}
+                      </p>
+                      <img
+                        src={item.src}
+                        alt={item.label}
+                        style={{ maxHeight: '130pt', maxWidth: '100%', objectFit: 'contain', margin: '0 auto' }}
+                      />
+                      {item.caption && (
+                        <p style={{ margin: '4pt 0 0', fontSize: '7.5pt', color: C.muted }}>{item.caption}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          }
+          if (s.type === 'signatures') {
+            return (
+              <div
+                key={idx}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${s.items.length}, 1fr)`,
+                  gap: '20pt',
+                  marginTop: '18pt',
+                  breakInside: 'avoid',
+                }}
+              >
+                {s.items.map((sig, i) => (
+                  <div key={i}>
+                    <div style={{ height: '38pt', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: '3pt' }}>
+                      {sig.imageSrc ? (
+                        <img src={sig.imageSrc} alt={sig.label} style={{ maxHeight: '34pt', maxWidth: '100%', objectFit: 'contain' }} />
+                      ) : sig.date ? (
+                        <span style={{ fontSize: `${base}pt`, fontWeight: 600, color: C.ink }}>{sig.date}</span>
+                      ) : null}
+                    </div>
+                    <div style={{ borderTop: `0.6pt solid ${C.muted}`, paddingTop: '3pt', textAlign: 'center', fontSize: '8pt', color: C.muted }}>
+                      {sig.label}
+                      {sig.name ? ` · ${sig.name}` : ''}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          }
           return (
             <div key={idx} style={{ breakInside: 'avoid' }}>
               {s.title && <SectionTitle>{s.title}</SectionTitle>}

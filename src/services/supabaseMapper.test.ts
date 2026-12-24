@@ -435,3 +435,106 @@ test('assembles invoices with bed/sofa forms, signed storage URLs, other items, 
   );
   assert.equal(emptySofaPayload.sign_date, null);
 });
+
+test('assembleInvoices preserves editable draft plannedAdvance without polluting additionalDetails & maps Other item SO media', () => {
+  const showroomCodes = new Map([['sr-1', 'DHK']]);
+  const staffNames = new Map([['stf-1', 'Nadia Karim']]);
+  const orderMediaUrls = new Map([
+    ['DHK/invoices/inv-draft/other-1/drawing.png', 'https://signed.local/other-drawing.png'],
+    ['DHK/invoices/inv-draft/other-1/ref.jpg', 'https://signed.local/other-ref.jpg'],
+    ['DHK/invoices/inv-draft/other-1/cust-sig.png', 'https://signed.local/other-cust.png'],
+    ['DHK/invoices/inv-draft/other-1/staff-sig.png', 'https://signed.local/other-staff.png'],
+  ]);
+
+  const invoices = assembleInvoices({
+    invoices: [
+      {
+        id: 'inv-draft',
+        invoice_no: 'DRF-DHK-001',
+        showroom_id: 'sr-1',
+        customer_id: 'cust-1',
+        salesperson_id: 'stf-1',
+        salesperson_name: 'Nadia Karim',
+        created_by: 'stf-1',
+        last_edited_by: null,
+        last_edited_at: null,
+        status: 'Draft',
+        voided: false,
+        voided_at: null,
+        voided_by: null,
+        void_reason: null,
+        invoice_date: '2026-12-24',
+        expected_delivery_date: '2027-01-05',
+        actual_delivery_date: null,
+        delivery_time: null,
+        delivery_status: 'Pending',
+        delivery_notes: '',
+        customer_name_snapshot: 'Arafat',
+        customer_phone_snapshot: '01700000000',
+        customer_address_snapshot: 'Dhaka',
+        customer_email_snapshot: null,
+        additional_details: {
+          customerRequests: 'Call 1h before',
+          plannedAdvance: { amount: 50000, method: 'Card / POS Terminal' },
+        } as unknown as Record<string, string>,
+        delivery_fee: 0,
+        vat_rate: 0,
+        discount: 0,
+        payment_notes: '',
+        created_at: '2026-12-24T00:00:00Z',
+      },
+    ],
+    items: [
+      {
+        id: 'other-1',
+        invoice_id: 'inv-draft',
+        showroom_id: 'sr-1',
+        sort_order: 1,
+        item_kind: 'other',
+        other_category: 'Dining Table',
+        product_type: 'Dining Table',
+        product_name: 'Marble Table',
+        product_title: null,
+        description: 'White top',
+        additional_specs: null,
+        product_notes: null,
+        quantity: 1,
+        unit_price: 80000,
+        warranty_months: 24,
+        referred_by_staff_id: null,
+        referred_by_staff_name: null,
+        delivery_status: 'Pending',
+        actual_delivery_date: null,
+        delivery_note: null,
+        drawing_path: 'DHK/invoices/inv-draft/other-1/drawing.png',
+        reference_image_name: 'table-ref.jpg',
+        reference_image_path: 'DHK/invoices/inv-draft/other-1/ref.jpg',
+        acknowledged: true,
+        customer_signature_path: 'DHK/invoices/inv-draft/other-1/cust-sig.png',
+        staff_signature_path: 'DHK/invoices/inv-draft/other-1/staff-sig.png',
+        sign_date: '2026-12-24',
+      },
+    ],
+    bedForms: [],
+    sofaForms: [],
+    payments: [],
+    revisions: [],
+    showroomCodeById: showroomCodes,
+    staffNameById: staffNames,
+    orderMediaUrls,
+  });
+
+  assert.equal(invoices.length, 1);
+  const inv = invoices[0];
+  assert.deepEqual(inv.plannedAdvance, { amount: 50000, method: 'Card / POS Terminal' });
+  assert.deepEqual(inv.additionalDetails, { customerRequests: 'Call 1h before' });
+  const other = inv.otherItems?.[0];
+  assert.ok(other);
+  assert.equal(other.drawingDataUrl, 'https://signed.local/other-drawing.png');
+  assert.equal(other.referenceImageName, 'table-ref.jpg');
+  assert.equal(other.referenceImageDataUrl, 'https://signed.local/other-ref.jpg');
+  assert.equal(other.acknowledged, true);
+  assert.equal(other.customerSignatureDataUrl, 'https://signed.local/other-cust.png');
+  assert.equal(other.staffSignatureDataUrl, 'https://signed.local/other-staff.png');
+  assert.equal(other.signDate, '2026-12-24');
+});

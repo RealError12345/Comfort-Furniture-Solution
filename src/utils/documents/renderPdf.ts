@@ -238,10 +238,70 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
     y += 8;
   };
 
+  const drawPageBreak = (s: Extract<DocSection, { type: 'pageBreak' }>) => {
+    pdf.addPage();
+    pdf.text(M, M + 8, doc.brand.name, { size: 9, bold: true, color: BRONZE });
+    pdf.text(right, M + 8, `${doc.number}`, { size: 8.5, bold: true, color: MUTED }, 'right');
+    pdf.text(M, M + 24, s.title.toUpperCase(), { size: 12, bold: true, color: INK });
+    if (s.subtitle) {
+      pdf.text(right, M + 24, s.subtitle, { size: 8.5, color: MUTED }, 'right');
+    }
+    pdf.line(M, M + 32, right, M + 32, BRONZE, 1.0);
+    y = M + 46;
+  };
+
+  const drawMedia = (s: Extract<DocSection, { type: 'media' }>) => {
+    if (!s.items.length) return;
+    const boxH = 115;
+    ensure(boxH + 34);
+    sectionTitle(s.title);
+    const gap = 12;
+    const cols = Math.min(2, s.items.length);
+    const colW = (contentW - gap * (cols - 1)) / cols;
+    s.items.forEach((item, idx) => {
+      const col = idx % cols;
+      if (idx > 0 && col === 0) {
+        y += boxH + 14;
+        ensure(boxH + 14);
+      }
+      const x = M + col * (colW + gap);
+      pdf.rect(x, y, colW, boxH, { stroke: LINE, lineWidth: 0.6 });
+      pdf.text(x + 8, y + 12, item.label.toUpperCase(), { size: 7.5, bold: true, color: MUTED });
+      pdf.image(x + 8, y + 18, colW - 16, boxH - (item.caption ? 34 : 24), item.src);
+      if (item.caption) {
+        pdf.text(x + colW / 2, y + boxH - 6, item.caption, { size: 7.5, color: MUTED }, 'center');
+      }
+    });
+    y += boxH + 12;
+  };
+
+  const drawSignaturesSection = (s: Extract<DocSection, { type: 'signatures' }>) => {
+    if (!s.items.length) return;
+    ensure(66);
+    y += 10;
+    const gap = 18;
+    const colW = (contentW - gap * (s.items.length - 1)) / s.items.length;
+    s.items.forEach((sig, i) => {
+      const x = M + i * (colW + gap);
+      if (sig.imageSrc) {
+        pdf.image(x + 8, y, colW - 16, 32, sig.imageSrc);
+      } else if (sig.date) {
+        pdf.text(x + colW / 2, y + 26, sig.date, { size: base, bold: true, color: INK }, 'center');
+      }
+      pdf.line(x, y + 36, x + colW, y + 36, MUTED, 0.6);
+      const caption = sig.name ? `${sig.label} · ${sig.name}` : sig.label;
+      pdf.text(x + colW / 2, y + 47, caption, { size: 7.8, color: MUTED }, 'center');
+    });
+    y += 58;
+  };
+
   for (const s of doc.sections) {
     if (s.type === 'table') drawTable(s);
     else if (s.type === 'totals') drawTotals(s);
     else if (s.type === 'details') drawDetails(s);
+    else if (s.type === 'pageBreak') drawPageBreak(s);
+    else if (s.type === 'media') drawMedia(s);
+    else if (s.type === 'signatures') drawSignaturesSection(s);
     else drawText(s);
   }
 

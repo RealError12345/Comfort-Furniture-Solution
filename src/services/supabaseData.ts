@@ -46,6 +46,7 @@ import {
   DbWarrantyComplaintLogRow,
   DbWarrantyComplaintRow,
   DbWarrantyRow,
+  OtherItemMediaFallback,
   assembleInvoices,
   assembleWarrantiesAndServiceCharges,
   mapDbActivityLog,
@@ -100,8 +101,55 @@ export function friendlySupabaseError(err: unknown, fallback: string): string {
   return fallback;
 }
 
+function isMissingSchemaColumnError(message: string): boolean {
+  return /PGRST204|Could not find the|column .* does not exist/i.test(message);
+}
+
+function buildDbAdditionalDetails(
+  invoice: Invoice,
+  finalize: boolean,
+  otherMediaFallbackMap?: Record<string, OtherItemMediaFallback>
+): Record<string, unknown> {
+  const details: Record<string, unknown> = { ...(invoice.additionalDetails || {}) };
+  if (!finalize && invoice.status === 'Draft' && invoice.plannedAdvance && invoice.plannedAdvance.amount > 0) {
+    details.plannedAdvance = {
+      amount: Math.max(0, Number(invoice.plannedAdvance.amount) || 0),
+      method: invoice.plannedAdvance.method || 'Bank Transfer (BEFTN / NPSB)',
+    };
+  }
+  if (otherMediaFallbackMap && Object.keys(otherMediaFallbackMap).length > 0) {
+    details.__otherMedia = otherMediaFallbackMap;
+  }
+  return details;
+}
+
+function toOtherItemMediaFallback(
+  item: OtherProductItem,
+  paths: FormMediaPaths
+): OtherItemMediaFallback | null {
+  const hasAny = Boolean(
+    paths.drawingPath ||
+      paths.referenceImagePath ||
+      item.referenceImageName ||
+      item.acknowledged ||
+      paths.customerSignaturePath ||
+      paths.staffSignaturePath ||
+      item.signDate
+  );
+  if (!hasAny) return null;
+  return {
+    drawingPath: paths.drawingPath || null,
+    referenceImageName: item.referenceImageName || null,
+    referenceImagePath: paths.referenceImagePath || null,
+    acknowledged: Boolean(item.acknowledged),
+    customerSignaturePath: paths.customerSignaturePath || null,
+    staffSignaturePath: paths.staffSignaturePath || null,
+    signDate: nullableDate(item.signDate),
+  };
+}
+
 async function resolveFormMediaPaths(params: {
-  form: OrderForm;
+  form: OrderForm | OtherProductItem;
   showroomCode: string;
   invoiceId: string;
   itemId: string;
@@ -283,6 +331,7 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
 
   const dbBedForms = (bedFormsRes.data || []) as DbBedOrderFormRow[];
   const dbSofaForms = (sofaFormsRes.data || []) as DbSofaOrderFormRow[];
+  const dbItems = (itemsRes.data || []) as DbInvoiceItemRow[];
   const dbComplaints = (complaintsRes.data || []) as DbWarrantyComplaintRow[];
 
   // Collect all private storage paths and batch-sign them
@@ -292,6 +341,26 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
     if (f.reference_image_path) orderMediaPaths.push(f.reference_image_path);
     if (f.customer_signature_path) orderMediaPaths.push(f.customer_signature_path);
     if (f.staff_signature_path) orderMediaPaths.push(f.staff_signature_path);
+  }
+  for (const item of dbItems) {
+    if (item.drawing_path) orderMediaPaths.push(item.drawing_path);
+    if (item.reference_image_path) orderMediaPaths.push(item.reference_image_path);
+    if (item.customer_signature_path) orderMediaPaths.push(item.customer_signature_path);
+    if (item.staff_signature_path) orderMediaPaths.push(item.staff_signature_path);
+  }
+  for (const inv of dbInvoices) {
+    const rawOtherMedia =
+      inv.additional_details && typeof inv.additional_details === 'object'
+        ? (inv.additional_details as Record<string, any>).__otherMedia
+        : null;
+    if (rawOtherMedia && typeof rawOtherMedia === 'object') {
+      for (const entry of Object.values(rawOtherMedia as Record<string, OtherItemMediaFallback>)) {
+        if (entry?.drawingPath) orderMediaPaths.push(entry.drawingPath);
+        if (entry?.referenceImagePath) orderMediaPaths.push(entry.referenceImagePath);
+        if (entry?.customerSignaturePath) orderMediaPaths.push(entry.customerSignaturePath);
+        if (entry?.staffSignaturePath) orderMediaPaths.push(entry.staffSignaturePath);
+      }
+    }
   }
   const warrantyPhotoPaths: string[] = [];
   for (const clm of dbComplaints) {
@@ -307,7 +376,7 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
 
   const invoices = assembleInvoices({
     invoices: dbInvoices,
-    items: (itemsRes.data || []) as DbInvoiceItemRow[],
+    items: dbItems,
     bedForms: dbBedForms,
     sofaForms: dbSofaForms,
     payments: (paymentsRes.data || []) as DbInvoicePaymentRow[],
@@ -478,7 +547,7 @@ async function syncDraftItemsAndForms(params: {
   showroomCode: string;
   forms: OrderForm[];
   otherItems: OtherProductItem[];
-}): Promise<void> {
+}): Promise<Record<string, OtherItemMediaFallback>> {
   const { invoiceId, showroomId, showroomCode, forms, otherItems } = params;
 
   const { data: existingItemRows, error: fetchErr } = await supabase
@@ -489,6 +558,7 @@ async function syncDraftItemsAndForms(params: {
 
   const existingIds = new Set((existingItemRows || []).map((r: { id: string }) => r.id));
   const keptIds = new Set<string>();
+  const otherMediaFallbackMap: Record<string, OtherItemMediaFallback> = {};
 
   const combined: Array<{ item: OrderForm | OtherProductItem; sortOrder: number }> = [
     ...forms.map((item, idx) => ({ item, sortOrder: idx + 1 })),
@@ -496,12 +566,40 @@ async function syncDraftItemsAndForms(params: {
   ];
 
   for (const { item, sortOrder } of combined) {
-    const payload = toDbInvoiceItemPayload(item, invoiceId, showroomId, sortOrder);
+    const isFormItem = 'formType' in item;
     let realItemId = item.id;
+    let resolvedOtherPaths: FormMediaPaths | undefined;
+
+    if (!isFormItem && UUID_RE.test(item.id) && existingIds.has(item.id)) {
+      resolvedOtherPaths = await resolveFormMediaPaths({
+        form: item,
+        showroomCode,
+        invoiceId,
+        itemId: item.id,
+      });
+    }
+
+    const payload = toDbInvoiceItemPayload(
+      item,
+      invoiceId,
+      showroomId,
+      sortOrder,
+      !isFormItem ? resolvedOtherPaths : undefined
+    );
 
     if (UUID_RE.test(item.id) && existingIds.has(item.id)) {
       const { error: updErr } = await supabase.from('invoice_items').update(payload).eq('id', item.id);
-      if (updErr) throw new Error(updErr.message);
+      if (updErr) {
+        if (!isFormItem && resolvedOtherPaths && isMissingSchemaColumnError(updErr.message)) {
+          const corePayload = toDbInvoiceItemPayload(item, invoiceId, showroomId, sortOrder);
+          const { error: retryErr } = await supabase.from('invoice_items').update(corePayload).eq('id', item.id);
+          if (retryErr) throw new Error(retryErr.message);
+          const fallbackEntry = toOtherItemMediaFallback(item as OtherProductItem, resolvedOtherPaths);
+          if (fallbackEntry) otherMediaFallbackMap[item.id] = fallbackEntry;
+        } else {
+          throw new Error(updErr.message);
+        }
+      }
       keptIds.add(item.id);
     } else {
       const { data: insertedItem, error: insErr } = await supabase
@@ -512,9 +610,44 @@ async function syncDraftItemsAndForms(params: {
       if (insErr) throw new Error(insErr.message);
       realItemId = insertedItem.id;
       keptIds.add(realItemId);
+
+      if (!isFormItem) {
+        const other = item as OtherProductItem;
+        const paths = await resolveFormMediaPaths({
+          form: other,
+          showroomCode,
+          invoiceId,
+          itemId: realItemId,
+        });
+        const mediaPatch: Record<string, unknown> = {
+          drawing_path: paths.drawingPath || null,
+          reference_image_name: other.referenceImageName || null,
+          reference_image_path: paths.referenceImagePath || null,
+          acknowledged: Boolean(other.acknowledged),
+          customer_signature_path: paths.customerSignaturePath || null,
+          staff_signature_path: paths.staffSignaturePath || null,
+          sign_date: nullableDate(other.signDate),
+        };
+        const hasAny =
+          Boolean(paths.drawingPath || paths.referenceImagePath || other.referenceImageName || other.acknowledged || paths.customerSignaturePath || paths.staffSignaturePath || other.signDate);
+        if (hasAny) {
+          const { error: mediaUpdErr } = await supabase
+            .from('invoice_items')
+            .update(mediaPatch)
+            .eq('id', realItemId);
+          if (mediaUpdErr) {
+            if (isMissingSchemaColumnError(mediaUpdErr.message)) {
+              const fallbackEntry = toOtherItemMediaFallback(other, paths);
+              if (fallbackEntry) otherMediaFallbackMap[realItemId] = fallbackEntry;
+            } else {
+              throw new Error(mediaUpdErr.message);
+            }
+          }
+        }
+      }
     }
 
-    if ('formType' in item) {
+    if (isFormItem) {
       const paths = await resolveFormMediaPaths({
         form: item,
         showroomCode,
@@ -543,6 +676,8 @@ async function syncDraftItemsAndForms(params: {
       if (delErr) throw new Error(delErr.message);
     }
   }
+
+  return otherMediaFallbackMap;
 }
 
 export async function saveInvoiceDb(params: {
@@ -572,7 +707,7 @@ export async function saveInvoiceDb(params: {
       customer_phone_snapshot: invoice.customerPhone.trim(),
       customer_address_snapshot: invoice.customerAddress.trim(),
       customer_email_snapshot: invoice.customerEmail?.trim() || null,
-      additional_details: invoice.additionalDetails || {},
+      additional_details: buildDbAdditionalDetails(invoice, finalize),
       delivery_fee: Math.max(0, Number(invoice.deliveryFee) || 0),
       vat_rate: Math.max(0, Number(invoice.vatRate) || 0),
       discount: Math.max(0, Number(invoice.discount) || 0),
@@ -615,13 +750,23 @@ export async function saveInvoiceDb(params: {
       currentInvoiceNo = insInv.invoice_no;
     }
 
-    await syncDraftItemsAndForms({
+    const otherMediaFallbackMap = await syncDraftItemsAndForms({
       invoiceId: realInvoiceId,
       showroomId,
       showroomCode: invoice.showroomCode,
       forms: invoice.forms,
       otherItems: invoice.otherItems || [],
     });
+
+    if (Object.keys(otherMediaFallbackMap).length > 0) {
+      const { error: fallbackErr } = await supabase
+        .from('invoices')
+        .update({
+          additional_details: buildDbAdditionalDetails(invoice, finalize, otherMediaFallbackMap),
+        })
+        .eq('id', realInvoiceId);
+      if (fallbackErr) throw new Error(fallbackErr.message);
+    }
 
     if (finalize) {
       const { data: finalizedInv, error: finErr } = await supabase.rpc('rpc_finalize_invoice', {
@@ -817,37 +962,113 @@ export async function saveInvoiceDb(params: {
   }
 
   const otherList = invoice.otherItems || [];
+  const otherMediaFallbackMap: Record<string, OtherItemMediaFallback> = {};
   for (let idx = 0; idx < otherList.length; idx += 1) {
     const item = otherList[idx];
     const prevOther = prevOthersById.get(item.id);
     if (!prevOther || !UUID_RE.test(item.id)) {
-      const { error: addErr } = await supabase.rpc('rpc_add_finalized_item', {
+      const { data: insertedItem, error: addErr } = await supabase.rpc('rpc_add_finalized_item', {
         p_invoice_id: existing.id,
         p_item: toDbInvoiceItemPayload(item, existing.id, showroomId, invoice.forms.length + idx + 1),
         p_form: null,
         p_reason: auditReason,
       });
       if (addErr) throw new Error(addErr.message);
+
+      const newItemId = (insertedItem?.id as string) || '';
+      if (newItemId) {
+        const paths = await resolveFormMediaPaths({
+          form: item,
+          showroomCode: invoice.showroomCode,
+          invoiceId: existing.id,
+          itemId: newItemId,
+        });
+        const hasAny =
+          Boolean(paths.drawingPath || paths.referenceImagePath || item.referenceImageName || item.acknowledged || paths.customerSignaturePath || paths.staffSignaturePath || item.signDate);
+        if (hasAny) {
+          const { error: mediaErr } = await supabase.rpc('rpc_edit_finalized_item', {
+            p_item_id: newItemId,
+            p_patch: {
+              drawing_path: paths.drawingPath || null,
+              reference_image_name: item.referenceImageName || null,
+              reference_image_path: paths.referenceImagePath || null,
+              acknowledged: Boolean(item.acknowledged),
+              customer_signature_path: paths.customerSignaturePath || null,
+              staff_signature_path: paths.staffSignaturePath || null,
+              sign_date: nullableDate(item.signDate),
+            },
+            p_reason: auditReason,
+          });
+          if (mediaErr) {
+            if (isMissingSchemaColumnError(mediaErr.message)) {
+              const fallbackEntry = toOtherItemMediaFallback(item, paths);
+              if (fallbackEntry) otherMediaFallbackMap[newItemId] = fallbackEntry;
+            } else {
+              throw new Error(mediaErr.message);
+            }
+          }
+        }
+      }
       continue;
     }
 
     if (JSON.stringify(prevOther) !== JSON.stringify(item)) {
+      const paths = await resolveFormMediaPaths({
+        form: item,
+        showroomCode: invoice.showroomCode,
+        invoiceId: existing.id,
+        itemId: item.id,
+      });
+      const basePatch = {
+        other_category: item.category,
+        product_name: item.productName,
+        description: item.description || '',
+        quantity: Math.max(1, Number(item.quantity) || 1),
+        unit_price: Math.max(0, Number(item.unitPrice) || 0),
+        warranty_months: Math.max(0, Number(item.warrantyMonths) || 0),
+        referred_by_staff_id: item.referredByStaffId || '',
+        referred_by_staff_name: item.referredByStaffName || null,
+      };
+      const mediaPatch = {
+        drawing_path: paths.drawingPath || null,
+        reference_image_name: item.referenceImageName || null,
+        reference_image_path: paths.referenceImagePath || null,
+        acknowledged: Boolean(item.acknowledged),
+        customer_signature_path: paths.customerSignaturePath || null,
+        staff_signature_path: paths.staffSignaturePath || null,
+        sign_date: nullableDate(item.signDate),
+      };
       const { error: itemErr } = await supabase.rpc('rpc_edit_finalized_item', {
         p_item_id: item.id,
-        p_patch: {
-          other_category: item.category,
-          product_name: item.productName,
-          description: item.description || '',
-          quantity: Math.max(1, Number(item.quantity) || 1),
-          unit_price: Math.max(0, Number(item.unitPrice) || 0),
-          warranty_months: Math.max(0, Number(item.warrantyMonths) || 0),
-          referred_by_staff_id: item.referredByStaffId || '',
-          referred_by_staff_name: item.referredByStaffName || null,
-        },
+        p_patch: { ...basePatch, ...mediaPatch },
         p_reason: auditReason,
       });
-      if (itemErr) throw new Error(itemErr.message);
+      if (itemErr) {
+        if (isMissingSchemaColumnError(itemErr.message)) {
+          const { error: retryErr } = await supabase.rpc('rpc_edit_finalized_item', {
+            p_item_id: item.id,
+            p_patch: basePatch,
+            p_reason: auditReason,
+          });
+          if (retryErr) throw new Error(retryErr.message);
+          const fallbackEntry = toOtherItemMediaFallback(item, paths);
+          if (fallbackEntry) otherMediaFallbackMap[item.id] = fallbackEntry;
+        } else {
+          throw new Error(itemErr.message);
+        }
+      }
     }
+  }
+
+  if (Object.keys(otherMediaFallbackMap).length > 0) {
+    const { error: fallbackHdrErr } = await supabase.rpc('rpc_edit_finalized_invoice', {
+      p_invoice_id: existing.id,
+      p_patch: {
+        additional_details: buildDbAdditionalDetails(invoice, true, otherMediaFallbackMap),
+      },
+      p_reason: auditReason,
+    });
+    if (fallbackHdrErr) throw new Error(fallbackHdrErr.message);
   }
 
   return { invoiceId: existing.id, invoiceNo: existing.invoiceNo };
