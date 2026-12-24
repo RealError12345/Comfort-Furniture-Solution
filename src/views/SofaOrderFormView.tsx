@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, BedDouble, Paperclip, Plus, Sofa } from 'lucide-react';
 import React from 'react';
+import { NumberInput } from '../components/NumberInput';
 import { AppShell } from '../components/AppShell';
 import { Button, CodeChip, HeaderBar, StatusBadge } from '../components/ui';
 import { FreehandDrawingCanvas, SignaturePad } from '../components/DrawingCanvas';
@@ -216,8 +217,7 @@ export const SofaOrderFormView: React.FC = () => {
               <span className="font-label text-label-md text-on-surface whitespace-nowrap">
                 Unit Price (BDT):
               </span>
-              <input
-                type="number"
+              <NumberInput
                 value={sofaForm.unitPrice}
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
                 className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
@@ -288,8 +288,7 @@ export const SofaOrderFormView: React.FC = () => {
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Qty:
                 </span>
-                <input
-                  type="number"
+                <NumberInput
                   min={1}
                   value={Math.max(1, Number(sofaForm.quantity) || 1)}
                   onChange={(e) =>
@@ -481,7 +480,7 @@ export const SofaOrderFormView: React.FC = () => {
                           type="checkbox"
                           checked={sofaForm.divanSpec.position === pos}
                           onChange={() =>
-                            updateForm({ divanSpec: { ...sofaForm.divanSpec, position: pos } })
+                            updateForm({ divanSpec: { ...sofaForm.divanSpec, position: sofaForm.divanSpec.position === pos ? '' : pos } })
                           }
                           className="rounded-sm border-outline w-4 h-4"
                         />
@@ -504,7 +503,7 @@ export const SofaOrderFormView: React.FC = () => {
                           type="checkbox"
                           checked={sofaForm.divanSpec.seat === seatOpt}
                           onChange={() =>
-                            updateForm({ divanSpec: { ...sofaForm.divanSpec, seat: seatOpt } })
+                            updateForm({ divanSpec: { ...sofaForm.divanSpec, seat: sofaForm.divanSpec.seat === seatOpt ? '' : seatOpt } })
                           }
                           className="rounded-sm border-outline w-4 h-4"
                         />
@@ -652,7 +651,7 @@ export const SofaOrderFormView: React.FC = () => {
                           type="checkbox"
                           checked={sofaForm.foamSpec.foamType === ft}
                           onChange={() =>
-                            updateForm({ foamSpec: { ...sofaForm.foamSpec, foamType: ft } })
+                            updateForm({ foamSpec: { ...sofaForm.foamSpec, foamType: sofaForm.foamSpec.foamType === ft ? '' : ft } })
                           }
                           className="rounded-sm border-outline w-4 h-4"
                         />
@@ -855,7 +854,7 @@ export const SofaOrderFormView: React.FC = () => {
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Swing</td>
+                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Sewing</td>
                     <td className="px-2.5 py-1.5 border-r border-outline">
                       <input
                         type="text"
@@ -874,7 +873,7 @@ export const SofaOrderFormView: React.FC = () => {
                         className="w-full border-0 bg-transparent p-0 text-body-sm focus:ring-0"
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Swing</td>
+                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Sewing</td>
                     <td className="px-2.5 py-1.5 border-r border-outline">
                       <input
                         type="text"
@@ -893,7 +892,7 @@ export const SofaOrderFormView: React.FC = () => {
                         className="w-full border-0 bg-transparent p-0 text-body-sm focus:ring-0"
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Swing</td>
+                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Sewing</td>
                     <td className="px-2.5 py-1.5 border-r border-outline">
                       <input
                         type="text"

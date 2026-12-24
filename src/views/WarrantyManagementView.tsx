@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NumberInput } from '../components/NumberInput';
 import {
   Camera,
   CheckCircle2,
@@ -1196,8 +1197,7 @@ export const WarrantyManagementView: React.FC = () => {
                     <span className="text-[12px] font-semibold text-on-surface">
                       Service Charge (BDT)
                     </span>
-                    <input
-                      type="number"
+                    <NumberInput
                       min={0}
                       step="100"
                       value={chargeAmountInput}
@@ -1284,8 +1284,7 @@ export const WarrantyManagementView: React.FC = () => {
                             <span className="text-[11.5px] font-semibold text-on-surface">
                               Payment Amount (BDT)
                             </span>
-                            <input
-                              type="number"
+                            <NumberInput
                               min={1}
                               max={activeServiceSummary.remainingAmount}
                               required

@@ -1,11 +1,10 @@
 # Building the Android app (Capacitor)
 
 The web app already contains the app-shell support: Back button, PDF/Excel/CSV save + share sheet,
-print replaced by share, and native location. Do these steps once on a computer with Android Studio.
+print replaced by share, and native location. Do these steps once on a computer with Android Studio and **Node.js 24 or newer** (required by Capacitor 9; check with `node -v`).
 
 ```bash
 npm install
-npm install -D @capacitor/cli
 npm run build
 npx cap add android
 npx cap sync android

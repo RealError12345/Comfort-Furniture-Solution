@@ -1,5 +1,6 @@
 import { getPlannedAdvance, setPlannedAdvance } from '../components/documents/documentStore';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NumberInput } from '../components/NumberInput';
 import { AlertCircle, ArrowLeft, BedDouble, Check, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Eye, FileCheck2, FileEdit, Lock, PackagePlus, Phone, Plus, Receipt, ReceiptText, Search, ShieldCheck, SlidersHorizontal, Sofa, Trash2, UserPlus } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { SelectField } from '../components/ui';
@@ -1072,8 +1073,7 @@ export const CreateInvoiceView: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-1">
                         <span className="text-[11px] font-semibold text-on-surface-variant">Qty</span>
-                        <input
-                          type="number"
+                        <NumberInput
                           min={1}
                           value={qty}
                           onChange={(e) =>
@@ -1087,8 +1087,7 @@ export const CreateInvoiceView: React.FC = () => {
                       </label>
                       <label className="flex items-center gap-1">
                         <span className="text-[11px] font-semibold text-on-surface-variant">Unit BDT</span>
-                        <input
-                          type="number"
+                        <NumberInput
                           min={0}
                           value={form.unitPrice}
                           onChange={(e) =>
@@ -1311,6 +1310,7 @@ export const CreateInvoiceView: React.FC = () => {
                                 })
                               }
                             >
+                              <option value="">Not selected</option>
                               <option value="KING (7/6 ft)">KING (7/6 ft)</option>
                               <option value="QUEEN (7/5 ft)">QUEEN (7/5 ft)</option>
                               <option value="DOUBLE">DOUBLE</option>
@@ -1351,6 +1351,7 @@ export const CreateInvoiceView: React.FC = () => {
                                 })
                               }
                             >
+                              <option value="">Not selected</option>
                               <option value="YES">YES</option>
                               <option value="NO">NO</option>
                             </SelectField>
@@ -1417,6 +1418,7 @@ export const CreateInvoiceView: React.FC = () => {
                                 })
                               }
                             >
+                              <option value="">Not selected</option>
                               <option value="Left">Left Facing</option>
                               <option value="Right">Right Facing</option>
                             </SelectField>
@@ -1653,8 +1655,7 @@ export const CreateInvoiceView: React.FC = () => {
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Quantity *
                           </span>
-                          <input
-                            type="number"
+                          <NumberInput
                             min={1}
                             aria-label={`Quantity for Other Item ${idx + 1}`}
                             value={item.quantity}
@@ -1671,8 +1672,7 @@ export const CreateInvoiceView: React.FC = () => {
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Unit Price (BDT) *
                           </span>
-                          <input
-                            type="number"
+                          <NumberInput
                             min={0}
                             step="100"
                             aria-label={`Unit Price for Other Item ${idx + 1}`}
@@ -1909,9 +1909,8 @@ export const CreateInvoiceView: React.FC = () => {
                   <span className="block text-[13.5px] font-medium text-on-surface">Showroom discount</span>
                   <span className="block text-[12px] text-on-surface-variant">Deducted from invoice price</span>
                 </label>
-                <input
+                <NumberInput
                   id="inv-discount-input"
-                  type="number"
                   min={0}
                   step="100"
                   value={editingInvoice.discount === 0 ? '' : editingInvoice.discount}
@@ -1929,9 +1928,8 @@ export const CreateInvoiceView: React.FC = () => {
                   <span className="block text-[13.5px] font-medium text-on-surface">Delivery &amp; installation</span>
                   <span className="block text-[12px] text-on-surface-variant">Transport and on-site assembly</span>
                 </label>
-                <input
+                <NumberInput
                   id="inv-delivery-fee-input"
-                  type="number"
                   min={0}
                   step="100"
                   value={editingInvoice.deliveryFee === 0 ? '' : editingInvoice.deliveryFee}
@@ -1950,9 +1948,8 @@ export const CreateInvoiceView: React.FC = () => {
                   <span className="block text-[12px] text-on-surface-variant font-mono tabular-nums">+ {formatBDT(totals.vatAmount)}</span>
                 </label>
                 <div className="flex items-center gap-1.5">
-                  <input
+                  <NumberInput
                     id="inv-vat-rate-input"
-                    type="number"
                     min={0}
                     step="0.5"
                     value={editingInvoice.vatRate === 0 ? '' : editingInvoice.vatRate}
@@ -2039,8 +2036,7 @@ export const CreateInvoiceView: React.FC = () => {
               ) : (
                 <div className="flex flex-col gap-4">
                   <Field label="Advance amount (BDT)" required>
-                    <input
-                      type="number"
+                    <NumberInput
                       min={0}
                       max={totals.grandTotal > 0 ? totals.grandTotal : undefined}
                       step="100"

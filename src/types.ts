@@ -107,21 +107,21 @@ export interface BedOrderForm {
   readyStock: boolean;
   customised: boolean;
   unitPrice: number;
-  bedSize: 'KING (7/6 ft)' | 'QUEEN (7/5 ft)' | 'DOUBLE' | 'CUSTOMISED';
+  bedSize: 'KING (7/6 ft)' | 'QUEEN (7/5 ft)' | 'DOUBLE' | 'CUSTOMISED' | '';
   length: string;
   width: string;
   sizeNote: string;
   heightFromFloor: string;
   legHeight: string;
   legType: string;
-  bedheadMode: 'STANDARD' | 'CUSTOMISED';
+  bedheadMode: 'STANDARD' | 'CUSTOMISED' | '';
   bedheadHeight: string;
   bedheadThickness: string;
   bedheadDesign: string;
   bedheadSwing: string;
   bedheadWidth: string;
   bedheadOther: string;
-  slatMode: 'STANDARD' | 'CUSTOMISED';
+  slatMode: 'STANDARD' | 'CUSTOMISED' | '';
   slatHeight: string;
   slatThickness: string;
   slatMattressSpace: string;
@@ -130,7 +130,7 @@ export interface BedOrderForm {
   fabricSeat: string;
   fabricBackCushion: string;
   fabricSmallCushion: string;
-  bedStorage: 'YES' | 'NO';
+  bedStorage: 'YES' | 'NO' | '';
   storageLeft: boolean;
   storageRight: boolean;
   storageLocationNote: string;
@@ -181,9 +181,9 @@ export interface SofaOrderForm {
   divanSpec: {
     length: string;
     width: string;
-    position: 'Left' | 'Right';
+    position: 'Left' | 'Right' | '';
     corner: string;
-    seat: 'Single' | 'Double';
+    seat: 'Single' | 'Double' | '';
     note: string;
   };
   seaterRows: Array<{ label: string; size: string }>;
@@ -197,7 +197,7 @@ export interface SofaOrderForm {
     legHeight: string;
   };
   foamSpec: {
-    foamType: 'Foam' | 'Mixed/padding';
+    foamType: 'Foam' | 'Mixed/padding' | '';
     note: string;
   };
   cushionSpec: {

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumberInput } from '../components/NumberInput';
 import {
   CheckCircle2,
   ClipboardEdit,
@@ -349,7 +350,7 @@ export const ServiceChargesView: React.FC = () => {
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                           <Field label="Amount (BDT)" required>
-                            <input type="number" required min={1} max={activeRecord.remainingAmount} value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`${inputCls} font-mono`} />
+                            <NumberInput required min={1} max={activeRecord.remainingAmount} value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`${inputCls} font-mono`} />
                           </Field>
                           <Field label="Payment date" required>
                             <input type="date" required value={payDate} onChange={(e) => setPayDate(e.target.value)} className={`${inputCls} font-mono`} />
@@ -381,7 +382,7 @@ export const ServiceChargesView: React.FC = () => {
                       <input type="text" required value={editDesc} onChange={(e) => setEditDesc(e.target.value)} className={inputCls} />
                     </Field>
                     <Field label="Total charge (BDT)" required>
-                      <input type="number" required min={Math.max(1, activeRecord.amountPaid)} step="100" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className={`${inputCls} font-mono`} />
+                      <NumberInput required min={Math.max(1, activeRecord.amountPaid)} step="100" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className={`${inputCls} font-mono`} />
                     </Field>
                     <Button type="submit" className="self-end">
                       Save details

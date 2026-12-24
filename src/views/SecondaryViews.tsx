@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NumberInput } from '../components/NumberInput';
 import {
   Trash2,
   Activity,
@@ -352,7 +353,7 @@ export const InvoicesListView: React.FC = () => {
                       <p className="text-[12px] text-on-surface-variant">{formatShortDate(inv.invoiceDate)} · {inv.showroomCode}</p>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>
+                      {inv.status !== 'Draft' && <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>}
                       {inv.status === 'Draft' && <StatusBadge tone="neutral" dot={false}>Draft</StatusBadge>}
                     </div>
                   </div>
@@ -454,7 +455,7 @@ export const InvoicesListView: React.FC = () => {
                       </Td>
                       <Td nowrap>
                         <div className="flex flex-col items-start gap-1">
-                          <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>
+                          {inv.status !== 'Draft' && <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>}
                           {inv.status === 'Draft' && (
                             <StatusBadge tone="neutral" dot={false}>
                               Draft
@@ -1273,7 +1274,7 @@ export const PaymentsView: React.FC = () => {
               </span>
             </div>
             <Field label="Amount (BDT)" required>
-              <input required type="number" min="1" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`${inputCls} font-mono`} />
+              <NumberInput required min="1" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`${inputCls} font-mono`} />
             </Field>
             <Field label="Payment method">
               <SelectField value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
@@ -1756,7 +1757,7 @@ export const CompanySettingsView: React.FC = () => {
                 <CardHeader title="Tax and terms" hint="Defaults applied to new invoices" icon={FileText} />
                 <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field label="Default VAT rate (%)">
-                    <input type="number" step="0.5" value={form.defaultVatRate} onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) || 0 })} className={`${inputCls} font-mono`} />
+                    <NumberInput step="0.5" value={form.defaultVatRate} onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) || 0 })} className={`${inputCls} font-mono`} />
                   </Field>
                   <Field label="Terms version tag">
                     <input type="text" value={form.termsVersion} onChange={(e) => setForm({ ...form, termsVersion: e.target.value })} className={`${inputCls} font-mono`} />

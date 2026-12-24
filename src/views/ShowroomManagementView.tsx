@@ -226,7 +226,7 @@ export const ShowroomManagementView: React.FC = () => {
                       Next {formatInvoiceNo(sr.code, sr.nextSequence)}
                     </p>
                     <div className="flex items-center gap-2 shrink-0">
-                      <Button size="sm" variant="ghost" onClick={() => setDetailId(sr.id)}>
+                      <Button size="sm" variant="ghost" onClick={() => { setConfirmReset(false); setDetailId(sr.id); }}>
                         Details
                       </Button>
                       <Button size="sm" icon={Pencil} onClick={() => openModal(sr)}>
@@ -248,7 +248,7 @@ export const ShowroomManagementView: React.FC = () => {
         <Drawer
           title={detailShowroom.name}
           description={detailShowroom.subtitle}
-          onClose={() => setDetailId(null)}
+          onClose={() => { setConfirmReset(false); setDetailId(null); }}
           footer={
             <>
               <Button
@@ -259,41 +259,6 @@ export const ShowroomManagementView: React.FC = () => {
                   openModal(sr);
                 }}
               >
-          <div className="rounded-xl border border-outline-variant p-4 mb-4 flex flex-col gap-2.5">
-            <p className="text-[13px] font-semibold text-on-surface">Attendance location</p>
-            {detailShowroom.latitude != null && detailShowroom.longitude != null ? (
-              <>
-                <p className="text-[12.5px] text-on-surface-variant">
-                  Saved by staff from inside the showroom. Allowed distance {detailShowroom.geofenceRadiusM ?? 150} m. Check that the pin is really at the showroom.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <a
-                    className="inline-flex items-center h-8 px-3 rounded-lg border border-outline text-[12.5px] font-semibold text-primary hover:bg-primary-container"
-                    href={`https://www.google.com/maps?q=${detailShowroom.latitude},${detailShowroom.longitude}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    View on map
-                  </a>
-                  {confirmReset ? (
-                    <>
-                      <Button size="sm" variant="danger" onClick={async () => { await resetShowroomLocation(detailShowroom.id); setConfirmReset(false); }}>
-                        Yes, reset it
-                      </Button>
-                      <Button size="sm" onClick={() => setConfirmReset(false)}>Cancel</Button>
-                    </>
-                  ) : (
-                    <Button size="sm" onClick={() => setConfirmReset(true)}>Reset location</Button>
-                  )}
-                </div>
-                {confirmReset && <p className="text-[12px] text-warning">Staff cannot mark attendance until two staff confirm the location again.</p>}
-              </>
-            ) : (
-              <p className="text-[12.5px] text-on-surface-variant">
-                Not saved yet. Staff confirm it once from inside the showroom (two staff on different phones), then attendance switches on.
-              </p>
-            )}
-          </div>
                 Edit showroom
               </Button>
               <Button variant="primary" onClick={() => setDetailId(null)}>
@@ -324,6 +289,41 @@ export const ShowroomManagementView: React.FC = () => {
                   <p className="flex items-start gap-2.5"><MapPin className="w-4 h-4 mt-0.5 text-subtle shrink-0" />{detailShowroom.address}</p>
                   <p className="flex items-center gap-2.5 tabular-nums"><Phone className="w-4 h-4 text-subtle shrink-0" />{detailShowroom.phone}</p>
                   <p className="flex items-center gap-2.5 break-all"><Mail className="w-4 h-4 text-subtle shrink-0" />{detailShowroom.email}</p>
+                </div>
+                <div className="rounded-xl border border-outline-variant p-4 flex flex-col gap-2.5">
+                  <p className="text-[13px] font-semibold text-on-surface">Attendance location</p>
+                  {detailShowroom.latitude != null && detailShowroom.longitude != null ? (
+                    <>
+                      <p className="text-[12.5px] text-on-surface-variant">
+                        Saved by staff from inside the showroom. Allowed distance {detailShowroom.geofenceRadiusM ?? 150} m. Check that the pin is really at the showroom.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          className="inline-flex items-center h-8 px-3 rounded-lg border border-outline text-[12.5px] font-semibold text-primary hover:bg-primary-container"
+                          href={`https://www.google.com/maps?q=${detailShowroom.latitude},${detailShowroom.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          View on map
+                        </a>
+                        {confirmReset ? (
+                          <>
+                            <Button size="sm" variant="danger" onClick={async () => { await resetShowroomLocation(detailShowroom.id); setConfirmReset(false); }}>
+                              Yes, reset it
+                            </Button>
+                            <Button size="sm" onClick={() => setConfirmReset(false)}>Cancel</Button>
+                          </>
+                        ) : (
+                          <Button size="sm" onClick={() => setConfirmReset(true)}>Reset location</Button>
+                        )}
+                      </div>
+                      {confirmReset && <p className="text-[12px] text-warning">Staff cannot mark attendance until two staff confirm the location again.</p>}
+                    </>
+                  ) : (
+                    <p className="text-[12.5px] text-on-surface-variant">
+                      Not saved yet. Staff confirm it once from inside the showroom (two staff on different phones), then attendance switches on.
+                    </p>
+                  )}
                 </div>
                 <div>
                   <p className="text-[12.5px] font-semibold text-on-surface mb-1">Next invoice number</p>

@@ -188,7 +188,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                     const primaryTitle = form.productTitle?.trim() || form.productName;
                     const specLine = isBed
                       ? `${form.length} × ${form.width} · ${form.legType} · ${form.fabricBody}`
-                      : `${form.sofaDetails.size} · ${form.divanSpec.position} Divan · ${form.fabricBody}`;
+                      : [form.sofaDetails.size, form.divanSpec.position && `${form.divanSpec.position} Divan`, form.fabricBody].filter(Boolean).join(' · ');
                     return (
                       <tr key={form.id}>
                         <td className="px-3.5 py-3 align-top whitespace-nowrap">
@@ -831,7 +831,7 @@ const PrintableBedPage: React.FC<{
               <tbody className="divide-y divide-outline-variant">
                 <tr>
                   <td className="px-2.5 py-1.5 bg-surface-container-low font-label text-label-sm w-2/5 border-r border-outline-variant">
-                    Swing
+                    Sewing
                   </td>
                   <td className="px-2.5 py-1.5">{form.bedheadSwing}</td>
                 </tr>
@@ -1170,7 +1170,7 @@ const PrintableSofaPage: React.FC<{
                   <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
                     Position
                   </td>
-                  <td className="px-2 py-1">{form.divanSpec.position} Facing</td>
+                  <td className="px-2 py-1">{form.divanSpec.position && `${form.divanSpec.position} Facing`}</td>
                 </tr>
                 <tr>
                   <td className="px-2 py-1 bg-surface-container-low font-label text-label-sm border-r border-outline-variant">
@@ -1280,7 +1280,7 @@ const PrintableSofaPage: React.FC<{
                 <th className="px-2 py-1 border-r border-outline-variant">FILLING</th>
                 <th className="px-2 py-1 border-r border-outline-variant">PIPING</th>
                 <th className="px-2 py-1 border-r border-outline-variant">ZIP</th>
-                <th className="px-2 py-1">SWING</th>
+                <th className="px-2 py-1">SEWING</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
@@ -1367,7 +1367,7 @@ const PrintableSofaPage: React.FC<{
                 <rect x="45" y="18" width="185" height="48" rx="3" strokeWidth="1.8" />
                 <rect x="230" y="18" width="75" height="80" rx="3" strokeWidth="1.8" />
                 <text x="82" y="88" fill="currentColor" stroke="none" fontSize="11" fontFamily="monospace">
-                  {form.sofaDetails.size} · {form.divanSpec.position} Divan
+                  {[form.sofaDetails.size, form.divanSpec.position && `${form.divanSpec.position} Divan`].filter(Boolean).join(' · ')}
                 </text>
               </svg>
             )}

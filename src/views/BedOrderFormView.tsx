@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, BedDouble, Paperclip, Plus, Sofa } from 'lucide-react';
 import React from 'react';
+import { NumberInput } from '../components/NumberInput';
 import { AppShell } from '../components/AppShell';
 import { Button, CodeChip, HeaderBar, StatusBadge } from '../components/ui';
 import { FreehandDrawingCanvas, SignaturePad } from '../components/DrawingCanvas';
@@ -214,8 +215,7 @@ export const BedOrderFormView: React.FC = () => {
               <span className="font-label text-label-md text-on-surface whitespace-nowrap">
                 Unit Price (BDT):
               </span>
-              <input
-                type="number"
+              <NumberInput
                 value={bedForm.unitPrice}
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
                 className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
@@ -286,8 +286,7 @@ export const BedOrderFormView: React.FC = () => {
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Qty:
                 </span>
-                <input
-                  type="number"
+                <NumberInput
                   min={1}
                   value={Math.max(1, Number(bedForm.quantity) || 1)}
                   onChange={(e) =>
@@ -360,7 +359,7 @@ export const BedOrderFormView: React.FC = () => {
                   <input
                     type="checkbox"
                     checked={bedForm.bedSize === sz}
-                    onChange={() => updateForm({ bedSize: sz })}
+                    onChange={() => updateForm({ bedSize: bedForm.bedSize === sz ? '' : sz })}
                     className="rounded-sm border-outline w-4 h-4"
                   />
                 </label>
@@ -470,7 +469,7 @@ export const BedOrderFormView: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={bedForm.bedheadMode === mode}
-                      onChange={() => updateForm({ bedheadMode: mode })}
+                      onChange={() => updateForm({ bedheadMode: bedForm.bedheadMode === mode ? '' : mode })}
                       className="rounded-sm border-outline w-4 h-4"
                     />
                   </label>
@@ -541,7 +540,7 @@ export const BedOrderFormView: React.FC = () => {
                     <input
                       type="checkbox"
                       checked={bedForm.slatMode === mode}
-                      onChange={() => updateForm({ slatMode: mode })}
+                      onChange={() => updateForm({ slatMode: bedForm.slatMode === mode ? '' : mode })}
                       className="rounded-sm border-outline w-4 h-4"
                     />
                   </label>
@@ -660,7 +659,7 @@ export const BedOrderFormView: React.FC = () => {
                   <input
                     type="checkbox"
                     checked={bedForm.bedStorage === 'YES'}
-                    onChange={() => updateForm({ bedStorage: 'YES' })}
+                    onChange={() => updateForm({ bedStorage: bedForm.bedStorage === 'YES' ? '' : 'YES' })}
                     className="rounded-sm border-outline w-4 h-4"
                   />
                 </label>
@@ -669,7 +668,7 @@ export const BedOrderFormView: React.FC = () => {
                   <input
                     type="checkbox"
                     checked={bedForm.bedStorage === 'NO'}
-                    onChange={() => updateForm({ bedStorage: 'NO' })}
+                    onChange={() => updateForm({ bedStorage: bedForm.bedStorage === 'NO' ? '' : 'NO' })}
                     className="rounded-sm border-outline w-4 h-4"
                   />
                 </label>

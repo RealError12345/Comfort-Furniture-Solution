@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumberInput } from '../components/NumberInput';
 import { AlertTriangle, ArrowLeft, Ban, BedDouble, CheckCircle2, CreditCard, Edit3, FileText, History, Lock, Package, Printer, Receipt, ShieldCheck, Sofa, Trash2, Truck, UserCheck, X } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
@@ -791,8 +792,7 @@ export const InvoiceDetailView: React.FC = () => {
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Amount (BDT)
                           </span>
-                          <input
-                            type="number"
+                          <NumberInput
                             min="1"
                             step="1"
                             value={payAmount}
@@ -1335,8 +1335,7 @@ export const InvoiceDetailView: React.FC = () => {
                         <span className="text-[11.5px] font-semibold text-tertiary">
                           Delivery Fee (BDT)
                         </span>
-                        <input
-                          type="number"
+                        <NumberInput
                           min="0"
                           value={revDeliveryFee}
                           onChange={(e) => setRevDeliveryFee(e.target.value)}
@@ -1347,8 +1346,7 @@ export const InvoiceDetailView: React.FC = () => {
                         <span className="text-[11.5px] font-semibold text-tertiary">
                           Discount (BDT)
                         </span>
-                        <input
-                          type="number"
+                        <NumberInput
                           min="0"
                           value={revDiscount}
                           onChange={(e) => setRevDiscount(e.target.value)}

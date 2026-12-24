@@ -547,6 +547,8 @@ interface AppContextValue extends WorkspaceState {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const LAST_SCREEN_KEY = 'cfs-last-screen';
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Purge any legacy browser-persisted business storage from earlier prototype builds
   useEffect(() => {
@@ -573,16 +575,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Browser / phone Back button: every screen change is a history entry, so Back returns to the
   // previous screen instead of leaving the app.
   const navSnapshot = useRef({ section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId });
-  useEffect(() => {
-    const snap = { section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId };
-    navSnapshot.current = snap;
-    const cur = window.history.state as { cfs?: boolean; section?: string; inv?: string } | null;
-    if (!cur?.cfs) {
-      window.history.replaceState({ cfs: true, ...snap }, '');
-    } else if (cur.section !== snap.section || cur.inv !== snap.inv) {
-      window.history.pushState({ cfs: true, ...snap }, '');
-    }
-  }, [activeSection, selectedInvoiceId, selectedCustomerId, selectedWarrantyId]);
   useEffect(
     () => installNativeBackButton(() => navSnapshot.current.section !== 'dashboard'),
     []
@@ -614,6 +606,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
   const [authUser, setAuthUser] = useState<StaffMember | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Wait for sign-in, so a page refresh does not overwrite the saved screen with the dashboard.
+    if (!authUser) return;
+    const snap = { section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId };
+    navSnapshot.current = snap;
+    try {
+      window.sessionStorage.setItem(LAST_SCREEN_KEY, JSON.stringify({ uid: authUser.id, ...snap }));
+    } catch {
+      /* storage unavailable: a refresh simply opens the dashboard */
+    }
+    const cur = window.history.state as { cfs?: boolean; section?: string; inv?: string } | null;
+    if (!cur?.cfs) {
+      window.history.replaceState({ cfs: true, ...snap }, '');
+    } else if (cur.section !== snap.section || cur.inv !== snap.inv) {
+      window.history.pushState({ cfs: true, ...snap }, '');
+    }
+  }, [activeSection, selectedInvoiceId, selectedCustomerId, selectedWarrantyId, authUser]);
 
   const [dataLoading, setDataLoading] = useState<boolean>(false);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -1804,7 +1814,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     applyVerifiedStaff(result.staff);
-    setActiveSection('dashboard');
+    restoreLastScreen(result.staff.id);
+  };
+
+  /** After a page refresh, return to the screen this user was on. */
+  const restoreLastScreen = (userId: string) => {
+    let saved: { uid?: string; section?: NavSection; inv?: string; cust?: string | null; war?: string | null } | null = null;
+    try {
+      saved = JSON.parse(window.sessionStorage.getItem(LAST_SCREEN_KEY) || 'null');
+    } catch {
+      saved = null;
+    }
+    if (!saved?.section || saved.uid !== userId) {
+      setActiveSection('dashboard');
+      return;
+    }
+    // The invoice editor's unsaved contents do not survive a refresh, so show the invoice list instead.
+    const section: NavSection = ['create-invoice', 'bed-form', 'sofa-form'].includes(saved.section) ? 'invoices' : saved.section;
+    const snap = { section, inv: saved.inv ?? '', cust: saved.cust ?? null, war: saved.war ?? null };
+    window.history.replaceState({ cfs: true, ...snap }, '');
+    setSelectedInvoiceId(snap.inv);
+    setSelectedCustomerId(snap.cust);
+    setSelectedWarrantyId(snap.war);
+    setActiveSection(section);
   };
   const restoreSessionRef = useRef(restoreSession);
   restoreSessionRef.current = restoreSession;

@@ -559,7 +559,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
               disabled={isRefreshing}
               aria-label="Sync latest database records"
               title="Sync latest database records"
-              className="w-9 h-9 hidden sm:inline-flex items-center justify-center rounded-xl border border-outline bg-surface text-tertiary hover:text-primary hover:border-primary-border hover:bg-primary-container transition-colors shadow-[var(--shadow-sm)] disabled:opacity-60"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-outline bg-surface text-tertiary hover:text-primary hover:border-primary-border hover:bg-primary-container transition-colors shadow-[var(--shadow-sm)] disabled:opacity-60"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />
             </button>

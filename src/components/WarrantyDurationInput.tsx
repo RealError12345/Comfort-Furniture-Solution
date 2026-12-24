@@ -1,4 +1,5 @@
 import React from 'react';
+import { NumberInput } from './NumberInput';
 import { ShieldCheck } from 'lucide-react';
 import { SelectField } from './ui';
 import { WARRANTY_OPTIONS, formatWarrantyLabel } from '../utils/otherProducts';
@@ -82,8 +83,7 @@ export const WarrantyDurationInput: React.FC<WarrantyDurationInputProps> = ({
         <label className="sm:col-span-4 flex flex-col gap-1 min-w-0">
           <span className="text-[11px] font-semibold text-on-surface-variant">Years</span>
           <div className="relative flex items-center">
-            <input
-              type="number"
+            <NumberInput
               min={0}
               max={MAX_WARRANTY_YEARS}
               step={1}
@@ -102,8 +102,7 @@ export const WarrantyDurationInput: React.FC<WarrantyDurationInputProps> = ({
         <label className="sm:col-span-4 flex flex-col gap-1 min-w-0">
           <span className="text-[11px] font-semibold text-on-surface-variant">Months</span>
           <div className="relative flex items-center">
-            <input
-              type="number"
+            <NumberInput
               min={0}
               max={11}
               step={1}
