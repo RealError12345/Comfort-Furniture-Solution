@@ -723,7 +723,16 @@ export const InvoiceDetailView: React.FC = () => {
 
                 {/* Record New Payment */}
                 <div className="2xl:col-span-5">
-                  {totals.dueAmount <= 0 ? (
+                  {totals.overpaidAmount > 0 ? (
+                    <div role="alert" className="rounded-xl border border-error p-5">
+                      <p className="font-display text-[14.5px] font-semibold text-error">
+                        Overpaid by {formatBDT(totals.overpaidAmount)}
+                      </p>
+                      <p className="text-[12.5px] text-on-surface mt-1">
+                        Payments recorded ({formatBDT(totals.paidAmount)}) are more than the Grand Total ({formatBDT(totals.grandTotal)}). Ask the Admin to check and reverse the extra amount.
+                      </p>
+                    </div>
+                  ) : totals.dueAmount <= 0 ? (
                     <div className="rounded-xl bg-success-container border border-success-border p-5 flex items-start gap-3">
                       <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
                       <div>
@@ -1530,8 +1539,8 @@ export const InvoiceDetailView: React.FC = () => {
                   <span className="text-on-surface-variant">
                     Paid <span className="font-mono font-semibold text-success tabular-nums">{formatBDT(totals.paidAmount)}</span>
                   </span>
-                  <span className={`font-semibold tabular-nums ${totals.dueAmount <= 0 ? 'text-success' : 'text-warning'}`}>
-                    {totals.dueAmount <= 0 ? 'Settled' : `Due ${formatBDT(totals.dueAmount)}`}
+                  <span className={`font-semibold tabular-nums ${totals.overpaidAmount > 0 ? 'text-error' : totals.dueAmount <= 0 ? 'text-success' : 'text-warning'}`}>
+                    {totals.overpaidAmount > 0 ? `Overpaid ${formatBDT(totals.overpaidAmount)}` : totals.dueAmount <= 0 ? 'Settled' : `Due ${formatBDT(totals.dueAmount)}`}
                   </span>
                 </div>
               </div>

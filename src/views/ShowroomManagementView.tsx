@@ -4,6 +4,7 @@ import { TypedConfirmDialog } from '../components/TypedConfirmDialog';
 import { AppShell } from '../components/AppShell';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT } from '../data/seedData';
+import { isSale } from '../utils/analytics/engine';
 import { Showroom } from '../types';
 import {
   Avatar,
@@ -115,7 +116,7 @@ export const ShowroomManagementView: React.FC = () => {
   };
 
   const showroomStats = (sr: Showroom) => {
-    const own = invoices.filter((inv) => inv.showroomCode === sr.code);
+    const own = invoices.filter((inv) => inv.showroomCode === sr.code && isSale(inv));
     const sales = own.reduce((sum, inv) => sum + computeInvoiceTotals(inv).grandTotal, 0);
     const team = staff.filter((m) => m.showroomCode === sr.code && m.appRole === 'staff');
     return { count: own.length, sales, team };

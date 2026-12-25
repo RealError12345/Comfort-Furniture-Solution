@@ -365,7 +365,7 @@ export const InvoicesListView: React.FC = () => {
                       <span className="text-[12.5px] font-semibold text-on-surface-variant">Draft — not billed yet</span>
                     ) : (
                       <span className={`font-mono font-semibold tabular-nums ${totals.dueAmount > 0 ? 'text-warning' : 'text-success'}`}>
-                        {totals.dueAmount > 0 ? `Due ${formatNumber(totals.dueAmount, 0)}` : 'Settled'}
+                        {totals.overpaidAmount > 0 ? <span className="text-error">Overpaid {formatNumber(totals.overpaidAmount, 0)}</span> : totals.dueAmount > 0 ? `Due ${formatNumber(totals.dueAmount, 0)}` : 'Settled'}
                       </span>
                     )}
                   </div>
@@ -450,7 +450,7 @@ export const InvoicesListView: React.FC = () => {
                         {inv.status === 'Draft' ? (
                           <span className="text-on-surface-variant">—</span>
                         ) : (
-                          <span className={totals.dueAmount > 0 ? 'text-warning' : 'text-success'}>{formatNumber(totals.dueAmount, 0)}</span>
+                          <span className={totals.overpaidAmount > 0 ? 'text-error' : totals.dueAmount > 0 ? 'text-warning' : 'text-success'}>{totals.overpaidAmount > 0 ? `Overpaid ${formatNumber(totals.overpaidAmount, 0)}` : formatNumber(totals.dueAmount, 0)}</span>
                         )}
                       </Td>
                       <Td nowrap>
@@ -1315,6 +1315,7 @@ export const DeliveryStatusView: React.FC = () => {
   const scoped = useMemo(
     () =>
       invoices.filter((inv) => {
+        if (!isSale(inv)) return false; // drafts and voided invoices are not delivered
         if (role === 'staff' && inv.showroomCode !== activeShowroom.code) return false;
         if (statusFilter !== 'ALL' && inv.deliveryStatus !== statusFilter) return false;
         return true;
@@ -1323,7 +1324,7 @@ export const DeliveryStatusView: React.FC = () => {
   );
 
   const allStatuses = ['Scheduled', 'Overdue', 'Pending', 'Delivered'] as const;
-  const scopeAll = invoices.filter((inv) => role === 'admin' || inv.showroomCode === activeShowroom.code);
+  const scopeAll = invoices.filter((inv) => isSale(inv) && (role === 'admin' || inv.showroomCode === activeShowroom.code));
   const countStatus = (st: string) => scopeAll.filter((inv) => inv.deliveryStatus === st).length;
   const delTone = (st: string): Tone =>
     st === 'Delivered' ? 'success' : st === 'Overdue' ? 'error' : st === 'Scheduled' ? 'info' : 'warning';

@@ -20,6 +20,7 @@ import { SelectField } from '../components/ui';
 import { NewCustomerModal } from '../components/NewCustomerModal';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } from '../data/seedData';
+import { isSale } from '../utils/analytics/engine';
 import { useOutsideClick } from '../hooks/useOutsideClick';
 import { formatInvoiceItemsSummary } from '../utils/otherProducts';
 import { matchesCustomerSearch } from '../utils/phone';
@@ -81,8 +82,8 @@ export const AdminDashboardView: React.FC = () => {
     let overdueDeliveries = 0;
 
     invoices.forEach((inv) => {
-      if (inv.status === 'Draft') {
-        draftCount += 1; // drafts never count as sales or balances
+      if (!isSale(inv)) {
+        if (inv.status === 'Draft') draftCount += 1; // drafts and voided never count as sales
         return;
       }
       const c = computeInvoiceTotals(inv);
@@ -90,8 +91,7 @@ export const AdminDashboardView: React.FC = () => {
       collected += c.paidAmount;
       due += c.dueAmount;
       if (c.dueAmount > 0) openBalances += 1;
-      if (inv.status === 'Finalized') finalizedCount += 1;
-      else draftCount += 1;
+      finalizedCount += 1;
 
       if (inv.invoiceDate === todayIso) {
         todaySales += c.grandTotal;
@@ -141,7 +141,7 @@ export const AdminDashboardView: React.FC = () => {
       { key: string; label: string; sales: number; collected: number; count: number }
     >();
 
-    filtered.forEach((inv) => {
+    filtered.filter(isSale).forEach((inv) => {
       const c = computeInvoiceTotals(inv);
       let key = inv.invoiceDate;
       let label = formatShortDate(inv.invoiceDate);
@@ -219,7 +219,7 @@ export const AdminDashboardView: React.FC = () => {
   const pendingDeliveriesList = useMemo(
     () =>
       invoices
-        .filter((i) => i.deliveryStatus !== 'Delivered')
+        .filter((i) => isSale(i) && i.deliveryStatus !== 'Delivered')
         .sort((a, b) => (a.deliveryStatus === 'Overdue' ? -1 : 1) - (b.deliveryStatus === 'Overdue' ? -1 : 1))
         .slice(0, 4),
     [invoices]

@@ -16,6 +16,7 @@ import { AppShell } from '../components/AppShell';
 import { NewCustomerModal } from '../components/NewCustomerModal';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } from '../data/seedData';
+import { isSale } from '../utils/analytics/engine';
 import { useOutsideClick } from '../hooks/useOutsideClick';
 import { formatInvoiceItemsSummary } from '../utils/otherProducts';
 import { matchesCustomerSearch } from '../utils/phone';
@@ -76,7 +77,7 @@ export const StaffDashboardView: React.FC = () => {
     let dueCount = 0;
     let pendingDeliveries = 0;
 
-    showroomInvoices.forEach((inv) => {
+    showroomInvoices.filter(isSale).forEach((inv) => {
       const c = computeInvoiceTotals(inv);
       totalValue += c.grandTotal;
       collected += c.paidAmount;
@@ -112,7 +113,7 @@ export const StaffDashboardView: React.FC = () => {
   const nextInvoiceNo = formatInvoiceNo(activeShowroom.code, activeShowroom.nextSequence);
 
   const upcomingDeliveries = useMemo(
-    () => showroomInvoices.filter((i) => i.deliveryStatus !== 'Delivered').slice(0, 4),
+    () => showroomInvoices.filter((i) => isSale(i) && i.deliveryStatus !== 'Delivered').slice(0, 4),
     [showroomInvoices]
   );
 
@@ -271,7 +272,7 @@ export const StaffDashboardView: React.FC = () => {
             </div>
             <div>
               <p className="font-display text-[18px] 2xl:text-[20px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
-                {showroomInvoices.length}
+                {showroomInvoices.filter(isSale).length}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">
                 Total {formatBDT(metrics.totalValue, 0)}
@@ -390,7 +391,7 @@ export const StaffDashboardView: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-on-surface-variant">Due: </span>
-                        <span className="font-mono font-semibold text-warning">{formatBDT(calc.dueAmount, 0)}</span>
+                        <span className="font-mono font-semibold text-warning">{isDraft ? '—' : formatBDT(calc.dueAmount, 0)}</span>
                       </div>
                     </div>
                     {isDraft ? (
@@ -449,7 +450,7 @@ export const StaffDashboardView: React.FC = () => {
                           {formatBDT(calc.grandTotal, 0)}
                         </td>
                         <td className="py-3.5 px-4 text-right font-mono font-semibold text-warning tabular-nums">
-                          {formatBDT(calc.dueAmount, 0)}
+                          {isDraft ? '—' : formatBDT(calc.dueAmount, 0)}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
