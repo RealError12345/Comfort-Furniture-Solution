@@ -55,6 +55,8 @@ export interface StaffMember {
   createdAt: string;
   /** Account creation day (YYYY-MM-DD); attendance is only expected from this day. */
   createdAtIso?: string;
+  /** Weekly off rules, oldest first. Empty means Friday. 0 = Sunday … 6 = Saturday. */
+  weeklyOff?: { from: string; days: number[] }[];
   lastLoginAt?: string;
   passwordUpdatedAt?: string;
   lastActive: string;
@@ -241,14 +243,6 @@ export interface OtherProductItem {
   warrantyMonths?: number;
   referredByStaffId?: string;
   referredByStaffName?: string;
-  drawingDataUrl?: string;
-  referenceImageName?: string;
-  referenceImageDataUrl?: string;
-  acknowledged?: boolean;
-  customerSignatureDataUrl?: string;
-  staffSignatureDataUrl?: string;
-  mediaPaths?: FormMediaPaths;
-  signDate?: string;
   deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
   actualDeliveryDate?: string;
   deliveryNote?: string;
@@ -303,7 +297,6 @@ export interface Invoice {
   customerAddress: string;
   customerEmail?: string;
   additionalDetails?: InvoiceAdditionalDetails;
-  plannedAdvance?: { amount: number; method: string };
   status: 'Draft' | 'Finalized';
   voided?: boolean;
   voidedAt?: string;

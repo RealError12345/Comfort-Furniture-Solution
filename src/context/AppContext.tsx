@@ -39,6 +39,7 @@ import { clearSignedUrlCache } from '../services/storageService';
 import {
   adminReviewAttendanceDb,
   adminSetAttendanceDb,
+  adminSetWeeklyOffDb,
   deleteShowroomDb,
   deleteStoredDocumentDb,
   getCurrentPosition,
@@ -491,6 +492,7 @@ interface AppContextValue extends WorkspaceState {
   unreadAlertCount: number;
   markMyAttendance: (code: string) => Promise<boolean>;
   setAttendanceForStaff: (staffId: string, date: string, status: AttendanceStatus, note: string) => Promise<boolean>;
+  setWeeklyOff: (staffId: string, from: string, days: number[]) => Promise<boolean>;
   reviewAttendance: (id: string, decision: 'approved' | 'rejected', note: string) => Promise<boolean>;
   rememberStoredDocument: (doc: StoredDocument) => void;
   deleteStoredDocument: (docKey: string, reason: string) => Promise<boolean>;
@@ -1669,6 +1671,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const setWeeklyOff = async (staffId: string, from: string, days: number[]): Promise<boolean> => {
+    try {
+      await adminSetWeeklyOffDb(staffId, from, days);
+      await refreshWorkspaceData({ silent: true });
+      showToast('Weekly off days saved.');
+      return true;
+    } catch (err) {
+      showToast(friendlySupabaseError(err, 'Could not save weekly off days.'));
+      return false;
+    }
+  };
+
   const reviewAttendance = async (id: string, decision: 'approved' | 'rejected', note: string): Promise<boolean> => {
     try {
       await adminReviewAttendanceDb(id, decision, note);
@@ -2509,6 +2523,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unreadAlertCount: phase2.notifications.filter((n) => !n.isRead).length,
         markMyAttendance,
         setAttendanceForStaff,
+        setWeeklyOff,
         reviewAttendance,
         rememberStoredDocument,
         deleteStoredDocument,

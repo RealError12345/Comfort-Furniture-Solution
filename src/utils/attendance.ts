@@ -3,7 +3,7 @@ import type { AttendanceDayRow, AttendanceSummaryRow } from './documents/builder
 
 /**
  * Attendance rules (kept in one place so the screen, the PDFs and the tests agree):
- *  - Friday is the weekly off day (change here if the business works a different week).
+ *  - Each staff member has their own weekly off day(s), set by the Admin. Friday until changed.
  *  - A working day counts for a staff member only from the day their account was created, and never in the future.
  *  - A working day with no record is ABSENT. A check-in that the Admin rejected also counts as absent.
  *  - Half day counts as 0.5 present.
@@ -30,7 +30,13 @@ export function weekdayOf(iso: string): number {
 
 export const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export const isWeeklyOff = (iso: string) => WEEKLY_OFF_DAYS.includes(weekdayOf(iso));
+/** The off weekdays in force on a given date (rules are ordered oldest first). */
+export function offDaysOn(iso: string, rules?: StaffMember['weeklyOff']): readonly number[] {
+  const rule = [...(rules || [])].reverse().find((r) => r.from <= iso);
+  return rule ? rule.days : WEEKLY_OFF_DAYS;
+}
+
+export const isWeeklyOff = (iso: string, rules?: StaffMember['weeklyOff']) => offDaysOn(iso, rules).includes(weekdayOf(iso));
 
 /** Every date (YYYY-MM-DD) of a YYYY-MM month. */
 export function daysOfMonth(month: string): string[] {
@@ -40,8 +46,8 @@ export function daysOfMonth(month: string): string[] {
 }
 
 /** Days that count for this person this month: not weekly-off, not before they joined, not in the future. */
-export function expectedDays(month: string, todayIso: string, joinedIso?: string): string[] {
-  return daysOfMonth(month).filter((d) => d <= todayIso && (!joinedIso || d >= joinedIso) && !isWeeklyOff(d));
+export function expectedDays(month: string, todayIso: string, joinedIso?: string, rules?: StaffMember['weeklyOff']): string[] {
+  return daysOfMonth(month).filter((d) => d <= todayIso && (!joinedIso || d >= joinedIso) && !isWeeklyOff(d, rules));
 }
 
 /** What a record counts as, after admin review. */
@@ -52,14 +58,14 @@ export function effectiveStatus(rec: AttendanceRecord | undefined): 'present' | 
 }
 
 export function summarizeStaffMonth(
-  member: Pick<StaffMember, 'id' | 'name' | 'showroomCode' | 'createdAtIso'>,
+  member: Pick<StaffMember, 'id' | 'name' | 'showroomCode' | 'createdAtIso' | 'weeklyOff'>,
   records: AttendanceRecord[],
   month: string,
   todayIso: string
 ): AttendanceSummaryRow {
   const byDate = new Map(records.filter((r) => r.staffId === member.id).map((r) => [r.workDate, r]));
   // Today is not "absent" until the day is over: with no record yet it is simply pending.
-  const days = expectedDays(month, todayIso, member.createdAtIso).filter((d) => d !== todayIso || byDate.has(d));
+  const days = expectedDays(month, todayIso, member.createdAtIso, member.weeklyOff).filter((d) => d !== todayIso || byDate.has(d));
   const row: AttendanceSummaryRow = {
     staffId: member.id,
     name: member.name,
@@ -87,7 +93,7 @@ const STATUS_LABEL = { present: 'Present', half_day: 'Half day', leave: 'On leav
 
 /** Every calendar day of the month for one person, for the staff report and the profile calendar. */
 export function dayByDay(
-  member: Pick<StaffMember, 'id' | 'createdAtIso'>,
+  member: Pick<StaffMember, 'id' | 'createdAtIso' | 'weeklyOff'>,
   records: AttendanceRecord[],
   month: string,
   todayIso: string
@@ -98,7 +104,7 @@ export function dayByDay(
     .map((d) => {
       const weekday = WEEKDAY_NAMES[weekdayOf(d)];
       const rec = byDate.get(d);
-      if (isWeeklyOff(d) && !rec) return { date: d, weekday, label: 'Weekly off', tone: 'neutral' as const, detail: '' };
+      if (isWeeklyOff(d, member.weeklyOff) && !rec) return { date: d, weekday, label: 'Weekly off', tone: 'neutral' as const, detail: '' };
       if (member.createdAtIso && d < member.createdAtIso && !rec) {
         return { date: d, weekday, label: '—', tone: 'neutral' as const, detail: 'Before account was created' };
       }

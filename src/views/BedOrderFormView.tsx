@@ -82,6 +82,8 @@ export const BedOrderFormView: React.FC = () => {
       const nextBed = createDefaultBedForm({
         unitPrice: 0,
         status: 'Unfinished',
+        productName: 'New Custom Bed',
+        signDate: editingInvoice.invoiceDate,
       });
       setEditingInvoice((prev) => {
         if (!prev) return prev;
@@ -96,6 +98,8 @@ export const BedOrderFormView: React.FC = () => {
       const nextSofa = createDefaultSofaForm({
         unitPrice: 0,
         status: 'Unfinished',
+        productName: 'New Custom Sofa',
+        signDate: editingInvoice.invoiceDate,
       });
       setEditingInvoice((prev) => {
         if (!prev) return prev;
@@ -212,8 +216,7 @@ export const BedOrderFormView: React.FC = () => {
                 Unit Price (BDT):
               </span>
               <NumberInput
-                value={bedForm.unitPrice === 0 ? '' : bedForm.unitPrice}
-                placeholder="0"
+                value={bedForm.unitPrice}
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
                 className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
               />
@@ -489,27 +492,23 @@ export const BedOrderFormView: React.FC = () => {
                     className="col-span-8 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
                   />
                 </label>
-                <div className="grid grid-cols-12 items-center">
+                <label className="grid grid-cols-12 items-center">
                   <span className="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
                     Thickness / Width
                   </span>
-                  <div className="col-span-8 grid grid-cols-2 divide-x divide-outline">
-                    <input
-                      type="text"
-                      value={bedForm.bedheadThickness}
-                      placeholder="Thickness"
-                      onChange={(e) => updateForm({ bedheadThickness: e.target.value })}
-                      className="w-full px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
-                    />
-                    <input
-                      type="text"
-                      value={bedForm.bedheadWidth}
-                      placeholder="Width"
-                      onChange={(e) => updateForm({ bedheadWidth: e.target.value })}
-                      className="w-full px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
-                    />
-                  </div>
-                </div>
+                  <input
+                    type="text"
+                    value={`${bedForm.bedheadThickness} / ${bedForm.bedheadWidth}`}
+                    onChange={(e) => {
+                      const [t, w] = e.target.value.split('/').map((s) => s.trim());
+                      updateForm({
+                        bedheadThickness: t || e.target.value,
+                        bedheadWidth: w || bedForm.bedheadWidth,
+                      });
+                    }}
+                    className="col-span-8 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                  />
+                </label>
                 <label className="grid grid-cols-12 items-center">
                   <span className="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
                     Other:
@@ -676,7 +675,7 @@ export const BedOrderFormView: React.FC = () => {
               </div>
               <div className="border border-outline grid grid-cols-3 divide-x divide-outline items-center">
                 <span className="px-3 py-2 font-body text-body-sm text-on-surface">
-                  STORAGE LOCATION
+                  Storage Location (after LYING ON THE BED)
                 </span>
                 <label className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
                   <span className="font-body text-body-sm text-on-surface">LEFT</span>

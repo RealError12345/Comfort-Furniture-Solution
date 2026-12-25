@@ -84,6 +84,8 @@ export const SofaOrderFormView: React.FC = () => {
       const nextSofa = createDefaultSofaForm({
         unitPrice: 0,
         status: 'Unfinished',
+        productName: 'New Custom Sofa',
+        signDate: editingInvoice.invoiceDate,
       });
       setEditingInvoice((prev) => {
         if (!prev) return prev;
@@ -98,6 +100,8 @@ export const SofaOrderFormView: React.FC = () => {
       const nextBed = createDefaultBedForm({
         unitPrice: 0,
         status: 'Unfinished',
+        productName: 'New Custom Bed',
+        signDate: editingInvoice.invoiceDate,
       });
       setEditingInvoice((prev) => {
         if (!prev) return prev;
@@ -214,8 +218,7 @@ export const SofaOrderFormView: React.FC = () => {
                 Unit Price (BDT):
               </span>
               <NumberInput
-                value={sofaForm.unitPrice === 0 ? '' : sofaForm.unitPrice}
-                placeholder="0"
+                value={sofaForm.unitPrice}
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
                 className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
               />
@@ -467,7 +470,7 @@ export const SofaOrderFormView: React.FC = () => {
                 </label>
                 <div className="grid grid-cols-12 items-center">
                   <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
-                    Position
+                    POSITION (VIEWED WHILE SEATED ON SOFA)
                   </span>
                   <div className="col-span-7 px-2.5 py-1.5 flex items-center gap-3">
                     {(['Left', 'Right'] as const).map((pos) => (

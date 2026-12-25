@@ -27,7 +27,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getCurrentPosition, proposeShowroomLocationDb } from '../services/phase2Data';
 import { AttendanceRecord, AttendanceStatus, Showroom } from '../types';
-import { WEEKDAY_NAMES, dayByDay, effectiveStatus, isWeeklyOff, recentMonths, summarizeStaffMonth, todayIsoDhaka, weekdayOf } from '../utils/attendance';
+import { WEEKDAY_NAMES, dayByDay, effectiveStatus, isWeeklyOff, offDaysOn, recentMonths, summarizeStaffMonth, todayIsoDhaka, weekdayOf } from '../utils/attendance';
 import { AttendanceSummaryRow, buildAttendanceStaffDocument, buildAttendanceSummaryDocument } from '../utils/documents/builders';
 
 const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -47,7 +47,8 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
       return null;
     }
   });
-  const off = isWeeklyOff(today);
+  const { staff, activeStaff } = useApp();
+  const off = isWeeklyOff(today, staff.find((s) => s.id === activeStaff.id)?.weeklyOff);
   const needsLocation = showroom.latitude == null;
 
   const submit = async () => {
@@ -132,13 +133,15 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
 /* ------------------------------ Main view ------------------------------ */
 
 export const AttendanceView: React.FC = () => {
-  const { role, staff, showrooms, attendance, activeStaff, activeShowroom, settings, authUser, setAttendanceForStaff, reviewAttendance, phase2Ready } = useApp();
+  const { role, staff, showrooms, attendance, activeStaff, activeShowroom, settings, authUser, setAttendanceForStaff, setWeeklyOff, reviewAttendance, phase2Ready } = useApp();
   const today = todayIsoDhaka();
   const months = useMemo(() => recentMonths(today), [today]);
   const [month, setMonth] = useState(months[0]);
   const [showroomFilter, setShowroomFilter] = useState('ALL');
   const [selectedStaff, setSelectedStaff] = useState<string>('');
-  const [manual, setManual] = useState<{ staffId: string; status: AttendanceStatus; note: string } | null>(null);
+  const [manual, setManual] = useState<{ staffId: string; date: string; status: AttendanceStatus; note: string } | null>(null);
+  const [listDate, setListDate] = useState(today);
+  const [offEdit, setOffEdit] = useState<{ staffId: string; from: string; days: number[] } | null>(null);
 
   const isAdmin = role === 'admin';
   const people = useMemo(
@@ -256,11 +259,12 @@ export const AttendanceView: React.FC = () => {
                       <Td>
                         <p className="font-semibold text-on-surface">{r.name}</p>
                         <p className="text-[12px] text-on-surface-variant">{r.showroomCode}{r.flagged ? ` · ${r.flagged} flagged` : ''}</p>
+                        <p className="text-[12px] text-on-surface-variant">Off: {offDaysOn(today, staff.find((s) => s.id === r.staffId)?.weeklyOff).map((d) => WEEKDAY_NAMES[d].slice(0, 3)).join(', ') || 'none'}</p>
                       </Td>
                       {isAdmin && (
                         <Td nowrap>
                           <StatusBadge tone={t ? STATUS_TONE[effectiveStatus(t)] : 'neutral'}>
-                            {t ? STATUS_TEXT[effectiveStatus(t)] : isWeeklyOff(today) ? 'Off' : 'Not yet'}
+                            {t ? STATUS_TEXT[effectiveStatus(t)] : isWeeklyOff(today, staff.find((s) => s.id === r.staffId)?.weeklyOff) ? 'Off' : 'Not yet'}
                           </StatusBadge>
                         </Td>
                       )}
@@ -272,7 +276,8 @@ export const AttendanceView: React.FC = () => {
                       <Td align="right" nowrap>
                         <div className="inline-flex gap-1.5">
                           {isAdmin && <Button size="sm" onClick={() => setSelectedStaff(r.staffId)}>Days</Button>}
-                          {isAdmin && <Button size="sm" variant="soft" onClick={() => setManual({ staffId: r.staffId, status: 'present', note: '' })}>Set today</Button>}
+                          {isAdmin && <Button size="sm" variant="soft" onClick={() => setManual({ staffId: r.staffId, date: today, status: 'present', note: '' })}>Set today</Button>}
+                          {isAdmin && <Button size="sm" onClick={() => setOffEdit({ staffId: r.staffId, from: today, days: [...offDaysOn(today, staff.find((s) => s.id === r.staffId)?.weeklyOff)] })}>Off days</Button>}
                           <Button size="sm" icon={FileDown} onClick={() => openStaffPdf(r.staffId)}>PDF</Button>
                         </div>
                       </Td>
@@ -285,9 +290,11 @@ export const AttendanceView: React.FC = () => {
         </TableCard>
 
         {manual && isAdmin && (
+          <div ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
           <Card>
-            <CardHeader title={`Set attendance for ${staff.find((s) => s.id === manual.staffId)?.name || ''}`} hint={`Today · ${today}. Recorded as set by Admin.`} icon={CalendarCheck} />
-            <div className="p-5 grid sm:grid-cols-3 gap-3 items-end">
+            <CardHeader title={`Set attendance for ${staff.find((s) => s.id === manual.staffId)?.name || ''}`} hint="Recorded as set by Admin." icon={CalendarCheck} />
+            <div className="p-5 grid sm:grid-cols-4 gap-3 items-end">
+              <Field label="Date"><input type="date" className={inputCls} max={today} value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })} /></Field>
               <Field label="Status">
                 <SelectField value={manual.status} onChange={(e) => setManual({ ...manual, status: e.target.value as AttendanceStatus })}>
                   <option value="present">Present</option>
@@ -298,10 +305,61 @@ export const AttendanceView: React.FC = () => {
               </Field>
               <Field label="Note (optional)"><input className={inputCls} value={manual.note} onChange={(e) => setManual({ ...manual, note: e.target.value })} /></Field>
               <div className="flex gap-2">
-                <Button variant="primary" disabled={!phase2Ready} onClick={async () => { if (await setAttendanceForStaff(manual.staffId, today, manual.status, manual.note)) setManual(null); }}>Save</Button>
+                <Button variant="primary" disabled={!phase2Ready || !manual.date} onClick={async () => { if (await setAttendanceForStaff(manual.staffId, manual.date, manual.status, manual.note)) setManual(null); }}>Save</Button>
                 <Button onClick={() => setManual(null)}>Cancel</Button>
               </div>
             </div>
+          </Card>
+          </div>
+        )}
+
+        {offEdit && isAdmin && (
+          <div ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+            <Card>
+              <CardHeader title={`Weekly off days for ${staff.find((s) => s.id === offEdit.staffId)?.name || ''}`} hint="Dates before the start date keep their old off days." icon={CalendarCheck} />
+              <div className="p-5 flex flex-col gap-3">
+                <div className="flex flex-wrap gap-3">
+                  {WEEKDAY_NAMES.map((name, d) => (
+                    <label key={name} className="flex items-center gap-1.5 text-[13px]">
+                      <input type="checkbox" checked={offEdit.days.includes(d)} onChange={(e) => setOffEdit({ ...offEdit, days: e.target.checked ? [...offEdit.days, d] : offEdit.days.filter((x) => x !== d) })} />
+                      {name}
+                    </label>
+                  ))}
+                </div>
+                <Field label="Starts from"><input type="date" className={inputCls} value={offEdit.from} onChange={(e) => setOffEdit({ ...offEdit, from: e.target.value })} /></Field>
+                <div className="flex gap-2">
+                  <Button variant="primary" disabled={!offEdit.from || offEdit.days.length > 6} onClick={async () => { if (await setWeeklyOff(offEdit.staffId, offEdit.from, offEdit.days)) setOffEdit(null); }}>Save</Button>
+                  <Button onClick={() => setOffEdit(null)}>Cancel</Button>
+                </div>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {isAdmin && (
+          <Card padded={false}>
+            <CardHeader title="Daily list by showroom" hint="Pick any date" icon={CalendarCheck} />
+            <div className="px-5 py-3">
+              <input type="date" aria-label="List date" className={inputCls} max={today} value={listDate} onChange={(e) => setListDate(e.target.value || today)} />
+            </div>
+            {showrooms.filter((x) => people.some((p) => p.showroomCode === x.code)).map((x) => (
+              <div key={x.id}>
+                <p className="px-5 py-2 bg-surface-container-low text-[12.5px] font-semibold text-on-surface">{x.code} · {x.name}</p>
+                <ul className="divide-y divide-outline-variant">
+                  {people.filter((p) => p.showroomCode === x.code).map((p) => {
+                    const rec = attendance.find((a) => a.staffId === p.id && a.workDate === listDate);
+                    const none = isWeeklyOff(listDate, p.weeklyOff) ? 'Weekly off' : p.createdAtIso && listDate < p.createdAtIso ? '—' : listDate === today ? 'Not yet' : 'Absent';
+                    return (
+                      <li key={p.id} className="px-5 py-2.5 flex items-center gap-3 text-[13px]">
+                        <span className="flex-1 min-w-0 truncate">{p.name}</span>
+                        <StatusBadge tone={rec ? STATUS_TONE[effectiveStatus(rec)] : none === 'Absent' ? 'error' : 'neutral'}>{rec ? STATUS_TEXT[effectiveStatus(rec)] : none}</StatusBadge>
+                        <Button size="sm" variant="soft" onClick={() => setManual({ staffId: p.id, date: listDate, status: rec?.status ?? 'present', note: rec?.note ?? '' })}>Set</Button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
           </Card>
         )}
 

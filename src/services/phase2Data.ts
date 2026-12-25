@@ -360,3 +360,8 @@ export async function markNotificationsReadDb(ids: string[], actorId: string): P
     .in('id', ids);
   if (error) throw new Error(error.message);
 }
+
+export async function adminSetWeeklyOffDb(staffId: string, from: string, days: number[]): Promise<void> {
+  const { error } = await supabase.rpc('admin_set_weekly_off', { p_staff_id: staffId, p_from: from, p_days: days });
+  if (error) throw new Error(error.message);
+}

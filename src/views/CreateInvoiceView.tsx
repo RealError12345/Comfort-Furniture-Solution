@@ -1,9 +1,8 @@
 import { getPlannedAdvance, setPlannedAdvance } from '../components/documents/documentStore';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
-import { AlertCircle, ArrowLeft, BedDouble, Check, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Eye, FileCheck2, FileEdit, Lock, PackagePlus, Paperclip, Phone, Plus, Receipt, ReceiptText, Search, ShieldCheck, SlidersHorizontal, Sofa, Trash2, UserPlus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, BedDouble, Check, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Eye, FileCheck2, FileEdit, Lock, PackagePlus, Phone, Plus, Receipt, ReceiptText, Search, ShieldCheck, SlidersHorizontal, Sofa, Trash2, UserPlus } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
-import { FreehandDrawingCanvas, SignaturePad } from '../components/DrawingCanvas';
 import { SelectField } from '../components/ui';
 import { NewCustomerModal } from '../components/NewCustomerModal';
 import { WarrantyDurationInput } from '../components/WarrantyDurationInput';
@@ -108,9 +107,9 @@ export const CreateInvoiceView: React.FC = () => {
         setInitialPaymentAmount(existingPaid);
         setPaymentMethod(editingInvoice.payments[0]?.method || 'Bank Transfer (BEFTN / NPSB)');
       } else {
-        const planned = editingInvoice.plannedAdvance ?? getPlannedAdvance(editingInvoice.id);
+        const planned = getPlannedAdvance(editingInvoice.id);
         setInitialPaymentAmount(planned?.amount ?? 0);
-        setPaymentMethod(planned?.method || 'Bank Transfer (BEFTN / NPSB)');
+        if (planned) setPaymentMethod(planned.method);
       }
       setShowCustomerDropdown(false);
       setHighlightedIndex(-1);
@@ -219,6 +218,7 @@ export const CreateInvoiceView: React.FC = () => {
     const newBed = createDefaultBedForm({
       unitPrice: 0,
       status: 'Unfinished',
+      signDate: editingInvoice.invoiceDate,
     });
     const updated: Invoice = {
       ...editingInvoice,
@@ -233,6 +233,7 @@ export const CreateInvoiceView: React.FC = () => {
     const newSofa = createDefaultSofaForm({
       unitPrice: 0,
       status: 'Unfinished',
+      signDate: editingInvoice.invoiceDate,
     });
     const updated: Invoice = {
       ...editingInvoice,
@@ -491,17 +492,6 @@ export const CreateInvoiceView: React.FC = () => {
           : 'Advance payment received at invoice creation.'),
       recordedBy: editingInvoice.staffName,
     };
-  };
-
-  const setDraftAdvance = (amount: number, method: string = paymentMethod) => {
-    const normalized = Number.isFinite(amount) && amount > 0 ? amount : 0;
-    setInitialPaymentAmount(normalized);
-    setPaymentMethod(method);
-    const nextPlanned = normalized > 0 ? { amount: normalized, method } : undefined;
-    setPlannedAdvance(editingInvoice.id, nextPlanned || null);
-    if (editingInvoice.payments.length === 0) {
-      updateDraft({ plannedAdvance: nextPlanned });
-    }
   };
 
   // Drafts cannot hold real payments, so keep the typed advance for previews until the invoice is finalized.
@@ -1038,22 +1028,8 @@ export const CreateInvoiceView: React.FC = () => {
               const isConfirmingRemove = confirmRemoveFormId === form.id;
               const displayTitle = form.productTitle?.trim() || form.productName;
               const summaryText = isBed
-                ? [
-                    form.productName,
-                    form.bedSize,
-                    form.length || form.width ? `${form.length || '—'} × ${form.width || '—'}` : '',
-                    form.fabricBody,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'Blank Bed Order Form'
-                : [
-                    form.productName,
-                    form.seatingConfig,
-                    form.sofaDetails.size,
-                    form.fabricBody,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'Blank Sofa Order Form';
+                ? `${form.productName} · ${form.bedSize} · ${form.length} × ${form.width} · ${form.fabricBody}`
+                : `${form.productName} · ${form.seatingConfig} · ${form.sofaDetails.size} · ${form.fabricBody}`;
 
               return (
                 <article
@@ -1429,7 +1405,7 @@ export const CreateInvoiceView: React.FC = () => {
                           </label>
                           <label className="flex flex-col gap-1">
                             <span className="text-[11px] font-semibold text-on-surface-variant">
-                              Divan Side
+                              Position (viewed while seated on sofa)
                             </span>
                             <SelectField
                               value={(form as SofaOrderForm).divanSpec.position}
@@ -1821,129 +1797,6 @@ export const CreateInvoiceView: React.FC = () => {
                           </div>
                         );
                       })()}
-
-                      {/* SO Form Sections: Drawing, Reference Photo, Customer Signature & Date, SR Signature */}
-                      <div className="pt-3 border-t border-outline-variant/60 flex flex-col gap-3">
-                        <div className="flex flex-col gap-2">
-                          <FreehandDrawingCanvas
-                            initialDataUrl={item.drawingDataUrl}
-                            drawLabel="Pen"
-                            heightClass="h-44"
-                            onChange={(dataUrl) =>
-                              updateOtherItemFields(item.id, { drawingDataUrl: dataUrl || undefined })
-                            }
-                          />
-                          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 bg-surface-container-low border border-outline-variant rounded-lg">
-                            <div className="flex items-center gap-3 min-w-0">
-                              {item.referenceImageDataUrl ? (
-                                <>
-                                  <img
-                                    src={item.referenceImageDataUrl}
-                                    alt="Reference"
-                                    className="w-10 h-10 object-cover rounded border border-outline-variant shrink-0"
-                                  />
-                                  <span className="text-[12.5px] text-on-surface truncate">
-                                    {item.referenceImageName || 'Reference photo'}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateOtherItemFields(item.id, {
-                                        referenceImageName: undefined,
-                                        referenceImageDataUrl: undefined,
-                                      })
-                                    }
-                                    className="text-[12px] font-semibold text-error hover:underline shrink-0"
-                                  >
-                                    Remove
-                                  </button>
-                                </>
-                              ) : (
-                                <span className="text-[12px] text-on-surface-variant">
-                                  Attach optional reference photo or customer inspiration image
-                                </span>
-                              )}
-                            </div>
-                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary-container text-on-secondary-container text-[12px] font-semibold cursor-pointer hover:opacity-90 shrink-0">
-                              <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              <span>Reference</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (!file) return;
-                                  const reader = new FileReader();
-                                  reader.onload = () => {
-                                    updateOtherItemFields(item.id, {
-                                      referenceImageName: file.name,
-                                      referenceImageDataUrl: String(reader.result || ''),
-                                    });
-                                  };
-                                  reader.readAsDataURL(file);
-                                }}
-                                className="hidden"
-                              />
-                            </label>
-                          </div>
-                        </div>
-
-                        <label className="flex items-start gap-2.5 cursor-pointer">
-                          <span className="text-[12px] text-on-surface">
-                            I hereby confirm that I understand and acknowledge my order. Comfort
-                            Furniture Solution will not take any responsibility for anything outside
-                            the scope of the sales order.
-                          </span>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(item.acknowledged)}
-                            onChange={(e) =>
-                              updateOtherItemFields(item.id, { acknowledged: e.target.checked })
-                            }
-                            className="mt-0.5 rounded-sm border-outline w-4 h-4 shrink-0"
-                          />
-                        </label>
-
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                          <div className="md:col-span-5">
-                            <SignaturePad
-                              label="Customer Signature:"
-                              strokeColor="#142220"
-                              initialDataUrl={item.customerSignatureDataUrl}
-                              onChange={(url) =>
-                                updateOtherItemFields(item.id, {
-                                  customerSignatureDataUrl: url || undefined,
-                                })
-                              }
-                            />
-                          </div>
-                          <div className="md:col-span-2 flex flex-col gap-1">
-                            <input
-                              type="date"
-                              value={item.signDate || ''}
-                              onChange={(e) =>
-                                updateOtherItemFields(item.id, {
-                                  signDate: e.target.value || undefined,
-                                })
-                              }
-                              className="w-full border-0 border-b border-outline bg-transparent px-1 py-1 text-[12.5px] text-on-surface focus:border-primary focus:outline-none"
-                            />
-                            <span className="text-[11.5px] font-medium text-on-surface">Date:</span>
-                          </div>
-                          <div className="md:col-span-5">
-                            <SignaturePad
-                              label="Sales Representative Signature:"
-                              strokeColor="#006A63"
-                              initialDataUrl={item.staffSignatureDataUrl}
-                              onChange={(url) =>
-                                updateOtherItemFields(item.id, {
-                                  staffSignatureDataUrl: url || undefined,
-                                })
-                              }
-                            />
-                          </div>
-                        </div>
-                      </div>
                     </article>
                   );
                 })}
@@ -2140,7 +1993,7 @@ export const CreateInvoiceView: React.FC = () => {
                     <button
                       key={preset.label}
                       type="button"
-                      onClick={() => setDraftAdvance(preset.value)}
+                      onClick={() => setInitialPaymentAmount(preset.value)}
                       className={`px-3 h-8 rounded-lg text-[12px] font-semibold border transition-colors ${
                         preset.active
                           ? 'bg-primary text-on-primary border-transparent'
@@ -2186,18 +2039,18 @@ export const CreateInvoiceView: React.FC = () => {
                     <NumberInput
                       min={0}
                       max={totals.grandTotal > 0 ? totals.grandTotal : undefined}
-                      step="any"
+                      step="100"
                       value={initialPaymentAmount === 0 ? '' : initialPaymentAmount}
                       placeholder="0 (zero advance permitted)"
                       onChange={(e) => {
                         const val = parseFloat(e.target.value);
-                        setDraftAdvance(Number.isNaN(val) ? 0 : val);
+                        setInitialPaymentAmount(Number.isNaN(val) ? 0 : val);
                       }}
                       className={`${inputCls} font-mono font-semibold tabular-nums ${isAdvancePaymentExceeded ? '!border-error' : ''}`}
                     />
                   </Field>
                   <Field label="Payment method">
-                    <SelectField value={paymentMethod} onChange={(e) => setDraftAdvance(initialPaymentAmount, e.target.value)}>
+                    <SelectField value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}>
                       <option>Bank Transfer (BEFTN / NPSB)</option>
                       <option>Card / POS Terminal</option>
                       <option>Cash at Showroom</option>
@@ -2219,7 +2072,7 @@ export const CreateInvoiceView: React.FC = () => {
                       <p>
                         Advance ({formatBDT(initialPaymentAmount)}) can't exceed the grand total ({formatBDT(totals.grandTotal)}).
                       </p>
-                      <button type="button" onClick={() => setDraftAdvance(totals.grandTotal)} className="mt-1.5 font-semibold underline">
+                      <button type="button" onClick={() => setInitialPaymentAmount(totals.grandTotal)} className="mt-1.5 font-semibold underline">
                         Cap to full payment ({formatBDT(totals.grandTotal, 0)})
                       </button>
                     </Notice>
