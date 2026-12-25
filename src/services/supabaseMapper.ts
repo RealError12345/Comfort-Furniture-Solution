@@ -167,6 +167,23 @@ export interface DbInvoiceItemRow {
   delivery_status: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
   actual_delivery_date: string | null;
   delivery_note: string | null;
+  drawing_path?: string | null;
+  reference_image_name?: string | null;
+  reference_image_path?: string | null;
+  acknowledged?: boolean | null;
+  customer_signature_path?: string | null;
+  staff_signature_path?: string | null;
+  sign_date?: string | null;
+}
+
+export interface OtherItemMediaFallback {
+  drawingPath?: string | null;
+  referenceImageName?: string | null;
+  referenceImagePath?: string | null;
+  acknowledged?: boolean | null;
+  customerSignaturePath?: string | null;
+  staffSignaturePath?: string | null;
+  signDate?: string | null;
 }
 
 export interface DbBedOrderFormRow {
@@ -532,23 +549,23 @@ export function mapDbBedOrderForm(
     productNotes: item.product_notes || undefined,
     quantity: Math.max(1, Number(item.quantity) || 1),
     readyStock: Boolean(form?.ready_stock),
-    customised: form ? Boolean(form.customised) : true,
+    customised: form ? Boolean(form.customised) : false,
     unitPrice: num(item.unit_price, 0),
-    bedSize: form?.bed_size ?? 'KING (7/6 ft)',
+    bedSize: form?.bed_size ?? '',
     length: form?.length || '',
     width: form?.width || '',
     sizeNote: form?.size_note || '',
     heightFromFloor: form?.height_from_floor || '',
     legHeight: form?.leg_height || '',
     legType: form?.leg_type || '',
-    bedheadMode: form?.bedhead_mode ?? 'STANDARD',
+    bedheadMode: form?.bedhead_mode ?? '',
     bedheadHeight: form?.bedhead_height || '',
     bedheadThickness: form?.bedhead_thickness || '',
     bedheadDesign: form?.bedhead_design || '',
     bedheadSwing: form?.bedhead_swing || '',
     bedheadWidth: form?.bedhead_width || '',
     bedheadOther: form?.bedhead_other || '',
-    slatMode: form?.slat_mode ?? 'STANDARD',
+    slatMode: form?.slat_mode ?? '',
     slatHeight: form?.slat_height || '',
     slatThickness: form?.slat_thickness || '',
     slatMattressSpace: form?.slat_mattress_space || '',
@@ -557,7 +574,7 @@ export function mapDbBedOrderForm(
     fabricSeat: form?.fabric_seat || '',
     fabricBackCushion: form?.fabric_back_cushion || '',
     fabricSmallCushion: form?.fabric_small_cushion || '',
-    bedStorage: form?.bed_storage ?? 'NO',
+    bedStorage: form?.bed_storage ?? '',
     storageLeft: Boolean(form?.storage_left),
     storageRight: Boolean(form?.storage_right),
     storageLocationNote: form?.storage_location_note || '',
@@ -593,7 +610,7 @@ export function mapDbSofaOrderForm(
     productNotes: item.product_notes || undefined,
     quantity: Math.max(1, Number(item.quantity) || 1),
     readyStock: Boolean(form?.ready_stock),
-    customised: form ? Boolean(form.customised) : true,
+    customised: form ? Boolean(form.customised) : false,
     unitPrice: num(item.unit_price, 0),
     seatingConfig: form?.seating_config || '',
     sofaTypes: Array.isArray(form?.sofa_types) ? form!.sofa_types : [],
@@ -607,9 +624,9 @@ export function mapDbSofaOrderForm(
     divanSpec: {
       length: form?.divan_spec?.length || '',
       width: form?.divan_spec?.width || '',
-      position: form?.divan_spec?.position ?? 'Left',
+      position: form?.divan_spec?.position ?? '',
       corner: form?.divan_spec?.corner || '',
-      seat: form?.divan_spec?.seat ?? 'Single',
+      seat: form?.divan_spec?.seat ?? '',
       note: form?.divan_spec?.note || '',
     },
     seaterRows: Array.isArray(form?.seater_rows) ? form!.seater_rows : [],
@@ -623,7 +640,7 @@ export function mapDbSofaOrderForm(
       legHeight: form?.leg_spec?.legHeight || '',
     },
     foamSpec: {
-      foamType: form?.foam_spec?.foamType ?? 'Foam',
+      foamType: form?.foam_spec?.foamType ?? '',
       note: form?.foam_spec?.note || '',
     },
     cushionSpec: {
@@ -647,7 +664,31 @@ export function mapDbSofaOrderForm(
   };
 }
 
-export function mapDbOtherItem(item: DbInvoiceItemRow): OtherProductItem {
+export function mapDbOtherItem(
+  item: DbInvoiceItemRow,
+  orderMediaUrls: Map<string, string> = new Map(),
+  fallbackMedia?: OtherItemMediaFallback | null
+): OtherProductItem {
+  const mediaRow = {
+    drawing_path: item.drawing_path ?? fallbackMedia?.drawingPath ?? null,
+    reference_image_name: item.reference_image_name ?? fallbackMedia?.referenceImageName ?? null,
+    reference_image_path: item.reference_image_path ?? fallbackMedia?.referenceImagePath ?? null,
+    customer_signature_path: item.customer_signature_path ?? fallbackMedia?.customerSignaturePath ?? null,
+    staff_signature_path: item.staff_signature_path ?? fallbackMedia?.staffSignaturePath ?? null,
+  };
+  const hasMedia = Boolean(
+    mediaRow.drawing_path ||
+      mediaRow.reference_image_name ||
+      mediaRow.reference_image_path ||
+      mediaRow.customer_signature_path ||
+      mediaRow.staff_signature_path
+  );
+  const media = hasMedia
+    ? mapMediaFields(mediaRow, orderMediaUrls)
+    : { mediaPaths: {} as FormMediaPaths };
+  const acknowledged = Boolean(item.acknowledged ?? fallbackMedia?.acknowledged);
+  const signDate = toIsoDateOnly(item.sign_date ?? fallbackMedia?.signDate);
+
   return {
     id: item.id,
     category: item.other_category || 'Other Furniture',
@@ -658,6 +699,9 @@ export function mapDbOtherItem(item: DbInvoiceItemRow): OtherProductItem {
     warrantyMonths: Number(item.warranty_months) || 0,
     referredByStaffId: item.referred_by_staff_id || undefined,
     referredByStaffName: item.referred_by_staff_name || undefined,
+    ...media,
+    ...(acknowledged ? { acknowledged: true } : {}),
+    ...(signDate ? { signDate } : {}),
     deliveryStatus: item.delivery_status || 'Pending',
     actualDeliveryDate: toIsoDateOnly(item.actual_delivery_date) || undefined,
     deliveryNote: item.delivery_note || undefined,
@@ -722,6 +766,37 @@ export function assembleInvoices(params: {
   }
 
   return params.invoices.map((row) => {
+    const rawAdditional =
+      row.additional_details && typeof row.additional_details === 'object'
+        ? (row.additional_details as Record<string, any>)
+        : undefined;
+    const rawOtherMedia =
+      rawAdditional && rawAdditional.__otherMedia && typeof rawAdditional.__otherMedia === 'object'
+        ? (rawAdditional.__otherMedia as Record<string, OtherItemMediaFallback>)
+        : undefined;
+    const rowPayments = paymentsByInvId.get(row.id) || [];
+    const rawPlannedAdvance =
+      row.status === 'Draft' &&
+      rowPayments.length === 0 &&
+      rawAdditional?.plannedAdvance &&
+      typeof rawAdditional.plannedAdvance === 'object' &&
+      Number(rawAdditional.plannedAdvance.amount) > 0
+        ? {
+            amount: Number(rawAdditional.plannedAdvance.amount),
+            method: String(rawAdditional.plannedAdvance.method || 'Bank Transfer (BEFTN / NPSB)'),
+          }
+        : undefined;
+
+    let cleanAdditionalDetails: Record<string, string> | undefined;
+    if (rawAdditional) {
+      const nextDetails: Record<string, string> = {};
+      for (const [key, val] of Object.entries(rawAdditional)) {
+        if (key === 'plannedAdvance' || key === '__otherMedia' || val === undefined || val === null) continue;
+        nextDetails[key] = String(val);
+      }
+      if (Object.keys(nextDetails).length > 0) cleanAdditionalDetails = nextDetails;
+    }
+
     const rowItems = (itemsByInvId.get(row.id) || []).slice().sort((a, b) => a.sort_order - b.sort_order);
     const forms: OrderForm[] = [];
     const otherItems: OtherProductItem[] = [];
@@ -732,7 +807,7 @@ export function assembleInvoices(params: {
       } else if (item.item_kind === 'sofa') {
         forms.push(mapDbSofaOrderForm(item, sofaByItemId.get(item.id), params.orderMediaUrls));
       } else {
-        otherItems.push(mapDbOtherItem(item));
+        otherItems.push(mapDbOtherItem(item, params.orderMediaUrls, rawOtherMedia?.[item.id]));
       }
     }
 
@@ -760,9 +835,8 @@ export function assembleInvoices(params: {
       customerPhone: row.customer_phone_snapshot,
       customerAddress: row.customer_address_snapshot,
       customerEmail: row.customer_email_snapshot || undefined,
-      additionalDetails: row.additional_details && Object.keys(row.additional_details).length > 0
-        ? row.additional_details
-        : undefined,
+      additionalDetails: cleanAdditionalDetails,
+      plannedAdvance: rawPlannedAdvance,
       status: row.status,
       voided: Boolean(row.voided),
       voidedAt: row.voided_at ? formatShortDate(row.voided_at) : undefined,
@@ -773,7 +847,7 @@ export function assembleInvoices(params: {
       deliveryFee: num(row.delivery_fee, 0),
       vatRate: num(row.vat_rate, 0),
       discount: num(row.discount, 0),
-      payments: paymentsByInvId.get(row.id) || [],
+      payments: rowPayments,
       paymentNotes: row.payment_notes || '',
       revisionLog: revisionsByInvId.get(row.id) || [],
       updatedAtIso: row.updated_at || undefined,
@@ -1017,7 +1091,8 @@ export function toDbInvoiceItemPayload(
   item: OrderForm | OtherProductItem,
   invoiceId: string,
   showroomId: string,
-  sortOrder: number
+  sortOrder: number,
+  otherMediaPaths?: FormMediaPaths
 ): Record<string, unknown> {
   if ('formType' in item) {
     return {

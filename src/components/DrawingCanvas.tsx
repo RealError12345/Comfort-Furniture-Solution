@@ -22,26 +22,9 @@ export const FreehandDrawingCanvas: React.FC<FreehandDrawingCanvasProps> = ({
   const [redoStack, setRedoStack] = useState<string[]>([]);
   const isDrawingRef = useRef(false);
 
-  const drawDefaultSketch = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+  const initWhiteCanvas = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, w, h);
-    if (defaultSample === 'bed') {
-      ctx.strokeStyle = '#1B365D';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(w * 0.25, h * 0.18, w * 0.5, h * 0.62);
-      ctx.strokeRect(w * 0.25, h * 0.18, w * 0.5, h * 0.14);
-      ctx.fillStyle = '#006A63';
-      ctx.font = '12px monospace';
-      ctx.fillText('72" W × 84" L (Tufted Headboard 48" H)', w * 0.27, h * 0.9);
-    } else if (defaultSample === 'sofa') {
-      ctx.strokeStyle = '#1B365D';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(w * 0.22, h * 0.22, w * 0.38, h * 0.24);
-      ctx.strokeRect(w * 0.6, h * 0.22, w * 0.16, h * 0.52);
-      ctx.fillStyle = '#006A63';
-      ctx.font = '12px monospace';
-      ctx.fillText('112" W × 68" Left Chaise', w * 0.24, h * 0.86);
-    }
   };
 
   useEffect(() => {
@@ -59,17 +42,14 @@ export const FreehandDrawingCanvas: React.FC<FreehandDrawingCanvasProps> = ({
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, w, h);
+        initWhiteCanvas(ctx, w, h);
         ctx.drawImage(img, 0, 0, w, h);
         setHistory([canvas.toDataURL()]);
       };
       img.src = initialDataUrl;
     } else {
-      drawDefaultSketch(ctx, w, h);
-      const snap = canvas.toDataURL();
-      setHistory([snap]);
-      onChange(snap);
+      initWhiteCanvas(ctx, w, h);
+      setHistory([canvas.toDataURL()]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -120,7 +100,9 @@ export const FreehandDrawingCanvas: React.FC<FreehandDrawingCanvasProps> = ({
     if (!canvas || !ctx) return;
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    pushSnapshot();
+    setHistory([canvas.toDataURL()]);
+    setRedoStack([]);
+    onChange('');
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {

@@ -120,7 +120,9 @@ function summarizeInvoiceChanges(existing: Invoice | undefined, next: Invoice): 
     existing.discount !== next.discount ||
     existing.paymentNotes !== next.paymentNotes ||
     existing.expectedDeliveryDate !== next.expectedDeliveryDate ||
-    existing.invoiceDate !== next.invoiceDate
+    existing.invoiceDate !== next.invoiceDate ||
+    Number(existing.plannedAdvance?.amount || 0) !== Number(next.plannedAdvance?.amount || 0) ||
+    (existing.plannedAdvance?.method || '') !== (next.plannedAdvance?.method || '')
   ) {
     changes.push('financials/dates');
   }
@@ -1067,12 +1069,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? initialAdvancePayment
             : undefined;
 
+        const draftPlannedAdvance =
+          !wasFinalized && !finalize && invoice.payments.length === 0
+            ? initialAdvancePayment && initialAdvancePayment.amount > 0
+              ? {
+                  amount: initialAdvancePayment.amount,
+                  method: initialAdvancePayment.method,
+                }
+              : invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
+              ? invoice.plannedAdvance
+              : undefined
+            : undefined;
+
         const res = await saveInvoiceDb({
           invoice: {
             ...invoice,
             customerId,
             forms: normalizedForms,
             otherItems: normalizedOtherItems,
+            plannedAdvance: draftPlannedAdvance,
           },
           existing,
           showroomId: showroom.id,
