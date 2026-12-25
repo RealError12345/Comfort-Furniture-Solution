@@ -23,7 +23,7 @@ import {
   UserRole,
   WarrantyRecord,
 } from '../types';
-import { computeInvoiceTotals, formatAuditTimestamp, formatShortDate } from '../data/seedData';
+import { computeInvoiceTotals, formatAuditTimestamp, formatShortDate, formatBDT } from '../data/seedData';
 import { canPerformPermission, EphemeralCredentialDigest } from '../services/authContract';
 import {
   findDuplicateCustomersByPhone,
@@ -119,9 +119,7 @@ function summarizeInvoiceChanges(existing: Invoice | undefined, next: Invoice): 
     existing.discount !== next.discount ||
     existing.paymentNotes !== next.paymentNotes ||
     existing.expectedDeliveryDate !== next.expectedDeliveryDate ||
-    existing.invoiceDate !== next.invoiceDate ||
-    Number(existing.plannedAdvance?.amount || 0) !== Number(next.plannedAdvance?.amount || 0) ||
-    (existing.plannedAdvance?.method || '') !== (next.plannedAdvance?.method || '')
+    existing.invoiceDate !== next.invoiceDate
   ) {
     changes.push('financials/dates');
   }
@@ -975,6 +973,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Voided invoices cannot be modified.');
       return null;
     }
+    if (invoice.forms.length + (invoice.otherItems || []).length === 0) {
+      showToast('Add at least one product before saving this invoice.');
+      return null;
+    }
+    if (existing?.status === 'Finalized') {
+      const before = computeInvoiceTotals(existing);
+      const after = computeInvoiceTotals({ ...invoice, payments: existing.payments });
+      if (after.grandTotal < before.grandTotal - 0.01 && before.paidAmount - after.grandTotal > 0.01) {
+        showToast(`Not saved: the new total (${formatBDT(after.grandTotal)}) is less than the amount already paid (${formatBDT(before.paidAmount)}). Reverse the extra payment first.`);
+        return null;
+      }
+    }
 
     const showroom = state.showrooms.find((sr) => sr.code === invoice.showroomCode);
     if (!showroom || !UUID_RE.test(showroom.id)) {
@@ -1055,25 +1065,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? initialAdvancePayment
             : undefined;
 
-        const draftPlannedAdvance =
-          !wasFinalized && !finalize && invoice.payments.length === 0
-            ? initialAdvancePayment && initialAdvancePayment.amount > 0
-              ? {
-                  amount: initialAdvancePayment.amount,
-                  method: initialAdvancePayment.method,
-                }
-              : invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
-              ? invoice.plannedAdvance
-              : undefined
-            : undefined;
-
         const res = await saveInvoiceDb({
           invoice: {
             ...invoice,
             customerId,
             forms: normalizedForms,
             otherItems: normalizedOtherItems,
-            plannedAdvance: draftPlannedAdvance,
           },
           existing,
           showroomId: showroom.id,
