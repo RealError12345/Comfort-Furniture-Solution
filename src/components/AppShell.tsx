@@ -203,7 +203,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     const list: AppNotification[] = [];
 
     scopedInvoices
-      .filter((inv) => inv.deliveryStatus === 'Overdue')
+      .filter((inv) => inv.status === 'Finalized' && !inv.voided && inv.deliveryStatus === 'Overdue')
       .forEach((inv) => {
         list.push({
           id: `overdue-${inv.id}`,
