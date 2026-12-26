@@ -288,7 +288,32 @@ export const CreateInvoiceView: React.FC = () => {
     showToast('Order form removed from draft invoice.');
   };
 
-  const handleAddOtherProduct = (category: OtherProductCategory = 'Dining Table') => {
+  const showElement = (id: string) => {
+    window.setTimeout(() => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-2', 'ring-primary');
+      window.setTimeout(() => el.classList.remove('ring-2', 'ring-primary'), 2500);
+    }, 80);
+  };
+
+  /** The main button adds nothing: it takes staff to the product type buttons. */
+  const handleChooseOtherProduct = () => {
+    showToast('Choose a product type: Dining Table, Almirah, Dressing Table or Other Furniture.');
+    showElement('other-product-picker');
+  };
+
+  const handleAddOtherProduct = (category: OtherProductCategory) => {
+    // A second tap must not create another empty card of the same type.
+    const empty = (editingInvoice?.otherItems || []).find(
+      (i) => i.category === category && !i.productName?.trim() && !i.description?.trim() && !i.unitPrice && !i.drawingDataUrl && !i.referenceImageDataUrl && !i.mediaPaths
+    );
+    if (empty) {
+      showToast(`${category} is already added. Fill in its details.`);
+      showElement(`other-item-${empty.id}`);
+      return;
+    }
     const newItem = createOtherProductItem(category, {
       productName: '',
       description: '',
@@ -304,6 +329,8 @@ export const CreateInvoiceView: React.FC = () => {
           }
         : prev
     );
+    showToast(`${category} added. Fill in its details.`);
+    showElement(`other-item-${newItem.id}`);
   };
 
   const handleAddOtherPreset = (templateId: string) => {
@@ -1016,7 +1043,7 @@ export const CreateInvoiceView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => handleAddOtherProduct('Dining Table')}
+                onClick={handleChooseOtherProduct}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-primary/40 bg-primary-container hover:bg-primary-container-high text-on-primary-container text-[13px] font-semibold transition-colors"
               >
                 <PackagePlus className="w-4 h-4" />
@@ -1532,7 +1559,7 @@ export const CreateInvoiceView: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div id="other-product-picker" className="flex flex-wrap items-center gap-2 rounded-xl p-1">
               <span className="text-[11.5px] font-semibold text-on-surface-variant">Add Direct Item:</span>
               {OTHER_PRODUCT_CATEGORIES.map((category) => (
                 <button
@@ -1543,6 +1570,11 @@ export const CreateInvoiceView: React.FC = () => {
                 >
                   <Plus className="w-3.5 h-3.5 text-primary" />
                   <span>{category}</span>
+                  {otherItemsList.some((i) => i.category === category) && (
+                    <span className="px-1.5 rounded-full bg-primary text-on-solid text-[11px]">
+                      ✓ {otherItemsList.filter((i) => i.category === category).length}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -1560,6 +1592,7 @@ export const CreateInvoiceView: React.FC = () => {
                   return (
                     <article
                       key={item.id}
+                      id={`other-item-${item.id}`}
                       className="rounded-xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">

@@ -48,7 +48,9 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
     }
   });
   const { staff, activeStaff } = useApp();
-  const off = isWeeklyOff(today, staff.find((s) => s.id === activeStaff.id)?.weeklyOff);
+  const myRules = staff.find((s) => s.id === activeStaff.id)?.weeklyOff;
+  const off = isWeeklyOff(today, myRules);
+  const myOffDays = offDaysOn(today, myRules).map((d) => WEEKDAY_NAMES[d]).join(', ') || 'None';
   const needsLocation = showroom.latitude == null;
 
   const submit = async () => {
@@ -86,6 +88,9 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
     <Card>
       <CardHeader title="Today" hint={`${WEEKDAY_NAMES[weekdayOf(today)]}, ${today}`} icon={CalendarCheck} />
       <div className="p-5 flex flex-col gap-4">
+        <p className="text-[13px] text-on-surface">
+          Your weekly off: <strong>{myOffDays}</strong>
+        </p>
         {!phase2Ready && (
           <Notice tone="warning" title="Attendance is not set up yet">
             The latest database update has not been applied yet.
