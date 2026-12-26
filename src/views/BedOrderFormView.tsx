@@ -180,7 +180,7 @@ export const BedOrderFormView: React.FC = () => {
           </div>
 
           {/* Customer Name, Invoice Number & Price Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
             <label className="flex items-center gap-2">
               <span className="font-label text-label-md text-on-surface whitespace-nowrap">
                 Customer Name:
@@ -193,7 +193,7 @@ export const BedOrderFormView: React.FC = () => {
                     prev ? { ...prev, customerName: e.target.value } : prev
                   )
                 }
-                className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 text-body-md text-on-surface focus:border-primary focus:outline-none"
+                className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 text-body-md text-on-surface focus:border-primary focus:outline-none"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -204,7 +204,7 @@ export const BedOrderFormView: React.FC = () => {
                 type="text"
                 value={editingInvoice.invoiceNo}
                 readOnly
-                className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-primary tabular-nums focus:outline-none"
+                className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 font-mono text-mono-md text-primary tabular-nums focus:outline-none"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -215,37 +215,39 @@ export const BedOrderFormView: React.FC = () => {
                 value={bedForm.unitPrice === 0 ? '' : bedForm.unitPrice}
                 placeholder="0"
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
-                className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
+                className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
               />
             </label>
           </div>
 
           {/* Product Type | Product Name | Ready Stock [ ] | Customised [ ] */}
-          <div className="border border-outline overflow-hidden">
-            <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-outline">
-              <label className="md:col-span-4 px-2.5 py-2 flex items-center gap-2">
+          <div className="so-box so-grid">
+            <div className="so-grid grid-cols-1 md:grid-cols-12">
+              <label className="so-cell md:col-span-4 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Type:
                 </span>
                 <input
                   type="text"
                   value={bedForm.productType}
+                  placeholder="e.g. Storage Bed"
                   onChange={(e) => updateForm({ productType: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="md:col-span-4 px-2.5 py-2 flex items-center gap-2">
+              <label className="so-cell md:col-span-4 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Name:
                 </span>
                 <input
                   type="text"
                   value={bedForm.productName}
+                  placeholder="e.g. Royal King Bed"
                   onChange={(e) => updateForm({ productName: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <div className="md:col-span-4 px-3 py-2 flex items-center justify-around gap-4">
+              <div className="so-cell md:col-span-4 px-3 py-2.5 flex items-center justify-around gap-4">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <span className="font-label text-label-sm text-on-surface">Ready Stock</span>
                   <input
@@ -266,8 +268,8 @@ export const BedOrderFormView: React.FC = () => {
                 </label>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-outline border-t border-outline bg-surface-container-low">
-              <label className="md:col-span-5 px-2.5 py-2 flex items-center gap-2">
+            <div className="so-grid grid-cols-1 md:grid-cols-12">
+              <label className="so-label-cell md:col-span-5 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Title:
                 </span>
@@ -276,10 +278,10 @@ export const BedOrderFormView: React.FC = () => {
                   value={bedForm.productTitle || ''}
                   onChange={(e) => updateForm({ productTitle: e.target.value })}
                   placeholder="Optional custom display title..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="md:col-span-2 px-2.5 py-2 flex items-center gap-2">
+              <label className="so-label-cell md:col-span-2 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Qty:
                 </span>
@@ -289,10 +291,10 @@ export const BedOrderFormView: React.FC = () => {
                   onChange={(e) =>
                     updateForm({ quantity: Math.max(1, parseInt(e.target.value, 10) || 1) })
                   }
-                  className="w-full border-0 bg-transparent p-0 font-mono text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-body-sm text-on-surface focus:outline-none"
                 />
               </label>
-              <label className="md:col-span-5 px-2.5 py-2 flex items-center gap-2">
+              <label className="so-label-cell md:col-span-5 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Description:
                 </span>
@@ -301,12 +303,12 @@ export const BedOrderFormView: React.FC = () => {
                   value={bedForm.description || ''}
                   onChange={(e) => updateForm({ description: e.target.value })}
                   placeholder="Design / finish summary..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-outline border-t border-outline">
-              <label className="px-2.5 py-2 flex items-center gap-2">
+            <div className="so-grid grid-cols-1 md:grid-cols-2">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Additional Specs:
                 </span>
@@ -315,10 +317,10 @@ export const BedOrderFormView: React.FC = () => {
                   value={bedForm.additionalSpecs || ''}
                   onChange={(e) => updateForm({ additionalSpecs: e.target.value })}
                   placeholder="Custom joinery, hydraulic rating, fabric stitching..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-2">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Notes:
                 </span>
@@ -327,7 +329,7 @@ export const BedOrderFormView: React.FC = () => {
                   value={bedForm.productNotes || ''}
                   onChange={(e) => updateForm({ productNotes: e.target.value })}
                   placeholder="Agreed pre-print notes..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
             </div>
@@ -343,21 +345,21 @@ export const BedOrderFormView: React.FC = () => {
 
           {/* SECTION: BED SIZE */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">BED SIZE</h2>
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">BED SIZE</h2>
             </div>
-            <div className="border border-outline grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-outline">
+            <div className="so-box so-grid grid-cols-2 sm:grid-cols-4">
               {(['KING (7/6 ft)', 'QUEEN (7/5 ft)', 'DOUBLE', 'CUSTOMISED'] as const).map((sz) => (
                 <label
                   key={sz}
-                  className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low"
+                  className="so-cell px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low"
                 >
                   <span className="font-body text-body-sm text-on-surface">{sz}</span>
                   <input
                     type="checkbox"
                     checked={bedForm.bedSize === sz}
                     onChange={() => updateForm({ bedSize: bedForm.bedSize === sz ? '' : sz })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
               ))}
@@ -366,81 +368,87 @@ export const BedOrderFormView: React.FC = () => {
 
           {/* SECTION: BED SIZE CUSTOMISATION DETAILS */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">
                 BED SIZE CUSTOMISATION DETAILS
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Left Table: Length, Width, Note: */}
-              <div className="border border-outline divide-y divide-outline">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Length
                   </span>
                   <input
                     type="text"
                     value={bedForm.length}
+                    placeholder="e.g. 84 in"
                     onChange={(e) => updateForm({ length: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Width
                   </span>
                   <input
                     type="text"
                     value={bedForm.width}
+                    placeholder="e.g. 72 in"
                     onChange={(e) => updateForm({ width: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Note:
                   </span>
                   <input
                     type="text"
                     value={bedForm.sizeNote}
+                    placeholder="Optional note"
                     onChange={(e) => updateForm({ sizeNote: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
               {/* Right Table: Height (from the floor), Leg Height, Leg Type */}
-              <div className="border border-outline divide-y divide-outline">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Height (from the floor)
                   </span>
                   <input
                     type="text"
                     value={bedForm.heightFromFloor}
+                    placeholder="e.g. 14 in"
                     onChange={(e) => updateForm({ heightFromFloor: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Leg Height
                   </span>
                   <input
                     type="text"
                     value={bedForm.legHeight}
+                    placeholder="e.g. 4 in"
                     onChange={(e) => updateForm({ legHeight: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Leg Type
                   </span>
                   <input
                     type="text"
                     value={bedForm.legType}
+                    placeholder="e.g. SS / Wood"
                     onChange={(e) => updateForm({ legType: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
@@ -448,77 +456,79 @@ export const BedOrderFormView: React.FC = () => {
           </div>
 
           {/* SECTION: BEDHEAD SIZE & Slat | (হাইসা) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Left: BEDHEAD SIZE + BEDHEAD CUSTOMISATION DETAILS */}
             <div className="flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-md text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-md text-primary tracking-wider">
                   BEDHEAD SIZE
                 </h2>
               </div>
-              <div className="border border-outline grid grid-cols-2 divide-x divide-outline">
+              <div className="so-box so-grid grid-cols-2">
                 {(['STANDARD', 'CUSTOMISED'] as const).map((mode) => (
                   <label
                     key={mode}
-                    className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low"
+                    className="so-cell px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low"
                   >
                     <span className="font-body text-body-sm text-on-surface">{mode}</span>
                     <input
                       type="checkbox"
                       checked={bedForm.bedheadMode === mode}
                       onChange={() => updateForm({ bedheadMode: bedForm.bedheadMode === mode ? '' : mode })}
-                      className="rounded-sm border-outline w-4 h-4"
+                      className="rounded-sm border-outline w-4 h-4 shrink-0"
                     />
                   </label>
                 ))}
               </div>
-              <div className="text-center py-1 mt-1">
-                <h3 className="font-label text-label-sm text-primary">
+              <div className="text-center mt-3 mb-2">
+                <h3 className="font-label text-label-sm text-primary tracking-wider">
                   BEDHEAD CUSTOMISATION DETAILS
                 </h3>
               </div>
-              <div className="border border-outline divide-y divide-outline">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Height
                   </span>
                   <input
                     type="text"
                     value={bedForm.bedheadHeight}
+                    placeholder="e.g. 42 in"
                     onChange={(e) => updateForm({ bedheadHeight: e.target.value })}
-                    className="col-span-8 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-8 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <div className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <div className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Thickness / Width
                   </span>
-                  <div className="col-span-8 grid grid-cols-2 divide-x divide-outline">
+                  <div className="so-grid col-span-8 grid-cols-2">
                     <input
                       type="text"
                       value={bedForm.bedheadThickness}
                       placeholder="Thickness"
                       onChange={(e) => updateForm({ bedheadThickness: e.target.value })}
-                      className="w-full px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                      className="so-cell w-full px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                     />
                     <input
                       type="text"
                       value={bedForm.bedheadWidth}
                       placeholder="Width"
                       onChange={(e) => updateForm({ bedheadWidth: e.target.value })}
-                      className="w-full px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                      className="so-cell w-full px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                     />
                   </div>
                 </div>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Other:
                   </span>
                   <input
                     type="text"
                     value={bedForm.bedheadOther}
+                    placeholder="Optional note"
                     onChange={(e) => updateForm({ bedheadOther: e.target.value })}
-                    className="col-span-8 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-8 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
@@ -526,64 +536,67 @@ export const BedOrderFormView: React.FC = () => {
 
             {/* Right: Slat | (হাইসা) + Slat | (হাইসা) CUSTOMISATION DETAILS */}
             <div className="flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-md text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-md text-primary tracking-wider">
                   Slat | (হাইসা)
                 </h2>
               </div>
-              <div className="border border-outline grid grid-cols-2 divide-x divide-outline">
+              <div className="so-box so-grid grid-cols-2">
                 {(['STANDARD', 'CUSTOMISED'] as const).map((mode) => (
                   <label
                     key={mode}
-                    className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low"
+                    className="so-cell px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low"
                   >
                     <span className="font-body text-body-sm text-on-surface">{mode}</span>
                     <input
                       type="checkbox"
                       checked={bedForm.slatMode === mode}
                       onChange={() => updateForm({ slatMode: bedForm.slatMode === mode ? '' : mode })}
-                      className="rounded-sm border-outline w-4 h-4"
+                      className="rounded-sm border-outline w-4 h-4 shrink-0"
                     />
                   </label>
                 ))}
               </div>
-              <div className="text-center py-1 mt-1">
-                <h3 className="font-label text-label-sm text-primary">
+              <div className="text-center mt-3 mb-2">
+                <h3 className="font-label text-label-sm text-primary tracking-wider">
                   Slat | (হাইসা) CUSTOMISATION DETAILS
                 </h3>
               </div>
-              <div className="border border-outline divide-y divide-outline">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Height (from the floor)
                   </span>
                   <input
                     type="text"
                     value={bedForm.slatHeight}
+                    placeholder="e.g. 14 in"
                     onChange={(e) => updateForm({ slatHeight: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Mattress Space
                   </span>
                   <input
                     type="text"
                     value={bedForm.slatMattressSpace}
+                    placeholder="e.g. 4 in"
                     onChange={(e) => updateForm({ slatMattressSpace: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-3 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Other:
                   </span>
                   <input
                     type="text"
                     value={bedForm.slatOther}
+                    placeholder="Optional note"
                     onChange={(e) => updateForm({ slatOther: e.target.value })}
-                    className="col-span-7 px-3 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
@@ -592,108 +605,114 @@ export const BedOrderFormView: React.FC = () => {
 
           {/* SECTION: FABRIC DETAILS */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">
                 FABRIC DETAILS
               </h2>
             </div>
-            <div className="border border-outline grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-outline">
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+            <div className="so-box so-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   BODY:
                 </span>
                 <input
                   type="text"
                   value={bedForm.fabricBody}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricBody: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   SEAT:
                 </span>
                 <input
                   type="text"
                   value={bedForm.fabricSeat}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricSeat: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
-                  BACK CUSHON:
+                  BACK CUSHION:
                 </span>
                 <input
                   type="text"
                   value={bedForm.fabricBackCushion}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricBackCushion: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
-                  SMALL CUSHON:
+                  SMALL CUSHION:
                 </span>
                 <input
                   type="text"
                   value={bedForm.fabricSmallCushion}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricSmallCushion: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
             </div>
           </div>
 
-          {/* SECTION: STORAGE SPACIFICATION */}
+          {/* SECTION: STORAGE SPECIFICATION */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">
-                STORAGE SPACIFICATION
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">
+                STORAGE SPECIFICATION
               </h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="border border-outline grid grid-cols-3 divide-x divide-outline items-center">
-                <span className="px-3 py-2 font-body text-body-sm text-on-surface">BED STORAGE</span>
-                <label className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="so-box so-grid grid-cols-3 items-stretch">
+                <span className="so-label-cell px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
+                  BED STORAGE
+                </span>
+                <label className="so-cell px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
                   <span className="font-body text-body-sm text-on-surface">YES</span>
                   <input
                     type="checkbox"
                     checked={bedForm.bedStorage === 'YES'}
                     onChange={() => updateForm({ bedStorage: bedForm.bedStorage === 'YES' ? '' : 'YES' })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
-                <label className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <label className="so-cell px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
                   <span className="font-body text-body-sm text-on-surface">NO</span>
                   <input
                     type="checkbox"
                     checked={bedForm.bedStorage === 'NO'}
                     onChange={() => updateForm({ bedStorage: bedForm.bedStorage === 'NO' ? '' : 'NO' })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
               </div>
-              <div className="border border-outline grid grid-cols-3 divide-x divide-outline items-center">
-                <span className="px-3 py-2 font-body text-body-sm text-on-surface">
+              <div className="so-box so-grid grid-cols-12 items-stretch">
+                <span className="so-label-cell col-span-6 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                   Storage Location (after LYING ON THE BED)
                 </span>
-                <label className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <label className="so-cell col-span-3 px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
                   <span className="font-body text-body-sm text-on-surface">LEFT</span>
                   <input
                     type="checkbox"
                     checked={bedForm.storageLeft}
                     onChange={(e) => updateForm({ storageLeft: e.target.checked })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
-                <label className="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <label className="so-cell col-span-3 px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
                   <span className="font-body text-body-sm text-on-surface">RIGHT</span>
                   <input
                     type="checkbox"
                     checked={bedForm.storageRight}
                     onChange={(e) => updateForm({ storageRight: e.target.checked })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
               </div>

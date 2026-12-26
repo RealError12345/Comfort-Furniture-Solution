@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CalendarCheck, FileDown, MapPin, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { CalendarCheck, Crosshair, ExternalLink, FileDown, MapPin, ShieldAlert, ShieldCheck, Store } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { openAdhocPreview } from '../components/documents/documentStore';
 import {
@@ -27,7 +27,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getCurrentPosition, proposeShowroomLocationDb } from '../services/phase2Data';
 import { AttendanceRecord, AttendanceStatus, Showroom } from '../types';
-import { WEEKDAY_NAMES, dayByDay, effectiveStatus, isWeeklyOff, offDaysOn, recentMonths, summarizeStaffMonth, todayIsoDhaka, weekdayOf } from '../utils/attendance';
+import { WEEKDAY_NAMES, dayByDay, effectiveStatus, isWeeklyOff, offDaysOn, parseCoordinatesInput, recentMonths, summarizeStaffMonth, todayIsoDhaka, validateShowroomLocationInput, weekdayOf } from '../utils/attendance';
 import { AttendanceSummaryRow, buildAttendanceStaffDocument, buildAttendanceSummaryDocument } from '../utils/documents/builders';
 
 const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -103,8 +103,8 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
                 {voted} Attendance switches on once another staff member, on their own phone, confirms from inside the showroom. Nothing more to do on your side.
               </Notice>
             )}
-            <Notice tone="info" title="One-time showroom setup">
-              The showroom's position is not saved yet. While you are inside {showroom.name}, press the button below. Once two staff members have done it from the showroom, attendance switches on for everyone.
+            <Notice tone="info" title="Showroom location setup required">
+              The GPS location for {showroom.name} has not been set yet. Ask the Central Admin to set its Latitude &amp; Longitude in Attendance, or two staff members inside the showroom can confirm it below.
             </Notice>
             <div>
               <Button icon={MapPin} variant="primary" disabled={busy || !phase2Ready} onClick={() => void confirmLocation()}>
@@ -126,6 +126,209 @@ const MarkPresentCard: React.FC<{ today: string; mine?: AttendanceRecord; showro
           </div>
         )}
       </div>
+    </Card>
+  );
+};
+
+/* ------------------------------ Admin: branch GPS locations ------------------------------ */
+
+const ShowroomLocationsCard: React.FC = () => {
+  const { showrooms, saveShowroomLocation, resetShowroomLocation, phase2Ready, showToast } = useApp();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [latInput, setLatInput] = useState('');
+  const [lngInput, setLngInput] = useState('');
+  const [radiusInput, setRadiusInput] = useState('150');
+  const [savingLoc, setSavingLoc] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+
+  const openEditor = (sr: Showroom) => {
+    if (editingId === sr.id) {
+      setEditingId(null);
+      return;
+    }
+    setEditingId(sr.id);
+    setLatInput(sr.latitude != null ? String(sr.latitude) : '');
+    setLngInput(sr.longitude != null ? String(sr.longitude) : '');
+    setRadiusInput(String(sr.geofenceRadiusM ?? 150));
+  };
+
+  const handleLatChange = (val: string) => {
+    const parsed = parseCoordinatesInput(val);
+    if (parsed && /[,/@]/.test(val)) {
+      setLatInput(String(parsed.latitude));
+      setLngInput(String(parsed.longitude));
+      return;
+    }
+    setLatInput(val);
+  };
+
+  const fillFromCurrentGps = async () => {
+    setLocatingGps(true);
+    try {
+      const fix = await getCurrentPosition();
+      setLatInput(fix.latitude.toFixed(6));
+      setLngInput(fix.longitude.toFixed(6));
+      showToast(`Captured current GPS (±${Math.round(fix.accuracy)} m). Click Save location to apply.`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not read GPS location.');
+    } finally {
+      setLocatingGps(false);
+    }
+  };
+
+  const handleSave = async (sr: Showroom) => {
+    const check = validateShowroomLocationInput(latInput, lngInput, radiusInput);
+    if (!check.ok) {
+      showToast(check.error);
+      return;
+    }
+    setSavingLoc(true);
+    const ok = await saveShowroomLocation({
+      showroomId: sr.id,
+      latitude: check.latitude,
+      longitude: check.longitude,
+      radiusM: check.radiusM,
+      codeRequired: false,
+    });
+    setSavingLoc(false);
+    if (ok) {
+      setEditingId(null);
+    }
+  };
+
+  return (
+    <Card padded={false}>
+      <CardHeader
+        title="Showroom branch locations (Attendance geofence)"
+        hint="Set Latitude & Longitude for each showroom so staff attendance checks within range (default 150 m)."
+        icon={Store}
+      />
+      <ul className="divide-y divide-outline-variant">
+        {showrooms.map((sr) => {
+          const isSet = sr.latitude != null && sr.longitude != null;
+          const isEditing = editingId === sr.id;
+          return (
+            <li key={sr.id} className="px-5 py-3.5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-[13.5px] text-on-surface">
+                      {sr.code} · {sr.name}
+                    </span>
+                    <StatusBadge tone={isSet ? 'success' : 'warning'} dot={false}>
+                      {isSet ? `GPS set · ${sr.geofenceRadiusM ?? 150} m` : 'Location not set'}
+                    </StatusBadge>
+                    {sr.status !== 'Active' && (
+                      <StatusBadge tone="neutral" dot={false}>Inactive</StatusBadge>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-on-surface-variant mt-0.5 truncate">
+                    {isSet
+                      ? `Lat: ${sr.latitude!.toFixed(6)}, Lng: ${sr.longitude!.toFixed(6)} · ${sr.address}`
+                      : `${sr.address} — Set Latitude & Longitude so staff can mark attendance here.`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {isSet && (
+                    <a
+                      href={`https://www.google.com/maps?q=${sr.latitude},${sr.longitude}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-outline text-[12px] font-semibold text-primary hover:bg-primary-container"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Map
+                    </a>
+                  )}
+                  <Button
+                    size="sm"
+                    variant={isSet ? 'ghost' : 'primary'}
+                    icon={MapPin}
+                    disabled={!phase2Ready}
+                    onClick={() => openEditor(sr)}
+                  >
+                    {isEditing ? 'Close' : isSet ? 'Edit location' : 'Set location'}
+                  </Button>
+                </div>
+              </div>
+
+              {isEditing && (
+                <div className="rounded-xl border border-outline bg-surface-container-low p-4 flex flex-col gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Field label="Latitude (or paste lat, lng / Maps URL)">
+                      <input
+                        type="text"
+                        value={latInput}
+                        onChange={(e) => handleLatChange(e.target.value)}
+                        placeholder="e.g. 23.792500"
+                        className={`${inputCls} font-mono text-[13px]`}
+                      />
+                    </Field>
+                    <Field label="Longitude">
+                      <input
+                        type="text"
+                        value={lngInput}
+                        onChange={(e) => setLngInput(e.target.value)}
+                        placeholder="e.g. 90.407800"
+                        className={`${inputCls} font-mono text-[13px]`}
+                      />
+                    </Field>
+                    <Field label="Allowed range (meters)">
+                      <input
+                        type="number"
+                        min={30}
+                        max={2000}
+                        value={radiusInput}
+                        onChange={(e) => setRadiusInput(e.target.value)}
+                        placeholder="150"
+                        className={`${inputCls} font-mono text-[13px]`}
+                      />
+                    </Field>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Button
+                      size="sm"
+                      icon={Crosshair}
+                      disabled={locatingGps || savingLoc}
+                      onClick={() => void fillFromCurrentGps()}
+                    >
+                      {locatingGps ? 'Reading GPS…' : 'Use my current GPS'}
+                    </Button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isSet && (
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          disabled={savingLoc}
+                          onClick={async () => {
+                            setSavingLoc(true);
+                            const ok = await resetShowroomLocation(sr.id);
+                            setSavingLoc(false);
+                            if (ok) setEditingId(null);
+                          }}
+                        >
+                          Clear location
+                        </Button>
+                      )}
+                      <Button size="sm" onClick={() => setEditingId(null)}>
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={savingLoc}
+                        onClick={() => void handleSave(sr)}
+                      >
+                        {savingLoc ? 'Saving…' : 'Save location'}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 };
@@ -205,6 +408,8 @@ export const AttendanceView: React.FC = () => {
             </ul>
           </Card>
         )}
+
+        {isAdmin && <ShowroomLocationsCard />}
 
         <div className="flex flex-wrap items-center gap-2.5">
           <SelectField wrapperClassName="w-full sm:w-52" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>

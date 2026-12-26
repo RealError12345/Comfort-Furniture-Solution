@@ -141,3 +141,39 @@ export function recentMonths(todayIso: string, count = 13): string[] {
   }
   return out;
 }
+
+/**
+ * Extracts a (latitude, longitude) pair from pasted "lat, lng" text or common Google Maps URLs.
+ * Returns null if the string does not contain two valid geographic numbers.
+ */
+export function parseCoordinatesInput(raw: string): { latitude: number; longitude: number } | null {
+  const text = (raw || '').trim();
+  if (!text) return null;
+  const pairMatch = text.match(/(-?\d{1,3}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if (!pairMatch) return null;
+  const latitude = Number(pairMatch[1]);
+  const longitude = Number(pairMatch[2]);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  return { latitude, longitude };
+}
+
+export function validateShowroomLocationInput(
+  latRaw: string,
+  lngRaw: string,
+  radiusRaw: string
+): { ok: true; latitude: number; longitude: number; radiusM: number } | { ok: false; error: string } {
+  const latitude = Number((latRaw || '').trim());
+  const longitude = Number((lngRaw || '').trim());
+  if (latRaw.trim() === '' || !Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
+    return { ok: false, error: 'Enter a valid latitude between -90 and 90 (e.g. 23.7925).' };
+  }
+  if (lngRaw.trim() === '' || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return { ok: false, error: 'Enter a valid longitude between -180 and 180 (e.g. 90.4078).' };
+  }
+  const parsedRadius = radiusRaw.trim() === '' ? 150 : Math.round(Number(radiusRaw));
+  if (!Number.isFinite(parsedRadius) || parsedRadius < 30 || parsedRadius > 2000) {
+    return { ok: false, error: 'Allowed attendance range must be between 30 and 2000 meters.' };
+  }
+  return { ok: true, latitude, longitude, radiusM: parsedRadius };
+}

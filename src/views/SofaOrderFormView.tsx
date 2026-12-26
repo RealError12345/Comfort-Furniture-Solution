@@ -161,7 +161,7 @@ export const SofaOrderFormView: React.FC = () => {
             e.preventDefault();
             handleSaveAndContinue('return');
           }}
-          className="saas-card p-5 lg:p-8 flex flex-col gap-5 shadow-[var(--shadow-sm)]"
+          className="saas-card p-5 sm:p-6 lg:p-8 flex flex-col gap-6 shadow-[var(--shadow-sm)]"
         >
           {/* Form Banner Header (exact paper top band) */}
           <div className="flex items-start justify-between gap-4">
@@ -182,7 +182,7 @@ export const SofaOrderFormView: React.FC = () => {
           </div>
 
           {/* Customer Name, Invoice Number & Unit Price Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
             <label className="flex items-center gap-2">
               <span className="font-label text-label-md text-on-surface whitespace-nowrap">
                 Customer Name:
@@ -195,7 +195,7 @@ export const SofaOrderFormView: React.FC = () => {
                     prev ? { ...prev, customerName: e.target.value } : prev
                   )
                 }
-                className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 text-body-md text-on-surface focus:border-primary focus:outline-none"
+                className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 text-body-md text-on-surface focus:border-primary focus:outline-none"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -206,7 +206,7 @@ export const SofaOrderFormView: React.FC = () => {
                 type="text"
                 value={editingInvoice.invoiceNo}
                 readOnly
-                className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-primary tabular-nums focus:outline-none"
+                className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 font-mono text-mono-md text-primary tabular-nums focus:outline-none"
               />
             </label>
             <label className="flex items-center gap-2">
@@ -217,44 +217,46 @@ export const SofaOrderFormView: React.FC = () => {
                 value={sofaForm.unitPrice === 0 ? '' : sofaForm.unitPrice}
                 placeholder="0"
                 onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
-                className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
+                className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
               />
             </label>
           </div>
 
           {/* Product Type | Product Name | Ready Stock [ ] | Customized [ ] */}
-          <div className="border border-outline overflow-hidden">
-            <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-outline">
-              <label className="md:col-span-4 px-2.5 py-2 flex items-center gap-2">
+          <div className="so-box so-grid">
+            <div className="so-grid grid-cols-1 md:grid-cols-12">
+              <label className="so-cell md:col-span-4 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Type:
                 </span>
                 <input
                   type="text"
                   value={sofaForm.productType}
+                  placeholder="e.g. L-Shape Sofa"
                   onChange={(e) => updateForm({ productType: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="md:col-span-4 px-2.5 py-2 flex items-center gap-2">
+              <label className="so-cell md:col-span-4 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Name:
                 </span>
                 <input
                   type="text"
                   value={sofaForm.productName}
+                  placeholder="e.g. Venetian Lounge"
                   onChange={(e) => updateForm({ productName: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <div className="md:col-span-4 px-3 py-2 flex items-center justify-around gap-4">
+              <div className="so-cell md:col-span-4 px-3 py-2.5 flex items-center justify-around gap-4">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <span className="font-label text-label-sm text-on-surface">Ready Stock</span>
                   <input
                     type="checkbox"
                     checked={sofaForm.readyStock}
                     onChange={(e) => updateForm({ readyStock: e.target.checked })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
                 <label className="inline-flex items-center gap-2 cursor-pointer">
@@ -263,13 +265,13 @@ export const SofaOrderFormView: React.FC = () => {
                     type="checkbox"
                     checked={sofaForm.customised}
                     onChange={(e) => updateForm({ customised: e.target.checked })}
-                    className="rounded-sm border-outline w-4 h-4"
+                    className="rounded-sm border-outline w-4 h-4 shrink-0"
                   />
                 </label>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-outline border-t border-outline bg-surface-container-low">
-              <label className="md:col-span-5 px-2.5 py-2 flex items-center gap-2">
+            <div className="so-grid grid-cols-1 md:grid-cols-12">
+              <label className="so-label-cell md:col-span-5 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Title:
                 </span>
@@ -278,10 +280,10 @@ export const SofaOrderFormView: React.FC = () => {
                   value={sofaForm.productTitle || ''}
                   onChange={(e) => updateForm({ productTitle: e.target.value })}
                   placeholder="Optional custom display title..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="md:col-span-2 px-2.5 py-2 flex items-center gap-2">
+              <label className="so-label-cell md:col-span-2 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Qty:
                 </span>
@@ -291,10 +293,10 @@ export const SofaOrderFormView: React.FC = () => {
                   onChange={(e) =>
                     updateForm({ quantity: Math.max(1, parseInt(e.target.value, 10) || 1) })
                   }
-                  className="w-full border-0 bg-transparent p-0 font-mono text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-body-sm text-on-surface focus:outline-none"
                 />
               </label>
-              <label className="md:col-span-5 px-2.5 py-2 flex items-center gap-2">
+              <label className="so-label-cell md:col-span-5 px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Description:
                 </span>
@@ -303,12 +305,12 @@ export const SofaOrderFormView: React.FC = () => {
                   value={sofaForm.description || ''}
                   onChange={(e) => updateForm({ description: e.target.value })}
                   placeholder="Seating / upholstery summary..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-outline border-t border-outline">
-              <label className="px-2.5 py-2 flex items-center gap-2">
+            <div className="so-grid grid-cols-1 md:grid-cols-2">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Additional Specs:
                 </span>
@@ -317,10 +319,10 @@ export const SofaOrderFormView: React.FC = () => {
                   value={sofaForm.additionalSpecs || ''}
                   onChange={(e) => updateForm({ additionalSpecs: e.target.value })}
                   placeholder="Custom piping, modular clamps, wood polish..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-2">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   Product Notes:
                 </span>
@@ -329,7 +331,7 @@ export const SofaOrderFormView: React.FC = () => {
                   value={sofaForm.productNotes || ''}
                   onChange={(e) => updateForm({ productNotes: e.target.value })}
                   placeholder="Agreed pre-print notes..."
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
             </div>
@@ -345,15 +347,15 @@ export const SofaOrderFormView: React.FC = () => {
 
           {/* SECTION: SOFA/COUCH/LOUNGE TYPE (6 types with Qnt:) */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">
                 SOFA/COUCH/LOUNGE TYPE
               </h2>
             </div>
-            <div className="border border-outline grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-outline">
+            <div className="so-box so-grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
               {sofaForm.sofaTypes.map((st, idx) => (
-                <div key={st.key} className="flex flex-col divide-y divide-outline">
-                  <label className="px-2.5 py-2 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
+                <div key={st.key} className="so-grid">
+                  <label className="so-label-cell px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-container-low">
                     <span className="font-label text-label-sm text-on-surface">{st.label}</span>
                     <input
                       type="checkbox"
@@ -364,21 +366,22 @@ export const SofaOrderFormView: React.FC = () => {
                         );
                         updateForm({ sofaTypes: next });
                       }}
-                      className="rounded-sm border-outline w-4 h-4"
+                      className="rounded-sm border-outline w-4 h-4 shrink-0"
                     />
                   </label>
-                  <label className="px-2.5 py-1.5 flex items-center gap-1.5">
-                    <span className="font-body text-body-sm text-on-surface">Qnt:</span>
+                  <label className="so-cell px-3 py-2 flex items-center gap-1.5">
+                    <span className="font-body text-body-sm text-on-surface shrink-0">Qnt:</span>
                     <input
                       type="text"
                       value={st.qty}
+                      placeholder="0"
                       onChange={(e) => {
                         const next = sofaForm.sofaTypes.map((item, i) =>
                           i === idx ? { ...item, qty: e.target.value } : item
                         );
                         updateForm({ sofaTypes: next });
                       }}
-                      className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm text-on-surface focus:ring-0"
+                      className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                     />
                   </label>
                 </div>
@@ -387,58 +390,61 @@ export const SofaOrderFormView: React.FC = () => {
           </div>
 
           {/* ROW: SOFA/COUCH DETAILS | DIVAN/CHAISE SPECIFICATION | 1/2/3-SEATER SIZE */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* SOFA/COUCH DETAILS */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-sm text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-sm text-primary tracking-wider">
                   SOFA/COUCH DETAILS
                 </h2>
               </div>
-              <div className="border border-outline divide-y divide-outline flex-1">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid flex-1">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Size
                   </span>
                   <input
                     type="text"
                     value={sofaForm.sofaDetails.size}
+                    placeholder="e.g. 9 ft"
                     onChange={(e) =>
                       updateForm({
                         sofaDetails: { ...sofaForm.sofaDetails, size: e.target.value },
                       })
                     }
-                    className="col-span-8 px-2.5 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-8 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Width
                   </span>
                   <input
                     type="text"
                     value={sofaForm.sofaDetails.width}
+                    placeholder="e.g. 34 in"
                     onChange={(e) =>
                       updateForm({
                         sofaDetails: { ...sofaForm.sofaDetails, width: e.target.value },
                       })
                     }
-                    className="col-span-8 px-2.5 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-8 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Note
                   </span>
                   <input
                     type="text"
                     value={sofaForm.sofaDetails.note}
+                    placeholder="Optional note"
                     onChange={(e) =>
                       updateForm({
                         sofaDetails: { ...sofaForm.sofaDetails, note: e.target.value },
                       })
                     }
-                    className="col-span-8 px-2.5 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-8 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
@@ -446,30 +452,31 @@ export const SofaOrderFormView: React.FC = () => {
 
             {/* DIVAN/CHAISE SPECIFICATION */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-sm text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-sm text-primary tracking-wider">
                   DIVAN/CHAISE SPECIFICATION
                 </h2>
               </div>
-              <div className="border border-outline divide-y divide-outline flex-1">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid flex-1">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Divan Length
                   </span>
                   <input
                     type="text"
                     value={sofaForm.divanSpec.length}
+                    placeholder="e.g. 6 ft"
                     onChange={(e) =>
                       updateForm({ divanSpec: { ...sofaForm.divanSpec, length: e.target.value } })
                     }
-                    className="col-span-7 px-2.5 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <div className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
-                    POSITION (VIEWED WHILE SEATED ON SOFA)
+                <div className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2 font-body text-[12px] leading-snug text-on-surface flex items-center">
+                    Position (viewed while seated)
                   </span>
-                  <div className="col-span-7 px-2.5 py-1.5 flex items-center gap-3">
+                  <div className="so-cell col-span-7 px-3 py-2 flex flex-wrap items-center gap-3">
                     {(['Left', 'Right'] as const).map((pos) => (
                       <label key={pos} className="inline-flex items-center gap-1.5 cursor-pointer">
                         <span className="font-body text-body-sm text-on-surface">{pos}</span>
@@ -479,17 +486,17 @@ export const SofaOrderFormView: React.FC = () => {
                           onChange={() =>
                             updateForm({ divanSpec: { ...sofaForm.divanSpec, position: sofaForm.divanSpec.position === pos ? '' : pos } })
                           }
-                          className="rounded-sm border-outline w-4 h-4"
+                          className="rounded-sm border-outline w-4 h-4 shrink-0"
                         />
                       </label>
                     ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <div className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Divan Seat
                   </span>
-                  <div className="col-span-7 px-2.5 py-1.5 flex items-center gap-3">
+                  <div className="so-cell col-span-7 px-3 py-2 flex flex-wrap items-center gap-3">
                     {(['Single', 'Double'] as const).map((seatOpt) => (
                       <label
                         key={seatOpt}
@@ -502,7 +509,7 @@ export const SofaOrderFormView: React.FC = () => {
                           onChange={() =>
                             updateForm({ divanSpec: { ...sofaForm.divanSpec, seat: sofaForm.divanSpec.seat === seatOpt ? '' : seatOpt } })
                           }
-                          className="rounded-sm border-outline w-4 h-4"
+                          className="rounded-sm border-outline w-4 h-4 shrink-0"
                         />
                       </label>
                     ))}
@@ -513,36 +520,38 @@ export const SofaOrderFormView: React.FC = () => {
 
             {/* 1/2/3-SEATER | SIZE */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="py-1 grid grid-cols-2 text-center">
-                <span className="font-label text-label-sm text-primary">
+              <div className="mb-2 grid grid-cols-2 text-center">
+                <span className="font-label text-label-sm text-primary tracking-wider">
                   1/2/3-SEATER
                 </span>
-                <span className="font-label text-label-sm text-primary">SIZE</span>
+                <span className="font-label text-label-sm text-primary tracking-wider">SIZE</span>
               </div>
-              <div className="border border-outline divide-y divide-outline flex-1">
+              <div className="so-box so-grid flex-1">
                 {sofaForm.seaterRows.map((row, idx) => (
-                  <div key={idx} className="grid grid-cols-2 divide-x divide-outline">
+                  <div key={idx} className="so-grid grid-cols-2">
                     <input
                       type="text"
                       value={row.label}
+                      placeholder={`Seater ${idx + 1} (e.g. 3-Seater)`}
                       onChange={(e) => {
                         const next = sofaForm.seaterRows.map((r, i) =>
                           i === idx ? { ...r, label: e.target.value } : r
                         );
                         updateForm({ seaterRows: next });
                       }}
-                      className="px-2.5 py-2 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                      className="so-cell w-full px-3 py-2.5 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                     />
                     <input
                       type="text"
                       value={row.size}
+                      placeholder="Size (e.g. 72 in)"
                       onChange={(e) => {
                         const next = sofaForm.seaterRows.map((r, i) =>
                           i === idx ? { ...r, size: e.target.value } : r
                         );
                         updateForm({ seaterRows: next });
                       }}
-                      className="px-2.5 py-2 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                      className="so-cell w-full px-3 py-2.5 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                     />
                   </div>
                 ))}
@@ -551,41 +560,43 @@ export const SofaOrderFormView: React.FC = () => {
           </div>
 
           {/* ROW: FRAME SPECIFICATION | LEG SPECIFICATION | FOAM SPECIFICATION */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* FRAME SPECIFICATION */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-sm text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-sm text-primary tracking-wider">
                   FRAME SPECIFICATION
                 </h2>
               </div>
-              <div className="border border-outline divide-y divide-outline flex-1">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid flex-1">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Frame Box
                   </span>
                   <input
                     type="text"
                     value={sofaForm.frameSpec.frameBox}
+                    placeholder="e.g. Gorjon wood"
                     onChange={(e) =>
                       updateForm({
                         frameSpec: { ...sofaForm.frameSpec, frameBox: e.target.value },
                       })
                     }
-                    className="col-span-7 px-2.5 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Note
                   </span>
                   <input
                     type="text"
                     value={sofaForm.frameSpec.note}
+                    placeholder="Optional note"
                     onChange={(e) =>
                       updateForm({ frameSpec: { ...sofaForm.frameSpec, note: e.target.value } })
                     }
-                    className="col-span-7 px-2.5 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
@@ -593,36 +604,38 @@ export const SofaOrderFormView: React.FC = () => {
 
             {/* LEG SPECIFICATION */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-sm text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-sm text-primary tracking-wider">
                   LEG SPECIFICATION
                 </h2>
               </div>
-              <div className="border border-outline divide-y divide-outline flex-1">
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid flex-1">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Leg type
                   </span>
                   <input
                     type="text"
                     value={sofaForm.legSpec.legType}
+                    placeholder="e.g. SS / Wood"
                     onChange={(e) =>
                       updateForm({ legSpec: { ...sofaForm.legSpec, legType: e.target.value } })
                     }
-                    className="col-span-7 px-2.5 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-5 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-5 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Leg height
                   </span>
                   <input
                     type="text"
                     value={sofaForm.legSpec.legHeight}
+                    placeholder="e.g. 5 in"
                     onChange={(e) =>
                       updateForm({ legSpec: { ...sofaForm.legSpec, legHeight: e.target.value } })
                     }
-                    className="col-span-7 px-2.5 py-1.5 border-0 bg-surface font-mono text-mono-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-7 px-3 py-2 border-0 font-mono text-mono-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
@@ -630,17 +643,17 @@ export const SofaOrderFormView: React.FC = () => {
 
             {/* FOAM SPECIFICATION */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="text-center py-1">
-                <h2 className="font-label text-label-sm text-primary">
+              <div className="text-center mb-2">
+                <h2 className="font-label text-label-sm text-primary tracking-wider">
                   FOAM SPECIFICATION
                 </h2>
               </div>
-              <div className="border border-outline divide-y divide-outline flex-1">
-                <div className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+              <div className="so-box so-grid flex-1">
+                <div className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Foam type
                   </span>
-                  <div className="col-span-8 px-2.5 py-1.5 flex flex-wrap items-center gap-3">
+                  <div className="so-cell col-span-8 px-3 py-2 flex flex-wrap items-center gap-3">
                     {(['Foam', 'Mixed/padding'] as const).map((ft) => (
                       <label key={ft} className="inline-flex items-center gap-1.5 cursor-pointer">
                         <span className="font-body text-body-sm text-on-surface">{ft}</span>
@@ -650,54 +663,56 @@ export const SofaOrderFormView: React.FC = () => {
                           onChange={() =>
                             updateForm({ foamSpec: { ...sofaForm.foamSpec, foamType: sofaForm.foamSpec.foamType === ft ? '' : ft } })
                           }
-                          className="rounded-sm border-outline w-4 h-4"
+                          className="rounded-sm border-outline w-4 h-4 shrink-0"
                         />
                       </label>
                     ))}
                   </div>
                 </div>
-                <label className="grid grid-cols-12 items-center">
-                  <span className="col-span-4 px-2.5 py-2 font-body text-body-sm text-on-surface border-r border-outline">
+                <label className="so-grid grid-cols-12 items-stretch">
+                  <span className="so-label-cell col-span-4 px-3 py-2.5 font-body text-body-sm text-on-surface flex items-center">
                     Note
                   </span>
                   <input
                     type="text"
                     value={sofaForm.foamSpec.note}
+                    placeholder="e.g. 32 Density"
                     onChange={(e) =>
                       updateForm({ foamSpec: { ...sofaForm.foamSpec, note: e.target.value } })
                     }
-                    className="col-span-8 px-2.5 py-1.5 border-0 bg-surface text-body-sm text-on-surface focus:ring-1 focus:ring-inset focus:ring-primary"
+                    className="so-cell col-span-8 px-3 py-2 border-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none"
                   />
                 </label>
               </div>
             </div>
           </div>
 
-          {/* SECTION: CUSHON SPECIFICATION (exact paper 4-group table) */}
+          {/* SECTION: CUSHION SPECIFICATION */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">
-                CUSHON SPECIFICATION
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">
+                CUSHION SPECIFICATION
               </h2>
             </div>
-            <div className="border border-outline overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left border-collapse text-body-sm">
-                <tbody className="divide-y divide-outline">
+            <div className="so-box overflow-x-auto">
+              <table className="so-table min-w-[780px] text-left text-body-sm">
+                <tbody>
                   <tr>
                     <td
                       rowSpan={2}
-                      className="px-2.5 py-2 font-body text-on-surface border-r border-outline align-top w-20"
+                      className="so-label-cell px-3 py-2.5 font-medium text-on-surface align-middle w-24"
                     >
-                      BACK
+                      Back
                       <br />
-                      pillow
+                      Pillow
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline w-40">
-                      <div className="flex items-center gap-1">
-                        <span className="text-on-surface">Number:</span>
+                    <td className="px-3 py-2 w-40">
+                      <div className="flex items-center gap-2">
+                        <span className="text-on-surface-variant text-[12px] shrink-0">Number:</span>
                         <input
                           type="text"
                           value={sofaForm.cushionSpec.backPillow.number}
+                          placeholder="0"
                           onChange={(e) =>
                             updateForm({
                               cushionSpec: {
@@ -709,24 +724,25 @@ export const SofaOrderFormView: React.FC = () => {
                               },
                             })
                           }
-                          className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm focus:ring-0"
+                          className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm placeholder:text-subtle/70 focus:outline-none"
                         />
                       </div>
                     </td>
                     <td
                       rowSpan={2}
-                      className="px-2.5 py-2 font-body text-on-surface border-r border-outline align-top w-24"
+                      className="so-label-cell px-3 py-2.5 font-medium text-on-surface align-middle w-24"
                     >
-                      SMALL
+                      Small
                       <br />
-                      CUSHON
+                      Cushion
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline w-40">
-                      <div className="flex items-center gap-1">
-                        <span className="text-on-surface">Number:</span>
+                    <td className="px-3 py-2 w-40">
+                      <div className="flex items-center gap-2">
+                        <span className="text-on-surface-variant text-[12px] shrink-0">Number:</span>
                         <input
                           type="text"
                           value={sofaForm.cushionSpec.smallCushion.number}
+                          placeholder="0"
                           onChange={(e) =>
                             updateForm({
                               cushionSpec: {
@@ -738,24 +754,25 @@ export const SofaOrderFormView: React.FC = () => {
                               },
                             })
                           }
-                          className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm focus:ring-0"
+                          className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm placeholder:text-subtle/70 focus:outline-none"
                         />
                       </div>
                     </td>
                     <td
                       rowSpan={2}
-                      className="px-2.5 py-2 font-body text-on-surface border-r border-outline align-top w-24"
+                      className="so-label-cell px-3 py-2.5 font-medium text-on-surface align-middle w-24"
                     >
-                      EXTRA
+                      Extra
                       <br />
-                      CUSHON
+                      Cushion
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline w-40">
-                      <div className="flex items-center gap-1">
-                        <span className="text-on-surface">Number:</span>
+                    <td className="px-3 py-2 w-40">
+                      <div className="flex items-center gap-2">
+                        <span className="text-on-surface-variant text-[12px] shrink-0">Number:</span>
                         <input
                           type="text"
                           value={sofaForm.cushionSpec.extraCushion.number}
+                          placeholder="0"
                           onChange={(e) =>
                             updateForm({
                               cushionSpec: {
@@ -767,31 +784,33 @@ export const SofaOrderFormView: React.FC = () => {
                               },
                             })
                           }
-                          className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm focus:ring-0"
+                          className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm placeholder:text-subtle/70 focus:outline-none"
                         />
                       </div>
                     </td>
-                    <td rowSpan={3} className="px-2.5 py-2 align-top">
-                      <span className="font-body text-on-surface block mb-1">NOTE:</span>
+                    <td rowSpan={3} className="px-3 py-2.5 align-top min-w-[150px]">
+                      <span className="font-medium text-on-surface block mb-1.5 text-[12px]">NOTE:</span>
                       <textarea
                         rows={3}
                         value={sofaForm.cushionSpec.note}
+                        placeholder="Optional cushion note"
                         onChange={(e) =>
                           updateForm({
                             cushionSpec: { ...sofaForm.cushionSpec, note: e.target.value },
                           })
                         }
-                        className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                        className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                       />
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-2.5 py-1.5 border-r border-outline">
-                      <div className="flex items-center gap-1">
-                        <span className="text-on-surface">Size:</span>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-on-surface-variant text-[12px] shrink-0">Size:</span>
                         <input
                           type="text"
                           value={sofaForm.cushionSpec.backPillow.size}
+                          placeholder="e.g. 18x18"
                           onChange={(e) =>
                             updateForm({
                               cushionSpec: {
@@ -803,16 +822,17 @@ export const SofaOrderFormView: React.FC = () => {
                               },
                             })
                           }
-                          className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm focus:ring-0"
+                          className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm placeholder:text-subtle/70 focus:outline-none"
                         />
                       </div>
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline">
-                      <div className="flex items-center gap-1">
-                        <span className="text-on-surface">Size:</span>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-on-surface-variant text-[12px] shrink-0">Size:</span>
                         <input
                           type="text"
                           value={sofaForm.cushionSpec.smallCushion.size}
+                          placeholder="e.g. 16x16"
                           onChange={(e) =>
                             updateForm({
                               cushionSpec: {
@@ -824,16 +844,17 @@ export const SofaOrderFormView: React.FC = () => {
                               },
                             })
                           }
-                          className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm focus:ring-0"
+                          className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm placeholder:text-subtle/70 focus:outline-none"
                         />
                       </div>
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline">
-                      <div className="flex items-center gap-1">
-                        <span className="text-on-surface">Size:</span>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-on-surface-variant text-[12px] shrink-0">Size:</span>
                         <input
                           type="text"
                           value={sofaForm.cushionSpec.extraCushion.size}
+                          placeholder="e.g. 16x16"
                           onChange={(e) =>
                             updateForm({
                               cushionSpec: {
@@ -845,17 +866,18 @@ export const SofaOrderFormView: React.FC = () => {
                               },
                             })
                           }
-                          className="w-full border-0 bg-transparent p-0 font-mono text-mono-sm focus:ring-0"
+                          className="w-full border-0 bg-transparent px-1 py-0.5 font-mono text-mono-sm placeholder:text-subtle/70 focus:outline-none"
                         />
                       </div>
                     </td>
                   </tr>
                   <tr>
-                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Sewing</td>
-                    <td className="px-2.5 py-1.5 border-r border-outline">
+                    <td className="so-label-cell px-3 py-2 font-medium text-on-surface">Sewing</td>
+                    <td className="px-3 py-2">
                       <input
                         type="text"
                         value={sofaForm.cushionSpec.backPillow.swing}
+                        placeholder="Stitch style"
                         onChange={(e) =>
                           updateForm({
                             cushionSpec: {
@@ -867,14 +889,15 @@ export const SofaOrderFormView: React.FC = () => {
                             },
                           })
                         }
-                        className="w-full border-0 bg-transparent p-0 text-body-sm focus:ring-0"
+                        className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm placeholder:text-subtle/70 focus:outline-none"
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Sewing</td>
-                    <td className="px-2.5 py-1.5 border-r border-outline">
+                    <td className="so-label-cell px-3 py-2 font-medium text-on-surface">Sewing</td>
+                    <td className="px-3 py-2">
                       <input
                         type="text"
                         value={sofaForm.cushionSpec.smallCushion.swing}
+                        placeholder="Stitch style"
                         onChange={(e) =>
                           updateForm({
                             cushionSpec: {
@@ -886,14 +909,15 @@ export const SofaOrderFormView: React.FC = () => {
                             },
                           })
                         }
-                        className="w-full border-0 bg-transparent p-0 text-body-sm focus:ring-0"
+                        className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm placeholder:text-subtle/70 focus:outline-none"
                       />
                     </td>
-                    <td className="px-2.5 py-1.5 border-r border-outline text-on-surface">Sewing</td>
-                    <td className="px-2.5 py-1.5 border-r border-outline">
+                    <td className="so-label-cell px-3 py-2 font-medium text-on-surface">Sewing</td>
+                    <td className="px-3 py-2">
                       <input
                         type="text"
                         value={sofaForm.cushionSpec.extraCushion.swing}
+                        placeholder="Stitch style"
                         onChange={(e) =>
                           updateForm({
                             cushionSpec: {
@@ -905,7 +929,7 @@ export const SofaOrderFormView: React.FC = () => {
                             },
                           })
                         }
-                        className="w-full border-0 bg-transparent p-0 text-body-sm focus:ring-0"
+                        className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm placeholder:text-subtle/70 focus:outline-none"
                       />
                     </td>
                   </tr>
@@ -916,69 +940,74 @@ export const SofaOrderFormView: React.FC = () => {
 
           {/* SECTION: FABRIC DETAILS */}
           <div>
-            <div className="text-center py-1">
-              <h2 className="font-label text-label-md text-primary">
+            <div className="text-center mb-2">
+              <h2 className="font-label text-label-md text-primary tracking-wider">
                 FABRIC DETAILS
               </h2>
             </div>
-            <div className="border border-outline grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-outline">
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+            <div className="so-box so-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   BODY:
                 </span>
                 <input
                   type="text"
                   value={sofaForm.fabricBody}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricBody: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   SEAT:
                 </span>
                 <input
                   type="text"
                   value={sofaForm.fabricSeat}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricSeat: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
                   BACK PILLOW:
                 </span>
                 <input
                   type="text"
                   value={sofaForm.fabricBackPillow}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricBackPillow: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
-              <label className="px-2.5 py-2 flex items-center gap-1.5">
+              <label className="so-cell px-3 py-2.5 flex items-center gap-2">
                 <span className="font-label text-label-sm text-on-surface whitespace-nowrap">
-                  CUSHON:
+                  CUSHION:
                 </span>
                 <input
                   type="text"
                   value={sofaForm.fabricCushion}
+                  placeholder="Code"
                   onChange={(e) => updateForm({ fabricCushion: e.target.value })}
-                  className="w-full border-0 bg-transparent p-0 text-body-sm text-on-surface focus:ring-0"
+                  className="w-full border-0 bg-transparent px-1 py-0.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:outline-none"
                 />
               </label>
             </div>
           </div>
 
           {/* Extra Note: */}
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2 pt-1">
             <span className="font-label text-label-md text-on-surface whitespace-nowrap">
               Extra Note:
             </span>
             <input
               type="text"
               value={sofaForm.extraNote}
+              placeholder="Any additional notes..."
               onChange={(e) => updateForm({ extraNote: e.target.value })}
-              className="w-full border-0 border-b border-outline-variant bg-transparent px-2 py-1 text-body-sm text-on-surface focus:border-primary focus:outline-none"
+              className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 text-body-sm text-on-surface placeholder:text-subtle/70 focus:border-primary focus:outline-none"
             />
           </label>
 

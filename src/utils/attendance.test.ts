@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { daysOfMonth, dayByDay, effectiveStatus, expectedDays, isWeeklyOff, summarizeStaffMonth, weekdayOf } from './attendance';
+import { daysOfMonth, dayByDay, effectiveStatus, expectedDays, isWeeklyOff, parseCoordinatesInput, summarizeStaffMonth, validateShowroomLocationInput, weekdayOf } from './attendance';
 import { AttendanceRecord } from '../types';
 
 const rec = (staffId: string, workDate: string, over: Partial<AttendanceRecord> = {}): AttendanceRecord => ({
@@ -64,4 +64,23 @@ test('day-by-day marks weekly off and absences and never lists future days', () 
   assert.equal(rows[0].label, 'Present');
   assert.equal(rows[3].label, 'Weekly off'); // Fri 4th
   assert.equal(rows[1].label, 'Absent');
+});
+
+test('parseCoordinatesInput and validateShowroomLocationInput support manual lat/lng and Google Maps paste', () => {
+  assert.deepEqual(parseCoordinatesInput('23.7925, 90.4078'), { latitude: 23.7925, longitude: 90.4078 });
+  assert.deepEqual(
+    parseCoordinatesInput('https://www.google.com/maps/@22.356912,91.821345,17z'),
+    { latitude: 22.356912, longitude: 91.821345 }
+  );
+  assert.equal(parseCoordinatesInput('not-a-coordinate'), null);
+  assert.equal(parseCoordinatesInput('120, 90'), null);
+
+  assert.deepEqual(validateShowroomLocationInput('23.7925', '90.4078', '150'), {
+    ok: true,
+    latitude: 23.7925,
+    longitude: 90.4078,
+    radiusM: 150,
+  });
+  assert.equal(validateShowroomLocationInput('95', '90.4', '150').ok, false);
+  assert.equal(validateShowroomLocationInput('23.79', '90.4', '10').ok, false);
 });

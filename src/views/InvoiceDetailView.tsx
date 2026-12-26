@@ -3,12 +3,13 @@ import { NumberInput } from '../components/NumberInput';
 import { AlertTriangle, ArrowLeft, Ban, BedDouble, CheckCircle2, CreditCard, Edit3, FileText, History, Lock, Package, Printer, Receipt, ShieldCheck, Sofa, Trash2, Truck, UserCheck, X } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
-import { openDocumentPreview } from '../components/documents/documentStore';
+import { openDocumentPreview, setPlannedAdvance } from '../components/documents/documentStore';
 import { Avatar, Button, Card, CardHeader, DetailList, HeaderBar, PageContainer, SelectField, StatusBadge } from '../components/ui';
 import { canAccessShowroomInvoice, useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } from '../data/seedData';
 import { canPerformPermission } from '../services/authContract';
 import { Invoice, PaymentStage } from '../types';
+import { hasOtherItemSoAttachments } from '../utils/formSpecSummary';
 import {
   computeOtherProductItemTotal,
   formatInvoiceItemsSummary,
@@ -32,6 +33,7 @@ export const InvoiceDetailView: React.FC = () => {
     openInvoiceDraft,
     openCustomerProfile,
     setPrintModal,
+    saveInvoice,
     addPaymentToInvoice,
     updateInvoiceDelivery,
     updateFormDelivery,
@@ -82,6 +84,11 @@ export const InvoiceDetailView: React.FC = () => {
   const [revPaymentNotes, setRevPaymentNotes] = useState<string>('');
   const [revReason, setRevReason] = useState<string>('');
 
+  // Draft advance payment edit state
+  const [draftAdvAmount, setDraftAdvAmount] = useState<string>('');
+  const [draftAdvMethod, setDraftAdvMethod] = useState<string>('Bank Transfer (BEFTN / NPSB)');
+  const [savingDraftAdv, setSavingDraftAdv] = useState<boolean>(false);
+
   // Admin void/delete confirmation
   const [voidModalOpen, setVoidModalOpen] = useState(false);
   const [voidReasonInput, setVoidReasonInput] = useState('');
@@ -123,6 +130,13 @@ export const InvoiceDetailView: React.FC = () => {
     setRevDiscount(String(invoice.discount ?? 0));
     setRevPaymentNotes(invoice.paymentNotes || '');
     setRevReason('');
+
+    setDraftAdvAmount(
+      invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
+        ? String(invoice.plannedAdvance.amount)
+        : ''
+    );
+    setDraftAdvMethod(invoice.plannedAdvance?.method || 'Bank Transfer (BEFTN / NPSB)');
 
     setSelectedReceiptId(undefined);
     setActiveTab('payments');
@@ -662,7 +676,27 @@ export const InvoiceDetailView: React.FC = () => {
                     </div>
                   </div>
 
-                  {invoice.payments.length === 0 ? (
+                  {invoice.status === 'Draft' ? (
+                    <div className="rounded-xl border border-primary-border bg-primary-container/35 p-5 flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[14px] font-semibold text-on-surface">
+                            Planned Draft Advance
+                          </p>
+                          <p className="text-[12.5px] text-on-surface-variant mt-0.5">
+                            {invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
+                              ? `${formatBDT(invoice.plannedAdvance.amount)} (${invoice.plannedAdvance.method}) — saved on draft. Official receipts are issued when finalized.`
+                              : 'No advance planned on this draft yet (defaults to 0).'}
+                          </p>
+                        </div>
+                        {canEditThisInvoice && (
+                          <Button size="sm" variant="soft" onClick={() => openInvoiceDraft(invoice.id)}>
+                            Resume Draft Editor
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ) : invoice.payments.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-outline bg-surface-container-low p-6 text-center">
                       <p className="text-[13.5px] font-semibold text-on-surface">
                         No payments recorded yet
@@ -721,9 +755,90 @@ export const InvoiceDetailView: React.FC = () => {
                   )}
                 </div>
 
-                {/* Record New Payment */}
+                {/* Record New Payment / Edit Draft Advance */}
                 <div className="2xl:col-span-5">
-                  {totals.overpaidAmount > 0 ? (
+                  {invoice.status === 'Draft' ? (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!canEditThisInvoice || savingDraftAdv) return;
+                        const parsed = parseFloat(draftAdvAmount);
+                        const nextAmount = Number.isNaN(parsed) || parsed <= 0 ? 0 : parsed;
+                        if (totals.grandTotal > 0 && nextAmount > totals.grandTotal) {
+                          showToast(`Advance payment cannot exceed Grand Total (${formatBDT(totals.grandTotal)}).`);
+                          return;
+                        }
+                        setSavingDraftAdv(true);
+                        const nextPlanned = nextAmount > 0 ? { amount: nextAmount, method: draftAdvMethod } : undefined;
+                        const initialAdv =
+                          nextAmount > 0
+                            ? {
+                                date: `${invoice.invoiceDate}T12:00:00.000Z`,
+                                amount: nextAmount,
+                                method: draftAdvMethod,
+                                stage: (nextAmount >= totals.grandTotal && totals.grandTotal > 0
+                                  ? 'Final Settlement'
+                                  : 'Advance') as PaymentStage,
+                                note: invoice.paymentNotes || 'Advance planned on draft.',
+                                recordedBy: invoice.staffName,
+                              }
+                            : undefined;
+                        const updated = await saveInvoice(
+                          { ...invoice, plannedAdvance: nextPlanned },
+                          false,
+                          'Updated draft advance payment',
+                          initialAdv
+                        );
+                        setSavingDraftAdv(false);
+                        if (updated) {
+                          setPlannedAdvance(updated.id, nextPlanned || null);
+                        }
+                      }}
+                      className="rounded-xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-3.5"
+                    >
+                      <h3 className="font-display text-[14.5px] font-semibold text-on-surface">
+                        Edit Draft Advance Amount
+                      </h3>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-[11.5px] font-semibold text-tertiary">
+                          Planned Advance (BDT)
+                        </span>
+                        <NumberInput
+                          min={0}
+                          max={totals.grandTotal > 0 ? totals.grandTotal : undefined}
+                          step="any"
+                          value={draftAdvAmount}
+                          placeholder="0 (no advance)"
+                          onChange={(e) => setDraftAdvAmount(e.target.value)}
+                          disabled={!canEditThisInvoice}
+                          className="rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-[13px] focus:border-primary focus:outline-none"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-[11.5px] font-semibold text-tertiary">
+                          Payment Method
+                        </span>
+                        <SelectField
+                          value={draftAdvMethod}
+                          onChange={(e) => setDraftAdvMethod(e.target.value)}
+                          disabled={!canEditThisInvoice}
+                        >
+                          <option>Bank Transfer (BEFTN / NPSB)</option>
+                          <option>Card / POS Terminal</option>
+                          <option>Cash at Showroom</option>
+                          <option>Mobile Banking (bKash / Nagad)</option>
+                          <option>Cheque</option>
+                        </SelectField>
+                      </label>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={!canEditThisInvoice || savingDraftAdv}
+                      >
+                        {savingDraftAdv ? 'Saving advance...' : 'Save Draft Advance'}
+                      </Button>
+                    </form>
+                  ) : totals.overpaidAmount > 0 ? (
                     <div role="alert" className="rounded-xl border border-error p-5">
                       <p className="font-display text-[14.5px] font-semibold text-error">
                         Overpaid by {formatBDT(totals.overpaidAmount)}
@@ -1600,7 +1715,7 @@ export const InvoiceDetailView: React.FC = () => {
                       <Printer className="w-4 h-4" />
                     </span>
                     <span className="text-[11px] font-mono font-semibold text-primary">
-                      {2 + invoice.forms.length} Pages
+                      {2 + invoice.forms.length + (invoice.otherItems || []).filter(hasOtherItemSoAttachments).length} Pages
                     </span>
                   </div>
                   <h3 className="font-display text-[15px] font-semibold text-on-surface">

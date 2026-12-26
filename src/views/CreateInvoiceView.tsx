@@ -119,7 +119,12 @@ export const CreateInvoiceView: React.FC = () => {
       setAuthorizedRemoveReason('');
       setRevisionNote('');
     }
-  }, [editingInvoice?.id]);
+  }, [
+    editingInvoice?.id,
+    editingInvoice?.payments.length,
+    editingInvoice?.plannedAdvance?.amount,
+    editingInvoice?.plannedAdvance?.method,
+  ]);
 
   const filteredCustomers = useMemo(() => {
     if (!customerSearch.trim()) return [];
@@ -2126,7 +2131,13 @@ export const CreateInvoiceView: React.FC = () => {
           <Card padded={false}>
             <CardHeader
               title="Advance payment"
-              hint={editingInvoice.payments.length > 0 ? 'Protected payment history' : 'Defaults to 0. Record any amount received now.'}
+              hint={
+                editingInvoice.payments.length > 0
+                  ? 'Protected payment history'
+                  : editingInvoice.status === 'Draft'
+                  ? 'Saved with draft & editable anytime before finalize.'
+                  : 'Defaults to 0. Record any amount received now.'
+              }
               icon={CreditCard}
             />
             <div className="p-5 flex flex-col gap-4">

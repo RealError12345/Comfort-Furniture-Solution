@@ -23,6 +23,8 @@
   --subtle: #8F8470;
   --outline: #D9CEB8;
   --outline-variant: #E7DEC9;
+  --so-border: #B3A284;
+  --so-label-bg: #F5EFE2;
 
   --primary: #8A5A2B;
   --primary-hover: #6E461E;
@@ -84,6 +86,8 @@
   --subtle: #7C7466;
   --outline: #3B362D;
   --outline-variant: #2B2720;
+  --so-border: #5E5442;
+  --so-label-bg: #24201A;
 
   --primary: #D4A86C;
   --primary-hover: #E3BB83;
@@ -145,6 +149,8 @@
   --subtle: #8F8470;
   --outline: #D9CEB8;
   --outline-variant: #E7DEC9;
+  --so-border: #B3A284;
+  --so-label-bg: #F5EFE2;
 
   --primary: #8A5A2B;
   --primary-hover: #6E461E;
@@ -488,4 +494,32 @@ tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 4%, transpa
     box-shadow: none !important;
   }
   .document-print-root .doc-paper--a5 { max-width: 138mm; }
+}
+
+/* Paper-faithful SO Form grid & box borders (crisp in light and dark themes) */
+.so-box {
+  border: 1.5px solid var(--so-border);
+  border-radius: 8px;
+  background-color: var(--so-border);
+  overflow: hidden;
+}
+.so-grid {
+  display: grid;
+  gap: 1px;
+  background-color: var(--so-border);
+}
+.so-cell {
+  background-color: var(--surface);
+}
+.so-label-cell {
+  background-color: var(--so-label-bg);
+}
+.so-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.so-table th,
+.so-table td {
+  border: 1px solid var(--so-border);
+  background-color: var(--surface);
 }

@@ -5,6 +5,7 @@ import { AppShell } from '../components/AppShell';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT } from '../data/seedData';
 import { isSale } from '../utils/analytics/engine';
+import { parseCoordinatesInput, validateShowroomLocationInput } from '../utils/attendance';
 import { Showroom } from '../types';
 import {
   Avatar,
@@ -26,8 +27,13 @@ import {
 } from '../components/ui';
 
 export const ShowroomManagementView: React.FC = () => {
-  const { showrooms, staff, invoices, startNewInvoice, saveShowroom, formatInvoiceNo, deleteShowroom, resetShowroomLocation } = useApp();
+  const { showrooms, staff, invoices, startNewInvoice, saveShowroom, formatInvoiceNo, deleteShowroom, saveShowroomLocation, resetShowroomLocation, showToast } = useApp();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [editingLoc, setEditingLoc] = useState(false);
+  const [locLat, setLocLat] = useState('');
+  const [locLng, setLocLng] = useState('');
+  const [locRadius, setLocRadius] = useState('150');
+  const [savingLoc, setSavingLoc] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Showroom | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -227,7 +233,7 @@ export const ShowroomManagementView: React.FC = () => {
                       Next {formatInvoiceNo(sr.code, sr.nextSequence)}
                     </p>
                     <div className="flex items-center gap-2 shrink-0">
-                      <Button size="sm" variant="ghost" onClick={() => { setConfirmReset(false); setDetailId(sr.id); }}>
+                      <Button size="sm" variant="ghost" onClick={() => { setConfirmReset(false); setEditingLoc(false); setDetailId(sr.id); }}>
                         Details
                       </Button>
                       <Button size="sm" icon={Pencil} onClick={() => openModal(sr)}>
@@ -296,7 +302,9 @@ export const ShowroomManagementView: React.FC = () => {
                   {detailShowroom.latitude != null && detailShowroom.longitude != null ? (
                     <>
                       <p className="text-[12.5px] text-on-surface-variant">
-                        Saved by staff from inside the showroom. Allowed distance {detailShowroom.geofenceRadiusM ?? 150} m. Check that the pin is really at the showroom.
+                        Lat: <span className="font-mono">{detailShowroom.latitude.toFixed(6)}</span>, Lng:{' '}
+                        <span className="font-mono">{detailShowroom.longitude.toFixed(6)}</span> · Allowed distance{' '}
+                        {detailShowroom.geofenceRadiusM ?? 150} m.
                       </p>
                       <div className="flex flex-wrap gap-2">
                         <a
@@ -307,6 +315,17 @@ export const ShowroomManagementView: React.FC = () => {
                         >
                           View on map
                         </a>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setLocLat(String(detailShowroom.latitude ?? ''));
+                            setLocLng(String(detailShowroom.longitude ?? ''));
+                            setLocRadius(String(detailShowroom.geofenceRadiusM ?? 150));
+                            setEditingLoc((v) => !v);
+                          }}
+                        >
+                          {editingLoc ? 'Close editor' : 'Edit GPS'}
+                        </Button>
                         {confirmReset ? (
                           <>
                             <Button size="sm" variant="danger" onClick={async () => { await resetShowroomLocation(detailShowroom.id); setConfirmReset(false); }}>
@@ -318,12 +337,98 @@ export const ShowroomManagementView: React.FC = () => {
                           <Button size="sm" onClick={() => setConfirmReset(true)}>Reset location</Button>
                         )}
                       </div>
-                      {confirmReset && <p className="text-[12px] text-warning">Staff cannot mark attendance until two staff confirm the location again.</p>}
+                      {confirmReset && <p className="text-[12px] text-warning">Staff cannot mark attendance until location is set again.</p>}
                     </>
                   ) : (
-                    <p className="text-[12.5px] text-on-surface-variant">
-                      Not saved yet. Staff confirm it once from inside the showroom (two staff on different phones), then attendance switches on.
-                    </p>
+                    <>
+                      <p className="text-[12.5px] text-on-surface-variant">
+                        Not saved yet. Set Latitude &amp; Longitude below (or in Attendance) so staff can check in within {detailShowroom.geofenceRadiusM ?? 150} m.
+                      </p>
+                      <div>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() => {
+                            setLocLat('');
+                            setLocLng('');
+                            setLocRadius(String(detailShowroom.geofenceRadiusM ?? 150));
+                            setEditingLoc((v) => !v);
+                          }}
+                        >
+                          {editingLoc ? 'Close editor' : 'Set GPS coordinates'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                  {editingLoc && (
+                    <div className="mt-2 pt-3 border-t border-outline-variant flex flex-col gap-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <Field label="Latitude">
+                          <input
+                            type="text"
+                            value={locLat}
+                            onChange={(e) => {
+                              const parsed = parseCoordinatesInput(e.target.value);
+                              if (parsed && /[,/@]/.test(e.target.value)) {
+                                setLocLat(String(parsed.latitude));
+                                setLocLng(String(parsed.longitude));
+                              } else {
+                                setLocLat(e.target.value);
+                              }
+                            }}
+                            placeholder="23.7925"
+                            className={`${inputCls} font-mono text-[12.5px]`}
+                          />
+                        </Field>
+                        <Field label="Longitude">
+                          <input
+                            type="text"
+                            value={locLng}
+                            onChange={(e) => setLocLng(e.target.value)}
+                            placeholder="90.4078"
+                            className={`${inputCls} font-mono text-[12.5px]`}
+                          />
+                        </Field>
+                        <Field label="Range (m)">
+                          <input
+                            type="number"
+                            min={30}
+                            max={2000}
+                            value={locRadius}
+                            onChange={(e) => setLocRadius(e.target.value)}
+                            placeholder="150"
+                            className={`${inputCls} font-mono text-[12.5px]`}
+                          />
+                        </Field>
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" onClick={() => setEditingLoc(false)}>Cancel</Button>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={savingLoc}
+                          onClick={async () => {
+                            const check = validateShowroomLocationInput(locLat, locLng, locRadius);
+                            if (!check.ok) {
+                              showToast(check.error);
+                              return;
+                            }
+                            setSavingLoc(true);
+                            const ok = await saveShowroomLocation({
+                              showroomId: detailShowroom.id,
+                              latitude: check.latitude,
+                              longitude: check.longitude,
+                              radiusM: check.radiusM,
+                              codeRequired: false,
+                            });
+                            setSavingLoc(false);
+                            if (ok) setEditingLoc(false);
+                          }}
+                        >
+                          {savingLoc ? 'Saving…' : 'Save GPS'}
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
                 <div>
