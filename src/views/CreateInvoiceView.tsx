@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NumberInput } from '../components/NumberInput';
 import { AlertCircle, ArrowLeft, BedDouble, Check, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Eye, FileCheck2, FileEdit, Lock, PackagePlus, Paperclip, Phone, Plus, Receipt, ReceiptText, Search, ShieldCheck, SlidersHorizontal, Sofa, Trash2, UserPlus } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { EditablePaymentRow } from '../components/EditablePaymentRow';
 import { FreehandDrawingCanvas, SignaturePad } from '../components/DrawingCanvas';
 import { SelectField } from '../components/ui';
 import { NewCustomerModal } from '../components/NewCustomerModal';
@@ -2133,7 +2134,9 @@ export const CreateInvoiceView: React.FC = () => {
               title="Advance payment"
               hint={
                 editingInvoice.payments.length > 0
-                  ? 'Protected payment history'
+                  ? editingInvoice.voided
+                    ? 'Voided invoice payments locked'
+                    : 'Click Edit amount on a payment to correct it'
                   : editingInvoice.status === 'Draft'
                   ? 'Saved with draft & editable anytime before finalize.'
                   : 'Defaults to 0. Record any amount received now.'
@@ -2170,25 +2173,21 @@ export const CreateInvoiceView: React.FC = () => {
                     <span className="font-medium text-on-surface">Transactions ({editingInvoice.payments.length})</span>
                     <span className="font-mono font-semibold text-success tabular-nums">Paid {formatBDT(existingPaid)}</span>
                   </div>
-                  <ul className="divide-y divide-outline-variant border border-outline-variant rounded-xl overflow-hidden">
+                  <div className="divide-y divide-outline-variant border border-outline-variant rounded-xl overflow-hidden">
                     {editingInvoice.payments.map((pay) => (
-                      <li key={pay.id} className="p-3 flex items-start justify-between gap-3 text-[12.5px]">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-semibold">{pay.receiptNo}</span>
-                            <StatusBadge tone="info" dot={false}>{pay.stage || 'Payment'}</StatusBadge>
-                          </div>
-                          <p className="text-[12px] text-on-surface-variant mt-0.5">
-                            {pay.method} · {pay.date} · {pay.recordedBy}
-                          </p>
-                          {pay.note && <p className="text-[12px] text-on-surface-variant">{pay.note}</p>}
-                        </div>
-                        <span className="font-mono font-semibold text-success tabular-nums">{formatBDT(pay.amount)}</span>
-                      </li>
+                      <EditablePaymentRow
+                        key={pay.id}
+                        invoiceId={editingInvoice.id}
+                        payment={pay}
+                        allPayments={editingInvoice.payments}
+                        grandTotal={totals.grandTotal}
+                        canEdit={!editingInvoice.voided && editingInvoice.status === 'Finalized'}
+                        compact
+                      />
                     ))}
-                  </ul>
+                  </div>
                   <p className="text-[12px] text-on-surface-variant">
-                    Past payments are preserved. Editing prices updates the balance without changing previous receipts.
+                    Need to correct an advance or partial amount? Use Edit amount above — paid total, due balance, and audit logs update automatically.
                   </p>
                 </div>
               ) : (

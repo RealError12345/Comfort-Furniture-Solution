@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
 import { AlertTriangle, ArrowLeft, Ban, BedDouble, CheckCircle2, CreditCard, Edit3, FileText, History, Lock, Package, Printer, Receipt, ShieldCheck, Sofa, Trash2, Truck, UserCheck, X } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { EditablePaymentRow } from '../components/EditablePaymentRow';
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
 import { openDocumentPreview, setPlannedAdvance } from '../components/documents/documentStore';
 import { Avatar, Button, Card, CardHeader, DetailList, HeaderBar, PageContainer, SelectField, StatusBadge } from '../components/ui';
@@ -709,47 +710,32 @@ export const InvoiceDetailView: React.FC = () => {
                   ) : (
                     <div className="divide-y divide-surface-container border border-outline-variant rounded-xl overflow-hidden">
                       {invoice.payments.map((p) => (
-                        <div
+                        <EditablePaymentRow
                           key={p.id}
-                          className="p-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-surface-container-low transition-colors"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono text-[12.5px] font-semibold text-on-surface">
-                                {p.receiptNo}
-                              </span>
-                              <span className="px-2 py-0.5 rounded bg-primary-container text-primary text-[11px] font-semibold">
-                                {p.stage || 'Payment'}
-                              </span>
-                              <span className="text-[12.5px] font-medium text-tertiary">
-                                {p.method}
-                              </span>
-                            </div>
-                            <p className="text-[12px] text-on-surface-variant mt-0.5">
-                              Date: {p.date} · Recorded by {p.recordedBy}
-                            </p>
-                            {p.note && <p className="text-[12px] text-tertiary mt-0.5">{p.note}</p>}
-                          </div>
-                          <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                            <span className="font-mono text-[14px] font-semibold text-success tabular-nums">
-                              {formatBDT(p.amount)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPrintOverlay('thermal-80mm', p.id)}
-                              className="text-[12px] font-semibold text-primary hover:underline"
-                            >
-                              Preview 80mm Receipt
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openDocumentPreview({ kind: 'receipt', invoiceId: invoice.id, paymentId: p.id })}
-                              className="text-[12px] font-semibold text-primary hover:underline"
-                            >
-                              Receipt PDF &amp; share
-                            </button>
-                          </div>
-                        </div>
+                          invoiceId={invoice.id}
+                          payment={p}
+                          allPayments={invoice.payments}
+                          grandTotal={computeInvoiceTotals(invoice).grandTotal}
+                          canEdit={Boolean(canEditThisInvoice && !invoice.voided && invoice.status === 'Finalized')}
+                          extraActions={
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPrintOverlay('thermal-80mm', p.id)}
+                                className="text-[12px] font-semibold text-primary hover:underline"
+                              >
+                                Preview 80mm Receipt
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openDocumentPreview({ kind: 'receipt', invoiceId: invoice.id, paymentId: p.id })}
+                                className="text-[12px] font-semibold text-primary hover:underline"
+                              >
+                                Receipt PDF &amp; share
+                              </button>
+                            </>
+                          }
+                        />
                       ))}
                     </div>
                   )}

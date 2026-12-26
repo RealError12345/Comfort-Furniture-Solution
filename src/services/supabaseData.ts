@@ -52,6 +52,7 @@ import {
   mapDbActivityLog,
   mapDbCompanySettings,
   mapDbCustomer,
+  mapDbInvoicePayment,
   mapDbProductTemplate,
   mapDbShowroom,
   mapDbStaffMember,
@@ -1103,6 +1104,27 @@ export async function recordInvoicePaymentDb(params: {
     p_note: params.note || '',
   });
   if (error) throw new Error(error.message);
+}
+
+export async function editInvoicePaymentDb(params: {
+  paymentId: string;
+  amount: number;
+  method: string;
+  stage: string | null;
+  note: string;
+  reason: string;
+}): Promise<PaymentRecord> {
+  const { data, error } = await supabase.rpc('rpc_edit_invoice_payment', {
+    p_payment_id: params.paymentId,
+    p_amount: Math.round(params.amount * 100) / 100,
+    p_method: params.method.trim(),
+    p_stage: params.stage || null,
+    p_note: params.note || '',
+    p_reason: params.reason.trim(),
+  });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error('Payment update did not return a record.');
+  return mapDbInvoicePayment(data as DbInvoicePaymentRow);
 }
 
 export async function updateInvoiceDeliveryDb(params: {

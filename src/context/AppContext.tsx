@@ -54,6 +54,7 @@ import {
   ConcurrencyConflictError,
   createCustomerDb,
   deleteDraftInvoiceDb,
+  editInvoicePaymentDb,
   ensureWarrantyRecordForItemDb,
   friendlySupabaseError,
   loadWorkspaceDataset,
@@ -446,6 +447,17 @@ interface AppContextValue extends WorkspaceState {
   addPaymentToInvoice: (
     invoiceId: string,
     payment: Omit<PaymentRecord, 'id' | 'receiptNo'>
+  ) => Promise<boolean>;
+  editInvoicePayment: (
+    invoiceId: string,
+    paymentId: string,
+    updates: {
+      amount: number;
+      method: string;
+      stage?: PaymentRecord['stage'];
+      note: string;
+    },
+    reason: string
   ) => Promise<boolean>;
   updateInvoiceDelivery: (
     invoiceId: string,
@@ -1266,6 +1278,78 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err) {
       await refreshWorkspaceData({ silent: true });
       showToast(friendlySupabaseError(err, 'Payment could not be recorded.'));
+      return false;
+    }
+  };
+
+  const editInvoicePayment = async (
+    invoiceId: string,
+    paymentId: string,
+    updates: {
+      amount: number;
+      method: string;
+      stage?: PaymentRecord['stage'];
+      note: string;
+    },
+    reason: string
+  ): Promise<boolean> => {
+    const existingTarget =
+      (editingInvoice?.id === invoiceId ? editingInvoice : null) ||
+      state.invoices.find((i) => i.id === invoiceId);
+    if (!existingTarget) return false;
+    if (!canAccessShowroomInvoice(role, activeShowroom.code, existingTarget.showroomCode)) {
+      showToast(`Permission denied: You can only edit payments for ${activeShowroom.code} showroom.`);
+      return false;
+    }
+    if (existingTarget.voided) {
+      showToast('Cannot edit payments on a voided invoice.');
+      return false;
+    }
+    if (existingTarget.status !== 'Finalized') {
+      showToast('Draft advance is edited directly in the Advance Payment section.');
+      return false;
+    }
+
+    try {
+      const updatedPayment = await runMutation(`edit-pay:${invoiceId}:${paymentId}`, () =>
+        editInvoicePaymentDb({
+          paymentId,
+          amount: updates.amount,
+          method: updates.method,
+          stage: updates.stage || null,
+          note: updates.note,
+          reason,
+        })
+      );
+
+      setEditingInvoice((prev) =>
+        prev && prev.id === invoiceId
+          ? {
+              ...prev,
+              payments: prev.payments.map((p) => (p.id === paymentId ? updatedPayment : p)),
+            }
+          : prev
+      );
+      setEditingBaselineSnapshot((prevSnap) => {
+        if (!prevSnap) return prevSnap;
+        try {
+          const parsed = JSON.parse(prevSnap) as Invoice;
+          if (parsed.id !== invoiceId) return prevSnap;
+          return JSON.stringify({
+            ...parsed,
+            payments: parsed.payments.map((p) => (p.id === paymentId ? updatedPayment : p)),
+          });
+        } catch {
+          return prevSnap;
+        }
+      });
+
+      await refreshWorkspaceData({ silent: true });
+      showToast(`Payment ${updatedPayment.receiptNo} updated to ${formatBDT(updatedPayment.amount)}.`);
+      return true;
+    } catch (err) {
+      await refreshWorkspaceData({ silent: true });
+      showToast(friendlySupabaseError(err, 'Payment could not be updated.'));
       return false;
     }
   };
@@ -2515,6 +2599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         authorizedRemoveFormFromInvoice,
         authorizedRemoveOtherItemFromInvoice,
         addPaymentToInvoice,
+        editInvoicePayment,
         updateInvoiceDelivery,
         updateFormDelivery,
         updateOtherItemDelivery,
