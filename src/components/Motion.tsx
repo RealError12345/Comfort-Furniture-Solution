@@ -10,10 +10,11 @@ export const CountUp: React.FC<{ value: React.ReactNode }> = ({ value }) => {
   const [current, setCurrent] = useState<number | null>(null);
   const last = useRef(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const from = last.current;
     last.current = target;
-    if (!target || from === target || stillPreferred()) return;
+    if (from === target || stillPreferred()) return;
+    setCurrent(from);
     let frame = 0;
     const start = performance.now();
     const step = (now: number) => {
@@ -74,6 +75,87 @@ export const Celebration: React.FC<{ message: string | null }> = ({ message }) =
       </div>
     );
   }
+  if (message && /^Payment recorded/.test(message)) {
+    return (
+      <div className="cf-fx no-print" aria-hidden="true">
+        <svg className="cf-coins" viewBox="0 0 100 120">
+          {[38, 58, 48].map((x, i) => (
+            <circle key={x} className="cf-coin" style={{ animationDelay: `${i * 0.18}s` }} cx={x} cy={64} r={13} />
+          ))}
+          <path d="M14 70h72v36a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8Z" />
+        </svg>
+      </div>
+    );
+  }
+  if (message && /delivery status updated to Delivered/i.test(message)) {
+    return (
+      <div className="cf-fx no-print" aria-hidden="true">
+        <span className="cf-ripple" />
+        <svg className="cf-shield" viewBox="0 0 60 68">
+          <path pathLength={100} d="M30 3 55 12v20c0 17-11 28-25 33C16 60 5 49 5 32V12Z" />
+          <path className="cf-check" d="M18 33l9 9 17-18" />
+        </svg>
+      </div>
+    );
+  }
+  return null;
+};
+
+/** Folds a deleted draft's card or row away. Call the returned function once the delete has finished. */
+export async function foldAway(invoiceId: string): Promise<() => void> {
+  if (stillPreferred()) return () => undefined;
+  const flights = Array.from(document.querySelectorAll(`[data-invoice-row="${invoiceId}"]`)).map((el) =>
+    el.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: 'perspective(600px) rotateX(70deg) scale(0.92)', opacity: 0.7, offset: 0.5 },
+        { transform: 'translateY(60px) rotate(6deg) scale(0.6)', opacity: 0 },
+      ],
+      { duration: 500, easing: 'ease-in', fill: 'forwards' }
+    )
+  );
+  // A hidden copy (phone or computer layout) may never finish, so do not wait longer than the animation.
+  await new Promise((done) => window.setTimeout(done, 500));
+  return () => flights.forEach((flight) => flight.cancel());
+}
+
+/** Tapping an invoice makes its card grow into the invoice page. Decoration only. */
+export const CardGrow: React.FC = () => {
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      // Invoice cards are buttons; table rows on computers are <tr> elements.
+      const card = (event.target as Element).closest('main tr, main button, main [role="button"]');
+      if (!card || stillPreferred() || !/(CFS|DRAFT)-/.test(card.textContent || '')) return;
+      const from = card.getBoundingClientRect();
+      let tries = 0;
+      const grow = () => {
+        const title = document.querySelector('header h1')?.textContent || '';
+        const main = document.querySelector('main');
+        // The invoice page may still be loading, so look again for about a second.
+        if (!main || !/^(CFS-|DRAFT-|Edit invoice)/.test(title)) {
+          if (++tries < 20) window.setTimeout(grow, 50);
+          return;
+        }
+        const to = main.getBoundingClientRect();
+        const ghost = document.createElement('div');
+        ghost.className = 'cf-grow';
+        document.body.appendChild(ghost);
+        const box = (left: number, top: number, width: number, height: number) => ({
+          left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`,
+        });
+        ghost.animate(
+          [
+            { ...box(from.left, from.top, from.width, from.height), opacity: 1 },
+            { ...box(to.left, Math.max(0, to.top), to.width, window.innerHeight - Math.max(0, to.top)), opacity: 0 },
+          ],
+          { duration: 450, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+        ).onfinish = () => ghost.remove();
+      };
+      window.setTimeout(grow, 50);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
   return null;
 };
 

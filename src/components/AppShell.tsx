@@ -107,7 +107,7 @@ interface AppNotification {
 }
 
 // Messages that report a problem get a warning icon instead of the green tick.
-import { NavGlide, Celebration, FlyToInvoice } from './Motion';
+import { NavGlide, Celebration, FlyToInvoice, CardGrow } from './Motion';
 const TOAST_ERROR_RE =
   /^(please|permission denied|could not|couldn't|cannot|can't|unable|failed|error|invalid|no |not |you can only|only |enter |select |choose |.*\b(is required|are required|required before|must be|not allowed|denied|failed|wrong|incorrect|already exists|too many)\b)/i;
 
@@ -630,6 +630,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
 
         <Celebration message={toastMessage} />
         <FlyToInvoice />
+        <CardGrow />
         {toastMessage && (
           <div
             role="status"
