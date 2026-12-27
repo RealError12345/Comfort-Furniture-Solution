@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { FurnitureArt } from './components/Motion';
 import React, { Suspense, lazy, useEffect } from 'react';
 import { isNativeApp } from './utils/native';
 import { FileText, Loader2, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react';
@@ -334,7 +335,7 @@ const AuthLoadingScreen: React.FC = () => (
     aria-live="polite"
     className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-tertiary"
   >
-    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    <FurnitureArt />
     <p className="text-[13px] font-medium">Verifying your session...</p>
   </div>
 );
