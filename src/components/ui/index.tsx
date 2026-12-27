@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { CountUp } from '../Motion';
 import { ChevronDown, ChevronLeft, ChevronRight, Inbox, Search, X } from 'lucide-react';
 
 /* ==========================================================================
@@ -122,7 +123,7 @@ export const StatCard: React.FC<{
         )}
       </div>
       <div className="min-w-0">
-        <p className="text-[18px] sm:text-[22px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums truncate">{value}</p>
+        <p className="text-[18px] sm:text-[22px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums truncate"><CountUp value={value} /></p>
         {hint && <p className="text-[12px] text-on-surface-variant mt-1 truncate">{hint}</p>}
       </div>
     </Tag>
