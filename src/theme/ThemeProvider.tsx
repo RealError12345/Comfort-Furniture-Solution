@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
@@ -37,6 +38,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const setTheme = useCallback((mode: ThemeMode) => {
     const root = document.documentElement;
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    // Lamp switch: the new theme spreads out from the tapped button, where the browser supports it.
+    if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const box = document.activeElement?.getBoundingClientRect();
+      // Light rises from the bottom like a sunrise; dark spreads from the button like a lamp.
+      const sunrise = mode === 'light';
+      root.style.setProperty('--lamp-x', sunrise ? '50%' : `${box ? box.left + box.width / 2 : window.innerWidth}px`);
+      root.style.setProperty('--lamp-y', sunrise ? '100%' : `${box ? box.top + box.height / 2 : 0}px`);
+      root.style.setProperty('--lamp-time', sunrise ? '0.9s' : '0.6s');
+      doc.startViewTransition(() => {
+        flushSync(() => setThemeState(mode));
+        root.setAttribute('data-theme', mode);
+      });
+      return;
+    }
     root.classList.add('theme-transition');
     window.setTimeout(() => root.classList.remove('theme-transition'), 320);
     setThemeState(mode);
