@@ -649,19 +649,19 @@ export const CreateInvoiceView: React.FC = () => {
           actions={
             isFinalized ? (
               <>
-                <Button disabled={saving} onClick={() => void handleSave(true, false)}>
+                <Button className={saving ? 'cf-busy' : ''} disabled={saving} onClick={() => void handleSave(true, false)}>
                   {saving ? 'Saving...' : 'Save changes'}
                 </Button>
-                <Button variant="primary" disabled={saving} onClick={() => void handleSave(true, true)}>
+                <Button variant="primary" className={saving ? 'cf-busy' : ''} disabled={saving} onClick={() => void handleSave(true, true)}>
                   {saving ? 'Saving...' : 'Save & go to payments'}
                 </Button>
               </>
             ) : (
               <>
-                <Button disabled={saving} onClick={() => void handleSave(false, false)}>
+                <Button className={saving ? 'cf-busy' : ''} disabled={saving} onClick={() => void handleSave(false, false)}>
                   {saving ? 'Saving...' : 'Save draft'}
                 </Button>
-                <Button variant="primary" disabled={saving} onClick={() => void handleSave(true, true)}>
+                <Button variant="primary" className={saving ? 'cf-busy' : ''} disabled={saving} onClick={() => void handleSave(true, true)}>
                   {saving ? 'Finalizing...' : 'Finalize invoice'}
                 </Button>
               </>

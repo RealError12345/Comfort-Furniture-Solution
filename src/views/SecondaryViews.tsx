@@ -1450,8 +1450,9 @@ export const DeliveryStatusView: React.FC = () => {
 
                   {itemStates.length > 0 && (
                     <div className="px-5 pt-3 flex items-center gap-3">
-                      <div className="flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
-                        <div className="h-full rounded-full bg-success transition-all" style={{ width: `${pct}%` }} />
+                      <div className="relative flex-1 h-1.5 rounded-full bg-surface-container-high">
+                        <div className="h-full rounded-full bg-success transition-all duration-700" style={{ width: `${pct}%` }} />
+                        <Truck aria-hidden="true" className="absolute -top-[18px] w-4 h-4 text-primary transition-all duration-700" style={{ left: `calc(${pct}% - ${(pct / 100) * 16}px)` }} />
                       </div>
                       <span className="text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
                         {done} of {itemStates.length} delivered
