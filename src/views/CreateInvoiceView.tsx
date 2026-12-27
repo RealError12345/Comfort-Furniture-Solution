@@ -1,3 +1,4 @@
+import { CountUp } from '../components/Motion';
 import { getPlannedAdvance, setPlannedAdvance } from '../components/documents/documentStore';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
@@ -2154,7 +2155,7 @@ export const CreateInvoiceView: React.FC = () => {
             <div className="px-5 py-5 border-t border-outline-variant bg-primary-container/50 rounded-b-2xl">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-[13px] font-medium text-on-primary-container">Grand total payable</p>
-                <p className="text-[24px] leading-8 font-semibold tracking-[-0.025em] text-on-surface tabular-nums whitespace-nowrap">{formatBDT(totals.grandTotal)}</p>
+                <p data-invoice-total className="text-[24px] leading-8 font-semibold tracking-[-0.025em] text-on-surface tabular-nums whitespace-nowrap"><CountUp value={formatBDT(totals.grandTotal)} /></p>
               </div>
               <p className="text-[11.5px] text-on-surface-variant mt-1 font-mono tabular-nums">
                 {formatBDT(totals.subtotal, 0)} + {formatBDT(editingInvoice.deliveryFee, 0)} delivery + {formatBDT(totals.vatAmount, 0)} VAT − {formatBDT(editingInvoice.discount, 0)} discount

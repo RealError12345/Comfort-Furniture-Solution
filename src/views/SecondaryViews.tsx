@@ -20,6 +20,7 @@ import {
   ShoppingCart,
   Sofa,
   Truck,
+  Home,
   UserPlus,
   Users,
   X,
@@ -1454,6 +1455,7 @@ export const DeliveryStatusView: React.FC = () => {
                         <div className="h-full rounded-full bg-success transition-all duration-700" style={{ width: `${pct}%` }} />
                         <Truck aria-hidden="true" className="absolute -top-[18px] w-4 h-4 text-primary transition-all duration-700" style={{ left: `calc(${pct}% - ${(pct / 100) * 16}px)` }} />
                       </div>
+                      <Home aria-hidden="true" className={`w-4 h-4 shrink-0 ${pct === 100 ? 'cf-lit text-success' : 'text-subtle'}`} />
                       <span className="text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
                         {done} of {itemStates.length} delivered
                       </span>
