@@ -107,6 +107,7 @@ interface AppNotification {
 }
 
 // Messages that report a problem get a warning icon instead of the green tick.
+import { NavGlide, SuccessTick } from './Motion';
 const TOAST_ERROR_RE =
   /^(please|permission denied|could not|couldn't|cannot|can't|unable|failed|error|invalid|no |not |you can only|only |enter |select |choose |.*\b(is required|are required|required before|must be|not allowed|denied|failed|wrong|incorrect|already exists|too many)\b)/i;
 
@@ -410,8 +411,9 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         {/* Navigation */}
         <nav
           aria-label={role === 'admin' ? 'Admin Navigation' : 'Staff Navigation'}
-          className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-5"
+          className="relative flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-5"
         >
+          <NavGlide />
           {visibleGroups.map((group) => (
             <div key={group.label}>
               {!sidebarCollapsed ? (
@@ -442,14 +444,6 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
                           : 'text-tertiary hover:text-on-surface hover:bg-surface-container font-medium'
                       }`}
                     >
-                      {active && (
-                        <span
-                          aria-hidden="true"
-                          className={`absolute top-2 bottom-2 w-[3px] rounded-full bg-primary ${
-                            sidebarCollapsed ? 'left-0 lg:-left-3' : '-left-3'
-                          }`}
-                        />
-                      )}
                       <Icon
                         className={`w-[18px] h-[18px] shrink-0 transition-colors ${
                           active ? 'text-primary' : 'text-subtle group-hover:text-on-surface-variant'
@@ -634,6 +628,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
           </div>
         </header>
 
+        {toastMessage && /^Invoice .+ finalized —/.test(toastMessage) && <SuccessTick />}
         {toastMessage && (
           <div
             role="status"
