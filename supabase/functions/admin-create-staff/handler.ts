@@ -56,14 +56,23 @@ export async function handleCreateStaff(
   const password = str(body.initialPassword);
   const showroomCode = str(body.showroomCode).trim().toUpperCase();
   const roleTitle =
-    str(body.roleTitle).trim() || (role === 'admin' ? 'Central Admin' : 'Sales Executive');
+    str(body.roleTitle).trim() ||
+    (role === 'admin'
+      ? 'Central Admin'
+      : role === 'factory_manager'
+      ? 'Factory Manager'
+      : role === 'demo'
+      ? 'Demo Trainee'
+      : 'Sales Executive');
 
   const bad = (message: string, code = 'validation_error') => errorResponse(400, code, message, allowedOrigin);
 
   if (fullName.length < 2 || fullName.length > 100) return bad('Full name must be 2–100 characters.');
   if (!USERNAME_RE.test(username)) return bad('Username must be 3–32 characters: lowercase letters, numbers, dot, underscore or hyphen.');
   if (email.length > 254 || !EMAIL_RE.test(email)) return bad('Enter a valid login email address.');
-  if (role !== 'admin' && role !== 'staff') return bad('Role must be Admin or Staff.');
+  if (role !== 'admin' && role !== 'staff' && role !== 'factory_manager' && role !== 'demo') {
+    return bad('Role must be Admin, Staff, Factory Manager, or Demo.');
+  }
   if (status !== 'Active' && status !== 'Inactive') return bad('Status must be Active or Inactive.');
   if (roleTitle.length > 80) return bad('Role title is too long.');
   // 72 = bcrypt input limit used by Supabase Auth
@@ -72,8 +81,8 @@ export async function handleCreateStaff(
   // ---- Resolve showroom UUID from the real showrooms table (never store the code) ----
   let showroomId: string | null = null;
   let resolvedShowroomCode: string | null = null;
-  if (role === 'staff') {
-    if (!SHOWROOM_CODE_RE.test(showroomCode)) return bad('A valid assigned showroom is required for Staff accounts.');
+  if (role === 'staff' || role === 'demo') {
+    if (!SHOWROOM_CODE_RE.test(showroomCode)) return bad('A valid assigned showroom is required for Staff and Demo accounts.');
     const { data: showroom, error: showroomError } = await service
       .from('showrooms')
       .select('id, code, status')
@@ -134,7 +143,7 @@ export async function handleCreateStaff(
       login_email: email,
       role,
       role_title: roleTitle,
-      showroom_id: role === 'staff' ? showroomId : null,
+      showroom_id: role === 'staff' || role === 'demo' ? showroomId : null,
       status,
       password_updated_at: nowIso,
     })
