@@ -579,6 +579,18 @@ tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 4%, transpa
   .doc-paper--a5 { animation: cf-print 1.1s steps(22) backwards; }
   @media (max-width: 1023px) { aside { transition-timing-function: cubic-bezier(0.3, 1.3, 0.6, 1) !important; transition-duration: 0.4s !important; } aside.translate-x-0 { box-shadow: -40px 0 0 0 var(--surface), var(--shadow-lg) !important; } }
 
+  .cf-grow { position: fixed; z-index: 55; pointer-events: none; border-radius: 16px; background: var(--surface); border: 2px solid var(--primary); }
+  .cf-coins { width: 130px; fill: var(--primary); }
+  .cf-coin { fill: #e0b04a; stroke: #8a5a2c; stroke-width: 3; animation: cf-coin 0.6s ease-in backwards; }
+  ::view-transition-old(root) { animation: none; }
+  ::view-transition-new(root) { animation: cf-lamp var(--lamp-time, 0.6s) ease-in-out; }
+  @keyframes cf-coin { from { translate: 0 -110px; opacity: 0; } }
+  @keyframes cf-lamp { from { clip-path: circle(0 at var(--lamp-x) var(--lamp-y)); } to { clip-path: circle(150vmax at var(--lamp-x) var(--lamp-y)); } }
+  .cf-shield { width: 96px; fill: var(--surface); stroke: var(--success); stroke-width: 4; stroke-linejoin: round; }
+  .cf-shield path:first-child { stroke-dasharray: 100; stroke-dashoffset: 100; animation: cf-draw 0.6s ease-in-out forwards; }
+  .cf-shield .cf-check { fill: none; stroke-linecap: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: cf-draw 0.35s 0.55s forwards; }
+  .cf-bar { transform-box: fill-box; transform-origin: bottom; animation: cf-grow-bar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes cf-grow-bar { from { transform: scaleY(0); } }
   @keyframes cf-slam { from { scale: 3; opacity: 0; } }
   @keyframes cf-ripple { from { scale: 0.4; opacity: 0.8; } to { scale: 2; opacity: 0; } }
   @keyframes cf-drop { from { translate: 0 -40vh; } }
