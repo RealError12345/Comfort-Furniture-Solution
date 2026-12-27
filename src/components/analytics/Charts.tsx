@@ -70,8 +70,8 @@ export const TrendChart: React.FC<{ points: TrendPoint[] }> = ({ points }) => {
               style={{ outline: 'none', cursor: 'pointer' }}
             >
               <rect x={pad.l + gw * i} y={pad.t} width={gw} height={plotH} fill={isActive ? 'var(--surface-container)' : 'transparent'} rx="4" />
-              <rect x={cx - bw - 1} y={y(p.revenue)} width={bw} height={Math.max(0, pad.t + plotH - y(p.revenue))} rx="2" fill="var(--primary)" />
-              <rect x={cx + 1} y={y(p.collected)} width={bw} height={Math.max(0, pad.t + plotH - y(p.collected))} rx="2" fill="var(--success)" />
+              <rect className="cf-bar" x={cx - bw - 1} y={y(p.revenue)} width={bw} height={Math.max(0, pad.t + plotH - y(p.revenue))} rx="2" fill="var(--primary)" />
+              <rect className="cf-bar" x={cx + 1} y={y(p.collected)} width={bw} height={Math.max(0, pad.t + plotH - y(p.collected))} rx="2" fill="var(--success)" />
               {i % labelEvery === 0 && (
                 <text x={cx} y={H - 10} textAnchor="middle" fontSize="11" fill="var(--on-surface-variant)">
                   {p.label}
