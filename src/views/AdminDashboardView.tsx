@@ -605,7 +605,7 @@ export const AdminDashboardView: React.FC = () => {
                               >
                                 {formatBDT(bucket.sales, 0)} ({bucket.count})
                               </div>
-                              <div className="w-full max-w-[46px] h-[160px] flex items-end justify-center">
+                              <div className="cf-bar w-full max-w-[46px] h-[160px] flex items-end justify-center">
                                 <div
                                   className={`w-full rounded-t-md bg-primary-border relative overflow-hidden transition-all duration-300 ${
                                     isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : ''

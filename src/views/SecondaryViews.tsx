@@ -1,3 +1,4 @@
+import { foldAway } from '../components/Motion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
 import {
@@ -341,7 +342,7 @@ export const InvoicesListView: React.FC = () => {
             {pageRows.map((inv) => {
               const totals = computeInvoiceTotals(inv);
               return (
-                <div key={inv.id} className="flex flex-col gap-2">
+                <div key={inv.id} data-invoice-row={inv.id} className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => (inv.status === 'Draft' ? openInvoiceDraft(inv.id) : openInvoiceDetail(inv.id))}
@@ -405,7 +406,7 @@ export const InvoicesListView: React.FC = () => {
                   const sofaCount = inv.forms.filter((f) => f.formType === 'sofa').length;
                   const otherCount = (inv.otherItems || []).length;
                   return (
-                    <tr key={inv.id}>
+                    <tr key={inv.id} data-invoice-row={inv.id}>
                       <Td nowrap>
                         <button
                           type="button"
@@ -524,7 +525,9 @@ export const InvoicesListView: React.FC = () => {
                   onClick={async () => {
                     const id = draftToDelete;
                     setDraftToDelete(null);
+                    const restore = await foldAway(id);
                     await deleteDraftInvoice(id);
+                    restore();
                   }}
                 >
                   Delete draft

@@ -1,3 +1,4 @@
+import { CountUp } from '../components/Motion';
 import React, { useEffect, useMemo, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
 import { AlertTriangle, ArrowLeft, Ban, BedDouble, CheckCircle2, CreditCard, Edit3, FileText, History, Lock, Package, Printer, Receipt, ShieldCheck, Sofa, Trash2, Truck, UserCheck, X } from 'lucide-react';
@@ -672,7 +673,7 @@ export const InvoiceDetailView: React.FC = () => {
                         Paid: {formatBDT(totals.paidAmount)}
                       </span>
                       <span className="font-mono font-semibold text-warning tabular-nums">
-                        Due: {formatBDT(totals.dueAmount)}
+                        Due: <CountUp value={formatBDT(totals.dueAmount)} />
                       </span>
                     </div>
                   </div>
