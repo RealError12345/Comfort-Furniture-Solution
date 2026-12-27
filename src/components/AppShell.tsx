@@ -7,10 +7,13 @@ import {
   Bell,
   CheckCircle2,
   ChevronRight,
+  ClipboardList,
   CreditCard,
+  Factory,
   FilePlus2,
   FileText,
   FolderOpen,
+  GraduationCap,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -57,7 +60,11 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Overview',
-    items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }],
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { id: 'daily-notices', label: 'Daily Notices', icon: ClipboardList },
+      { id: 'production-overview', label: 'Production Overview', icon: Factory, adminOnly: true },
+    ],
   },
   {
     label: 'Sales',
@@ -134,6 +141,9 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     refreshWorkspaceData,
     notifications: adminAlerts,
     unreadAlertCount,
+    markAlertsRead,
+    isDemoMode,
+    resetDemoSandbox,
   } = useApp();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -179,19 +189,32 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   }, [mobileOpen, notifOpen]);
 
   const visibleGroups = useMemo(() => {
+    if (role === 'factory_manager') {
+      return [
+        {
+          label: 'Factory Production',
+          items: [{ id: 'dashboard' as NavSection, label: 'Production Board', icon: Factory }],
+        },
+      ];
+    }
     return NAV_GROUPS.filter((g) => !g.adminOnly || role === 'admin').map((g) => ({
       ...g,
       items: g.items
         .filter((i) => !i.adminOnly || role === 'admin')
+        .filter((i) => !(role === 'demo' && (i.id === 'documents' || i.id === 'attendance')))
         .map((i) =>
-          i.id === 'invoices' && role === 'staff'
-            ? { ...i, label: 'Showroom Invoices' }
+          i.id === 'invoices' && (role === 'staff' || role === 'demo')
+            ? { ...i, label: role === 'demo' ? 'Practice Invoices' : 'Showroom Invoices' }
             : i
         ),
     }));
   }, [role]);
 
   const notifications = useMemo<AppNotification[]>(() => {
+    if (role === 'factory_manager' || role === 'demo') {
+      return [];
+    }
+
     const scopedInvoices =
       role === 'admin'
         ? invoices
@@ -254,26 +277,31 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         });
       });
 
-    if (role === 'admin') {
+    if (role === 'admin' || role === 'staff') {
       adminAlerts
         .filter((a) => !a.isRead)
-        .slice(0, 6)
+        .slice(0, 10)
         .forEach((a) => {
           list.unshift({
             id: `alert-${a.id}`,
             title: a.title,
             detail: a.message,
-            tone: 'error',
+            tone: a.eventType === 'production_updated' ? 'info' : 'error',
             action: () => {
+              void markAlertsRead([a.id]);
               setNotifOpen(false);
-              setActiveSection('activity');
+              if (a.entityType === 'invoice' && a.entityId) {
+                openInvoiceDetail(a.entityId);
+              } else if (role === 'admin') {
+                setActiveSection(a.eventType === 'daily_summary' ? 'production-overview' : 'activity');
+              }
             },
           });
         });
     }
 
     return list;
-  }, [role, invoices, warranties, adminAlerts, activeShowroom.code, openInvoiceDetail, openWarrantyClaim, setActiveSection]);
+  }, [role, invoices, warranties, adminAlerts, activeShowroom.code, openInvoiceDetail, openWarrantyClaim, setActiveSection, markAlertsRead]);
 
   const isItemActive = (itemId: NavSection) => {
     if (activeSection === itemId) return true;
@@ -312,12 +340,23 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   };
 
   // Verified identity shown in the sidebar (never selectable by the user)
-  const displayName = role === 'admin' ? authUser?.name || 'Central Admin' : activeStaff.name;
+  const displayName =
+    role === 'admin' || role === 'factory_manager'
+      ? authUser?.name || (role === 'factory_manager' ? 'Factory Manager' : 'Central Admin')
+      : activeStaff.name;
   const displayInitials =
-    role === 'admin' ? authUser?.initials || 'CA' : activeStaff.initials;
+    role === 'admin' || role === 'factory_manager'
+      ? authUser?.initials || (role === 'factory_manager' ? 'FM' : 'CA')
+      : activeStaff.initials;
 
   const roleLine =
-    role === 'admin' ? 'Central Admin' : `${activeStaff.roleTitle} · ${activeShowroom.code}`;
+    role === 'admin'
+      ? 'Central Admin'
+      : role === 'factory_manager'
+      ? 'Factory Manager · All Branches'
+      : role === 'demo'
+      ? 'Practice Sandbox · Demo'
+      : `${activeStaff.roleTitle} · ${activeShowroom.code}`;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
@@ -387,23 +426,37 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] text-on-surface-variant leading-tight">
-                  {role === 'admin' ? 'Viewing' : 'Active showroom'}
+                  {role === 'admin' || role === 'factory_manager'
+                    ? 'Scope'
+                    : role === 'demo'
+                    ? 'Practice Sandbox'
+                    : 'Active showroom'}
                 </span>
                 <span className="block text-[13px] font-semibold text-on-surface truncate leading-snug">
-                  {role === 'admin' ? 'All showrooms' : activeShowroom.name}
+                  {role === 'admin' || role === 'factory_manager'
+                    ? 'All showrooms'
+                    : activeShowroom.name}
                 </span>
               </span>
               <span className="px-1.5 py-0.5 rounded-md bg-primary-container text-primary font-mono text-[10.5px] font-semibold">
-                {role === 'admin' ? 'ALL' : activeShowroom.code}
+                {role === 'admin' || role === 'factory_manager'
+                  ? 'ALL'
+                  : role === 'demo'
+                  ? 'DEMO'
+                  : activeShowroom.code}
               </span>
             </div>
           ) : (
             <div
-              onMouseEnter={showTip(role === 'admin' ? 'All showrooms' : activeShowroom.name)}
+              onMouseEnter={showTip(role === 'admin' || role === 'factory_manager' ? 'All showrooms' : activeShowroom.name)}
               onMouseLeave={hideTip}
               className="mx-auto w-11 py-2 rounded-xl border border-outline-variant bg-surface text-center text-[10.5px] font-mono font-semibold text-primary shadow-[var(--shadow-sm)]"
             >
-              {role === 'admin' ? 'ALL' : activeShowroom.code}
+              {role === 'admin' || role === 'factory_manager'
+                ? 'ALL'
+                : role === 'demo'
+                ? 'DEMO'
+                : activeShowroom.code}
             </div>
           )}
         </div>
@@ -533,6 +586,21 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
 
       {/* Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
+        {isDemoMode && (
+          <div className="bg-amber-500/15 border-b border-amber-500/35 px-4 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-amber-900 dark:text-amber-200 no-print">
+            <span className="inline-flex items-center gap-2 font-semibold">
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              PRACTICE / TRAINING SANDBOX — Demo records are completely isolated and never affect live showroom sales or balances.
+            </span>
+            <button
+              type="button"
+              onClick={() => void resetDemoSandbox()}
+              className="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11.5px] font-semibold hover:bg-amber-700 transition-colors"
+            >
+              Reset Practice Data
+            </button>
+          </div>
+        )}
         <header className="sticky top-0 z-20 bg-[var(--header-bg)] backdrop-blur-xl border-b border-outline-variant px-4 lg:px-8 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2 no-print">
           <div className="flex items-center gap-3 flex-1 basis-[16rem] min-w-0">
             <button
@@ -583,9 +651,20 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
                         {role === 'admin' ? 'Across all showrooms' : `Scoped to ${activeShowroom.name}`}
                       </p>
                     </div>
-                    <span className="text-[11.5px] font-semibold text-primary bg-primary-container px-2 py-0.5 rounded-full tabular-nums">
-                      {notifications.length} active
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {adminAlerts.some((a) => !a.isRead) && (
+                        <button
+                          type="button"
+                          onClick={() => void markAlertsRead()}
+                          className="text-[11.5px] font-semibold text-primary hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                      <span className="text-[11.5px] font-semibold text-primary bg-primary-container px-2 py-0.5 rounded-full tabular-nums">
+                        {notifications.length} active
+                      </span>
+                    </div>
                   </div>
                   <div className="max-h-[360px] overflow-y-auto divide-y divide-outline-variant">
                     {notifications.length === 0 ? (

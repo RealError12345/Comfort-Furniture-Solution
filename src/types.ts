@@ -1,7 +1,14 @@
-export type UserRole = 'admin' | 'staff';
+export type UserRole = 'admin' | 'staff' | 'factory_manager' | 'demo';
+
+export type ProductionStatus = 'Not Started' | 'In Progress' | 'Completed';
+export type DeliveryStatus = 'Pending' | 'Scheduled' | 'Out for Delivery' | 'Delivered' | 'Overdue';
 
 export type NavSection =
   | 'dashboard'
+  | 'factory-orders'
+  | 'production-overview'
+  | 'daily-notices'
+  | 'measurement-requests'
   | 'invoices'
   | 'create-invoice'
   | 'invoice-detail'
@@ -88,9 +95,25 @@ export interface Customer {
 export type CustomerEditableField = 'name' | 'phone' | 'address' | 'email' | 'notes';
 export type CustomerUpdates = Partial<Pick<Customer, CustomerEditableField>>;
 
+export interface ReferencePhoto {
+  id: string;
+  name: string;
+  dataUrl?: string;
+  storagePath?: string;
+  note: string;
+  sortOrder: number;
+}
+
 export interface FormMediaPaths {
   drawingPath?: string;
   referenceImagePath?: string;
+  referencePhotos?: Array<{
+    id: string;
+    name: string;
+    storage_path: string;
+    note: string;
+    sort_order: number;
+  }>;
   customerSignaturePath?: string;
   staffSignaturePath?: string;
 }
@@ -139,13 +162,14 @@ export interface BedOrderForm {
   drawingDataUrl?: string;
   referenceImageName?: string;
   referenceImageDataUrl?: string;
+  referencePhotos?: ReferencePhoto[];
   acknowledged: boolean;
   customerSignatureDataUrl?: string;
   staffSignatureDataUrl?: string;
   mediaPaths?: FormMediaPaths;
   signDate: string;
   warrantyMonths?: number;
-  deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  deliveryStatus?: DeliveryStatus;
   actualDeliveryDate?: string;
   deliveryNote?: string;
 }
@@ -216,13 +240,14 @@ export interface SofaOrderForm {
   drawingDataUrl?: string;
   referenceImageName?: string;
   referenceImageDataUrl?: string;
+  referencePhotos?: ReferencePhoto[];
   acknowledged: boolean;
   customerSignatureDataUrl?: string;
   staffSignatureDataUrl?: string;
   mediaPaths?: FormMediaPaths;
   signDate: string;
   warrantyMonths?: number;
-  deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  deliveryStatus?: DeliveryStatus;
   actualDeliveryDate?: string;
   deliveryNote?: string;
 }
@@ -246,12 +271,13 @@ export interface OtherProductItem {
   drawingDataUrl?: string;
   referenceImageName?: string;
   referenceImageDataUrl?: string;
+  referencePhotos?: ReferencePhoto[];
   acknowledged?: boolean;
   customerSignatureDataUrl?: string;
   staffSignatureDataUrl?: string;
   mediaPaths?: FormMediaPaths;
   signDate?: string;
-  deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  deliveryStatus?: DeliveryStatus;
   actualDeliveryDate?: string;
   deliveryNote?: string;
 }
@@ -285,6 +311,18 @@ export interface InvoiceAdditionalDetails {
   deliveryInstructions?: string;
 }
 
+export interface ProductionStatusLog {
+  id: string;
+  invoiceId?: string;
+  previousStatus?: ProductionStatus | null;
+  newStatus: ProductionStatus;
+  note: string;
+  actorName: string;
+  actorRole: 'factory_manager' | 'admin';
+  isAdminCorrection: boolean;
+  createdAt: string;
+}
+
 export interface Invoice {
   id: string;
   invoiceNo: string;
@@ -297,8 +335,13 @@ export interface Invoice {
   expectedDeliveryDate: string;
   actualDeliveryDate?: string;
   deliveryTime?: string;
-  deliveryStatus: 'Scheduled' | 'Delivered' | 'Overdue' | 'Pending';
+  deliveryStatus: DeliveryStatus;
   deliveryNotes?: string;
+  productionStatus?: ProductionStatus;
+  productionUpdatedAt?: string;
+  productionUpdatedBy?: string;
+  productionNote?: string;
+  productionLogs?: ProductionStatusLog[];
   customerId: string;
   customerName: string;
   customerPhone: string;
@@ -524,6 +567,104 @@ export interface AdminNotification {
   message: string;
   showroomCode?: string;
   actorName: string;
+  recipientRole?: 'admin' | 'staff' | 'all';
+  entityType?: string;
+  entityId?: string;
   isRead: boolean;
   createdAt: string;
+}
+
+/**
+ * Strictly non-financial order projection for Factory Manager accounts.
+ * Contains zero prices, totals, discounts, fees, or payment history.
+ */
+export interface FactoryOrder {
+  id: string;
+  invoiceNo: string;
+  showroomId: string;
+  showroomCode: string;
+  showroomName: string;
+  salespersonName: string;
+  invoiceDate: string;
+  expectedDeliveryDate: string;
+  actualDeliveryDate?: string;
+  deliveryTime?: string;
+  deliveryStatus: DeliveryStatus;
+  deliveryNotes: string;
+  productionStatus: ProductionStatus;
+  productionUpdatedAt?: string;
+  productionUpdatedByName?: string;
+  productionNote: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  customerEmail?: string;
+  additionalDetails?: InvoiceAdditionalDetails;
+  forms: OrderForm[];
+  otherItems: OtherProductItem[];
+  productionLogs: ProductionStatusLog[];
+}
+
+export interface MeasurementRequest {
+  id: string;
+  requestCode: string;
+  showroomId: string;
+  showroomCode: string;
+  showroomName: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  preferredDate: string;
+  preferredTime: string;
+  productSummary: string;
+  notes: string;
+  status: 'Pending' | 'Scheduled' | 'Completed' | 'Cancelled';
+  createdByName: string;
+}
+
+export interface DailyDeliveryNoticeItem {
+  invoiceId: string;
+  invoiceNo: string;
+  deliveryTime: string;
+  deliveryStatus: DeliveryStatus;
+  productionStatus: ProductionStatus;
+  expectedDeliveryDate: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  paymentNote: string;
+  paymentStatus: string;
+  dueAmount: number;
+  deliveryNotes: string;
+  deliveryInstructions: string;
+  customerRequests: string;
+}
+
+export interface DailyBranchNoticeGroup {
+  showroomId: string;
+  showroomCode: string;
+  showroomName: string;
+  deliveries: DailyDeliveryNoticeItem[];
+}
+
+export interface DailyComplaintNoticeItem {
+  complaintId: string;
+  complaintCode: string;
+  showroomCode: string;
+  showroomName: string;
+  invoiceId: string;
+  invoiceNo: string;
+  customerName: string;
+  customerPhone: string;
+  productName: string;
+  status: ComplaintStatus;
+  complaintDate: string;
+  problemDesc: string;
+}
+
+export interface DailyOperationsNotice {
+  date: string;
+  branches: DailyBranchNoticeGroup[];
+  measurementRequests: MeasurementRequest[];
+  customerComplaints: DailyComplaintNoticeItem[];
 }

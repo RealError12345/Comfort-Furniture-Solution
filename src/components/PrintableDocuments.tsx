@@ -13,6 +13,7 @@ import {
   getSofaSpecLines,
   hasOtherItemSoAttachments,
 } from '../utils/formSpecSummary';
+import { getEffectiveReferencePhotos } from '../utils/referencePhotos';
 
 interface PrintableA4Props {
   invoice: Invoice;
@@ -941,32 +942,33 @@ const PrintableBedPage: React.FC<{
           );
         })()}
 
-        {(form.drawingDataUrl || form.referenceImageDataUrl) && (
-          <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-1 print-avoid-break">
-            <div className="flex items-center justify-between">
+        {(() => {
+          const refPhotos = getEffectiveReferencePhotos(form).filter((p) => Boolean(p.dataUrl));
+          if (refPhotos.length === 0 && !form.drawingDataUrl) return null;
+          return (
+            <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-2 print-avoid-break">
               <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
-                {form.drawingDataUrl ? 'Drawing' : 'Reference Photo'}
+                Reference Photos &amp; Production Notes
               </h3>
-              {form.drawingDataUrl && form.referenceImageDataUrl && (
-                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
-                  Reference Photo Attached
-                </span>
+              {refPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {refPhotos.map((p, idx) => (
+                    <div key={p.id} className="border border-outline-variant rounded p-1.5 bg-surface-container-low flex flex-col gap-1">
+                      <img src={p.dataUrl} alt={p.name || `Photo ${idx + 1}`} className="h-24 w-full object-contain" />
+                      <p className="text-[10.5px] font-medium text-on-surface leading-tight">
+                        <strong>Photo {idx + 1}:</strong> {p.note?.trim() || p.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                form.drawingDataUrl && (
+                  <img src={form.drawingDataUrl} alt="Bed reference" className="h-24 object-contain" />
+                )
               )}
             </div>
-            <div className="flex items-center justify-center gap-4 min-h-24 py-1">
-              {form.drawingDataUrl && (
-                <img src={form.drawingDataUrl} alt="Bed drawing" className="h-24 object-contain" />
-              )}
-              {form.referenceImageDataUrl && (
-                <img
-                  src={form.referenceImageDataUrl}
-                  alt="Bed reference"
-                  className="h-24 max-w-[180px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
-                />
-              )}
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         <div className="flex flex-col gap-2 pt-1 text-body-sm">
           {form.acknowledged && (
@@ -1388,32 +1390,33 @@ const PrintableSofaPage: React.FC<{
           );
         })()}
 
-        {(form.drawingDataUrl || form.referenceImageDataUrl) && (
-          <div className="border border-outline rounded bg-surface p-2.5 flex flex-col gap-1 print-avoid-break">
-            <div className="flex items-center justify-between">
+        {(() => {
+          const refPhotos = getEffectiveReferencePhotos(form).filter((p) => Boolean(p.dataUrl));
+          if (refPhotos.length === 0 && !form.drawingDataUrl) return null;
+          return (
+            <div className="border border-outline rounded bg-surface p-2.5 flex flex-col gap-2 print-avoid-break">
               <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
-                {form.drawingDataUrl ? 'Drawing' : 'Reference Photo'}
+                Reference Photos &amp; Production Notes
               </h3>
-              {form.drawingDataUrl && form.referenceImageDataUrl && (
-                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
-                  Reference Photo Attached
-                </span>
+              {refPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {refPhotos.map((p, idx) => (
+                    <div key={p.id} className="border border-outline-variant rounded p-1.5 bg-surface-container-low flex flex-col gap-1">
+                      <img src={p.dataUrl} alt={p.name || `Photo ${idx + 1}`} className="h-20 w-full object-contain" />
+                      <p className="text-[10.5px] font-medium text-on-surface leading-tight">
+                        <strong>Photo {idx + 1}:</strong> {p.note?.trim() || p.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                form.drawingDataUrl && (
+                  <img src={form.drawingDataUrl} alt="Sofa reference" className="h-20 object-contain" />
+                )
               )}
             </div>
-            <div className="flex items-center justify-center gap-4 min-h-20 py-1">
-              {form.drawingDataUrl && (
-                <img src={form.drawingDataUrl} alt="Sofa drawing" className="h-20 object-contain" />
-              )}
-              {form.referenceImageDataUrl && (
-                <img
-                  src={form.referenceImageDataUrl}
-                  alt="Sofa reference"
-                  className="h-20 max-w-[160px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
-                />
-              )}
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         <div className="flex flex-col gap-2 pt-1 text-body-sm">
           {form.acknowledged && (
@@ -1517,32 +1520,33 @@ const PrintableOtherProductPage: React.FC<{
           )}
         </div>
 
-        {(item.drawingDataUrl || item.referenceImageDataUrl) && (
-          <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-2 print-avoid-break">
-            <div className="flex items-center justify-between">
+        {(() => {
+          const refPhotos = getEffectiveReferencePhotos(item).filter((p) => Boolean(p.dataUrl));
+          if (refPhotos.length === 0 && !item.drawingDataUrl) return null;
+          return (
+            <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-2 print-avoid-break">
               <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
-                {item.drawingDataUrl ? 'Drawing' : 'Reference Photo'}
+                Reference Photos &amp; Production Notes
               </h3>
-              {item.drawingDataUrl && item.referenceImageDataUrl && (
-                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
-                  Reference Photo Attached
-                </span>
+              {refPhotos.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {refPhotos.map((p, idx) => (
+                    <div key={p.id} className="border border-outline-variant rounded p-1.5 bg-surface-container-low flex flex-col gap-1">
+                      <img src={p.dataUrl} alt={p.name || `${item.category} Photo ${idx + 1}`} className="h-28 w-full object-contain" />
+                      <p className="text-[11px] font-medium text-on-surface leading-tight">
+                        <strong>Photo {idx + 1}:</strong> {p.note?.trim() || p.name}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                item.drawingDataUrl && (
+                  <img src={item.drawingDataUrl} alt={`${item.category} reference`} className="h-44 object-contain" />
+                )
               )}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-4 py-2">
-              {item.drawingDataUrl && (
-                <img src={item.drawingDataUrl} alt={`${item.category} drawing`} className="h-44 object-contain" />
-              )}
-              {item.referenceImageDataUrl && (
-                <img
-                  src={item.referenceImageDataUrl}
-                  alt={item.referenceImageName || `${item.category} reference`}
-                  className="h-44 max-w-[260px] object-contain border border-outline-variant rounded p-0.5 bg-surface-container-low"
-                />
-              )}
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         <div className="flex flex-col gap-2 pt-2 text-body-sm">
           {item.acknowledged && (

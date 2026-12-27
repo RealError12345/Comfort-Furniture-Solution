@@ -4,6 +4,11 @@ import { NumberInput } from '../components/NumberInput';
 import { AlertTriangle, ArrowLeft, Ban, BedDouble, CheckCircle2, CreditCard, Edit3, FileText, History, Lock, Package, Printer, Receipt, ShieldCheck, Sofa, Trash2, Truck, UserCheck, X } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { EditablePaymentRow } from '../components/EditablePaymentRow';
+import {
+  DeliveryStatusPill,
+  ProductionProgressTrack,
+  ProductionStatusPill,
+} from '../components/ProductionTracker';
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
 import { openDocumentPreview, setPlannedAdvance } from '../components/documents/documentStore';
 import { Avatar, Button, Card, CardHeader, DetailList, HeaderBar, PageContainer, SelectField, StatusBadge } from '../components/ui';
@@ -44,6 +49,7 @@ export const InvoiceDetailView: React.FC = () => {
     voidInvoice,
     deleteDraftInvoice,
     showToast,
+    updateProductionStatus,
   } = useApp();
 
   // Step 2 (Payments, Delivery & Revisions) is ALWAYS the primary active workspace on entry
@@ -95,6 +101,10 @@ export const InvoiceDetailView: React.FC = () => {
   const [voidModalOpen, setVoidModalOpen] = useState(false);
   const [voidReasonInput, setVoidReasonInput] = useState('');
   const [confirmDeleteDraft, setConfirmDeleteDraft] = useState(false);
+  const [prodModalOpen, setProdModalOpen] = useState(false);
+  const [nextProdStatus, setNextProdStatus] = useState<'Not Started' | 'In Progress' | 'Completed'>('In Progress');
+  const [prodNoteInput, setProdNoteInput] = useState('');
+  const [savingProd, setSavingProd] = useState(false);
 
   useEffect(() => {
     if (!invoice) return;
@@ -352,6 +362,12 @@ export const InvoiceDetailView: React.FC = () => {
                 </StatusBadge>
               )}
               <StatusBadge tone="neutral" dot={false}>{invoice.status}</StatusBadge>
+              {invoice.status === 'Finalized' && !invoice.voided && (
+                <>
+                  <ProductionStatusPill status={invoice.productionStatus} />
+                  <DeliveryStatusPill status={invoice.deliveryStatus} />
+                </>
+              )}
             </>
           }
           subtitle={
@@ -402,6 +418,33 @@ export const InvoiceDetailView: React.FC = () => {
           <Card padded={false}>
             <CardHeader title={`Order items (${invoice.forms.length + (invoice.otherItems || []).length})`} icon={Package} />
             <div className="p-5">
+            {invoice.status === 'Finalized' && !invoice.voided && (
+              <div className="mb-4 flex flex-col gap-2">
+                <ProductionProgressTrack
+                  invoiceNo={invoice.invoiceNo}
+                  status={invoice.productionStatus}
+                  updatedAt={invoice.productionUpdatedAt}
+                  updatedBy={invoice.productionUpdatedBy}
+                  note={invoice.productionNote}
+                  logs={invoice.productionLogs}
+                />
+                {role === 'admin' && (
+                  <div className="flex justify-end">
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      onClick={() => {
+                        setNextProdStatus(invoice.productionStatus || 'Not Started');
+                        setProdNoteInput('');
+                        setProdModalOpen(true);
+                      }}
+                    >
+                      Admin Correction: Update Production Status
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
             {/* Order Items List (Bed/Sofa Forms + Direct Other Products) */}
             <div className="lg:col-span-7 flex flex-col gap-2">
               {invoice.forms.length === 0 && (invoice.otherItems || []).length === 0 ? (
@@ -1044,6 +1087,7 @@ export const InvoiceDetailView: React.FC = () => {
                                 >
                                   <option value="Pending">Pending</option>
                                   <option value="Scheduled">Scheduled</option>
+                                  <option value="Out for Delivery">Out for Delivery</option>
                                   <option value="Delivered">Delivered</option>
                                   <option value="Overdue">Overdue</option>
                                 </SelectField>
@@ -1184,6 +1228,7 @@ export const InvoiceDetailView: React.FC = () => {
                                 >
                                   <option value="Pending">Pending</option>
                                   <option value="Scheduled">Scheduled</option>
+                                  <option value="Out for Delivery">Out for Delivery</option>
                                   <option value="Delivered">Delivered</option>
                                   <option value="Overdue">Overdue</option>
                                 </SelectField>
@@ -1303,6 +1348,7 @@ export const InvoiceDetailView: React.FC = () => {
                       >
                         <option value="Pending">Pending</option>
                         <option value="Scheduled">Scheduled</option>
+                        <option value="Out for Delivery">Out for Delivery</option>
                         <option value="Delivered">All Items Delivered</option>
                         <option value="Overdue">Overdue</option>
                       </SelectField>
@@ -1871,6 +1917,76 @@ export const InvoiceDetailView: React.FC = () => {
                 >
                   Confirm Void
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {prodModalOpen && role === 'admin' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Update Production Status ${invoice.invoiceNo}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/45 backdrop-blur-[2px] p-4"
+        >
+          <div className="bg-surface border border-outline-variant rounded-2xl cf-pop max-w-md w-full p-6 flex flex-col gap-4 shadow-[var(--shadow-lg)]">
+            <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+              <h2 className="font-display text-[16px] font-semibold text-on-surface">
+                Manual Production Correction · {invoice.invoiceNo}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setProdModalOpen(false)}
+                className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (savingProd) return;
+                setSavingProd(true);
+                try {
+                  const ok = await updateProductionStatus(invoice.id, nextProdStatus, prodNoteInput);
+                  if (ok) setProdModalOpen(false);
+                } finally {
+                  setSavingProd(false);
+                }
+              }}
+              className="flex flex-col gap-3"
+            >
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-on-surface">Production Status</span>
+                <SelectField
+                  value={nextProdStatus}
+                  onChange={(e) =>
+                    setNextProdStatus(e.target.value as 'Not Started' | 'In Progress' | 'Completed')
+                  }
+                >
+                  <option value="Not Started">Not Started</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </SelectField>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-on-surface">
+                  Reason / Correction Note *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={prodNoteInput}
+                  onChange={(e) => setProdNoteInput(e.target.value)}
+                  placeholder="Preserved in history without erasing factory logs"
+                  className="rounded-xl border border-outline px-3 py-2 text-[13px]"
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant">
+                <Button onClick={() => setProdModalOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" disabled={savingProd}>
+                  {savingProd ? 'Saving...' : 'Save Correction'}
+                </Button>
               </div>
             </form>
           </div>

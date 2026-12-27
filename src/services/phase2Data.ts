@@ -81,6 +81,9 @@ export function mapNotificationRow(r: Row): AdminNotification {
     message: str(r.message),
     showroomCode: optStr(r.showroom_code),
     actorName: str(r.actor_name),
+    recipientRole: (optStr(r.recipient_role) as AdminNotification['recipientRole']) || 'admin',
+    entityType: optStr(r.entity_type),
+    entityId: optStr(r.entity_id),
     isRead: r.is_read === true,
     createdAt: str(r.created_at),
   };
@@ -104,12 +107,13 @@ function monthStartIso(monthsBack: number): string {
 }
 
 export async function loadPhase2Dataset(role: UserRole): Promise<Phase2Dataset> {
+  if (role === 'factory_manager' || role === 'demo') {
+    return { ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] };
+  }
   const [attRes, docRes, notRes, keysRes] = await Promise.all([
     supabase.from('attendance_records').select('*').gte('work_date', monthStartIso(13)).order('work_date', { ascending: false }),
     supabase.from('generated_documents').select('*').order('created_at', { ascending: false }).limit(3000),
-    role === 'admin'
-      ? supabase.from('admin_notifications').select('*').order('created_at', { ascending: false }).limit(150)
-      : Promise.resolve({ data: [] as Row[], error: null }),
+    supabase.from('admin_notifications').select('*').order('created_at', { ascending: false }).limit(150),
     supabase.rpc('list_deleted_document_keys'),
   ]);
   // Missing tables (migration not applied yet) => treat the feature set as not ready.
@@ -354,6 +358,8 @@ export async function getStoredDocumentUrl(path: string): Promise<string> {
 // ---------------------------------------------------------------------------
 export async function markNotificationsReadDb(ids: string[], actorId: string): Promise<void> {
   if (ids.length === 0) return;
+  const { error: rpcErr } = await supabase.rpc('rpc_mark_notifications_read', { p_ids: ids });
+  if (!rpcErr) return;
   const { error } = await supabase
     .from('admin_notifications')
     .update({ is_read: true, read_by: actorId, read_at: new Date().toISOString() })

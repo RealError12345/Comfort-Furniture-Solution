@@ -6,12 +6,16 @@ import {
   Customer,
   CustomerChange,
   CustomerUpdates,
+  DailyOperationsNotice,
+  FactoryOrder,
   FormMediaPaths,
   Invoice,
+  MeasurementRequest,
   OrderForm,
   OtherProductItem,
   PaymentRecord,
   ProductTemplate,
+  ProductionStatus,
   ServiceChargeRecord,
   Showroom,
   SofaOrderForm,
@@ -32,11 +36,13 @@ import {
   DbBedOrderFormRow,
   DbCompanySettingsRow,
   DbCustomerRow,
+  DbFactoryOrderJsonRow,
   DbInvoiceItemRow,
   DbInvoicePaymentRow,
   DbInvoiceRevisionRow,
   DbInvoiceRow,
   DbProductTemplateRow,
+  DbProductionStatusLogRow,
   DbServiceChargePaymentRow,
   DbServiceChargeRow,
   DbShowroomRow,
@@ -52,6 +58,7 @@ import {
   mapDbActivityLog,
   mapDbCompanySettings,
   mapDbCustomer,
+  mapDbFactoryOrders,
   mapDbInvoicePayment,
   mapDbProductTemplate,
   mapDbShowroom,
@@ -61,6 +68,7 @@ import {
   toDbInvoiceItemPayload,
   toDbSofaFormPayload,
 } from './supabaseMapper';
+import { MAX_REFERENCE_PHOTOS, sanitizeReferencePhotosInput } from '../utils/referencePhotos';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -149,7 +157,7 @@ function toOtherItemMediaFallback(
   };
 }
 
-async function resolveFormMediaPaths(params: {
+export async function resolveFormMediaPaths(params: {
   form: OrderForm | OtherProductItem;
   showroomCode: string;
   invoiceId: string;
@@ -171,19 +179,58 @@ async function resolveFormMediaPaths(params: {
     drawingPath = undefined;
   }
 
-  let referenceImagePath = existing.referenceImagePath;
-  if (isDataImageUrl(form.referenceImageDataUrl)) {
-    referenceImagePath = await uploadOrderMediaDataUrl({
-      showroomCode,
-      invoiceId,
-      itemId,
-      kind: 'reference',
-      dataUrl: form.referenceImageDataUrl,
-      fileName: form.referenceImageName,
-    });
-  } else if (!form.referenceImageDataUrl) {
-    referenceImagePath = undefined;
+  const sanitizedPhotos = sanitizeReferencePhotosInput(form.referencePhotos || []).photos;
+  const resolvedPhotos: NonNullable<FormMediaPaths['referencePhotos']> = [];
+
+  if (sanitizedPhotos.length > 0) {
+    for (let idx = 0; idx < sanitizedPhotos.length && resolvedPhotos.length < MAX_REFERENCE_PHOTOS; idx += 1) {
+      const photo = sanitizedPhotos[idx];
+      let storagePath = photo.storagePath;
+      if (isDataImageUrl(photo.dataUrl)) {
+        storagePath = await uploadOrderMediaDataUrl({
+          showroomCode,
+          invoiceId,
+          itemId,
+          kind: 'reference',
+          dataUrl: photo.dataUrl,
+          fileName: photo.name,
+        });
+      }
+      if (!storagePath) continue;
+      resolvedPhotos.push({
+        id: photo.id || `ref-${idx + 1}`,
+        name: photo.name || `Reference Photo ${idx + 1}`,
+        storage_path: storagePath,
+        note: (photo.note || '').trim(),
+        sort_order: resolvedPhotos.length,
+      });
+    }
+  } else {
+    let referenceImagePath = existing.referenceImagePath;
+    if (isDataImageUrl(form.referenceImageDataUrl)) {
+      referenceImagePath = await uploadOrderMediaDataUrl({
+        showroomCode,
+        invoiceId,
+        itemId,
+        kind: 'reference',
+        dataUrl: form.referenceImageDataUrl,
+        fileName: form.referenceImageName,
+      });
+    } else if (!form.referenceImageDataUrl) {
+      referenceImagePath = undefined;
+    }
+    if (referenceImagePath) {
+      resolvedPhotos.push({
+        id: 'ref-1',
+        name: form.referenceImageName || 'Reference Photo 1',
+        storage_path: referenceImagePath,
+        note: '',
+        sort_order: 0,
+      });
+    }
   }
+
+  const referenceImagePath = resolvedPhotos[0]?.storage_path;
 
   let customerSignaturePath = existing.customerSignaturePath;
   if (isDataImageUrl(form.customerSignatureDataUrl)) {
@@ -214,6 +261,7 @@ async function resolveFormMediaPaths(params: {
   return {
     drawingPath,
     referenceImagePath,
+    referencePhotos: resolvedPhotos,
     customerSignaturePath,
     staffSignaturePath,
   };
@@ -243,6 +291,7 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
     servicePaymentsRes,
     revisionsRes,
     activitiesRes,
+    prodLogsRes,
   ] = await Promise.all([
     supabase.from('showrooms').select('*').order('code', { ascending: true }),
     supabase.from('showroom_sequences').select('*'),
@@ -266,6 +315,7 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
     role === 'admin'
       ? supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(100)
       : Promise.resolve({ data: [] as DbActivityLogRow[], error: null }),
+    supabase.from('production_status_logs').select('*').order('created_at', { ascending: false }),
   ]);
 
   const criticalErrors = [
@@ -340,12 +390,22 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
   for (const f of [...dbBedForms, ...dbSofaForms]) {
     if (f.drawing_path) orderMediaPaths.push(f.drawing_path);
     if (f.reference_image_path) orderMediaPaths.push(f.reference_image_path);
+    if (Array.isArray(f.reference_photos)) {
+      for (const rp of f.reference_photos) {
+        if (rp?.storage_path) orderMediaPaths.push(rp.storage_path);
+      }
+    }
     if (f.customer_signature_path) orderMediaPaths.push(f.customer_signature_path);
     if (f.staff_signature_path) orderMediaPaths.push(f.staff_signature_path);
   }
   for (const item of dbItems) {
     if (item.drawing_path) orderMediaPaths.push(item.drawing_path);
     if (item.reference_image_path) orderMediaPaths.push(item.reference_image_path);
+    if (Array.isArray(item.reference_photos)) {
+      for (const rp of item.reference_photos) {
+        if (rp?.storage_path) orderMediaPaths.push(rp.storage_path);
+      }
+    }
     if (item.customer_signature_path) orderMediaPaths.push(item.customer_signature_path);
     if (item.staff_signature_path) orderMediaPaths.push(item.staff_signature_path);
   }
@@ -382,6 +442,7 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
     sofaForms: dbSofaForms,
     payments: (paymentsRes.data || []) as DbInvoicePaymentRow[],
     revisions: (revisionsRes.data || []) as DbInvoiceRevisionRow[],
+    productionLogs: prodLogsRes.error ? [] : ((prodLogsRes.data || []) as DbProductionStatusLogRow[]),
     showroomCodeById,
     staffNameById,
     orderMediaUrls,
@@ -622,15 +683,25 @@ async function syncDraftItemsAndForms(params: {
         });
         const mediaPatch: Record<string, unknown> = {
           drawing_path: paths.drawingPath || null,
-          reference_image_name: other.referenceImageName || null,
+          reference_image_name: paths.referencePhotos?.[0]?.name || other.referenceImageName || null,
           reference_image_path: paths.referenceImagePath || null,
+          reference_photos: paths.referencePhotos || [],
           acknowledged: Boolean(other.acknowledged),
           customer_signature_path: paths.customerSignaturePath || null,
           staff_signature_path: paths.staffSignaturePath || null,
           sign_date: nullableDate(other.signDate),
         };
         const hasAny =
-          Boolean(paths.drawingPath || paths.referenceImagePath || other.referenceImageName || other.acknowledged || paths.customerSignaturePath || paths.staffSignaturePath || other.signDate);
+          Boolean(
+            paths.drawingPath ||
+              paths.referenceImagePath ||
+              (paths.referencePhotos && paths.referencePhotos.length > 0) ||
+              other.referenceImageName ||
+              other.acknowledged ||
+              paths.customerSignaturePath ||
+              paths.staffSignaturePath ||
+              other.signDate
+          );
         if (hasAny) {
           const { error: mediaUpdErr } = await supabase
             .from('invoice_items')
@@ -881,14 +952,21 @@ export async function saveInvoiceDb(params: {
         invoiceId: existing.id,
         itemId: newItemId,
       });
-      if (paths.drawingPath || paths.referenceImagePath || paths.customerSignaturePath || paths.staffSignaturePath) {
+      if (
+        paths.drawingPath ||
+        paths.referenceImagePath ||
+        (paths.referencePhotos && paths.referencePhotos.length > 0) ||
+        paths.customerSignaturePath ||
+        paths.staffSignaturePath
+      ) {
         const { error: mediaErr } = await supabase.rpc('rpc_edit_finalized_order_form', {
           p_item_id: newItemId,
           p_form_kind: form.formType,
           p_patch: {
             drawing_path: paths.drawingPath || null,
-            reference_image_name: form.referenceImageName || null,
+            reference_image_name: paths.referencePhotos?.[0]?.name || form.referenceImageName || null,
             reference_image_path: paths.referenceImagePath || null,
+            reference_photos: paths.referencePhotos || [],
             customer_signature_path: paths.customerSignaturePath || null,
             staff_signature_path: paths.staffSignaturePath || null,
           },
@@ -934,6 +1012,8 @@ export async function saveInvoiceDb(params: {
       isDataImageUrl(form.referenceImageDataUrl) ||
       isDataImageUrl(form.customerSignatureDataUrl) ||
       isDataImageUrl(form.staffSignatureDataUrl) ||
+      (form.referencePhotos || []).some((rp) => isDataImageUrl(rp.dataUrl)) ||
+      (prevForm.referencePhotos || []).length !== (form.referencePhotos || []).length ||
       (prevForm.referenceImageDataUrl && !form.referenceImageDataUrl) ||
       (prevForm.customerSignatureDataUrl && !form.customerSignatureDataUrl) ||
       (prevForm.staffSignatureDataUrl && !form.staffSignatureDataUrl);
@@ -985,14 +1065,24 @@ export async function saveInvoiceDb(params: {
           itemId: newItemId,
         });
         const hasAny =
-          Boolean(paths.drawingPath || paths.referenceImagePath || item.referenceImageName || item.acknowledged || paths.customerSignaturePath || paths.staffSignaturePath || item.signDate);
+          Boolean(
+            paths.drawingPath ||
+              paths.referenceImagePath ||
+              (paths.referencePhotos && paths.referencePhotos.length > 0) ||
+              item.referenceImageName ||
+              item.acknowledged ||
+              paths.customerSignaturePath ||
+              paths.staffSignaturePath ||
+              item.signDate
+          );
         if (hasAny) {
           const { error: mediaErr } = await supabase.rpc('rpc_edit_finalized_item', {
             p_item_id: newItemId,
             p_patch: {
               drawing_path: paths.drawingPath || null,
-              reference_image_name: item.referenceImageName || null,
+              reference_image_name: paths.referencePhotos?.[0]?.name || item.referenceImageName || null,
               reference_image_path: paths.referenceImagePath || null,
+              reference_photos: paths.referencePhotos || [],
               acknowledged: Boolean(item.acknowledged),
               customer_signature_path: paths.customerSignaturePath || null,
               staff_signature_path: paths.staffSignaturePath || null,
@@ -1032,8 +1122,9 @@ export async function saveInvoiceDb(params: {
       };
       const mediaPatch = {
         drawing_path: paths.drawingPath || null,
-        reference_image_name: item.referenceImageName || null,
+        reference_image_name: paths.referencePhotos?.[0]?.name || item.referenceImageName || null,
         reference_image_path: paths.referenceImagePath || null,
+        reference_photos: paths.referencePhotos || [],
         acknowledged: Boolean(item.acknowledged),
         customer_signature_path: paths.customerSignaturePath || null,
         staff_signature_path: paths.staffSignaturePath || null,
@@ -1398,4 +1489,179 @@ export async function logActivityDb(params: {
     // Non-fatal auxiliary audit logging error
     console.warn('Activity log write skipped:', error.message);
   }
+}
+
+// ============================================================================
+// Factory Manager (Strictly Non-Financial), Production Tracking & Daily Notices
+// ============================================================================
+
+export async function loadFactoryOrdersDataset(): Promise<FactoryOrder[]> {
+  const { data, error } = await supabase.rpc('rpc_get_factory_orders');
+  if (error) throw new Error(error.message);
+  const rows = (Array.isArray(data) ? data : []) as DbFactoryOrderJsonRow[];
+
+  const mediaPaths: string[] = [];
+  for (const row of rows) {
+    for (const item of row.items || []) {
+      const sources = [item, item.bed_form, item.sofa_form];
+      for (const s of sources) {
+        if (!s) continue;
+        if (s.reference_image_path) mediaPaths.push(s.reference_image_path);
+        if (s.customer_signature_path) mediaPaths.push(s.customer_signature_path);
+        if (s.staff_signature_path) mediaPaths.push(s.staff_signature_path);
+        if (Array.isArray(s.reference_photos)) {
+          for (const rp of s.reference_photos) {
+            if (rp?.storage_path) mediaPaths.push(rp.storage_path);
+          }
+        }
+      }
+    }
+  }
+
+  const orderMediaUrls = await getSignedUrlMap(ORDER_MEDIA_BUCKET, mediaPaths);
+  return mapDbFactoryOrders(rows, orderMediaUrls);
+}
+
+export async function updateProductionStatusDb(params: {
+  invoiceId: string;
+  status: ProductionStatus;
+  note: string;
+}): Promise<void> {
+  const { error } = await supabase.rpc('rpc_update_production_status', {
+    p_invoice_id: params.invoiceId,
+    p_status: params.status,
+    p_note: params.note.trim(),
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function syncDailyAdminNotificationsDb(): Promise<void> {
+  await supabase.rpc('rpc_sync_daily_admin_notifications');
+}
+
+export async function getDailyOperationsNoticesDb(dateIso?: string): Promise<DailyOperationsNotice> {
+  const { data, error } = await supabase.rpc('rpc_get_daily_operations_notices', {
+    p_date: dateIso || null,
+  });
+  if (error) throw new Error(error.message);
+  const raw = (data || {}) as {
+    date?: string;
+    branches?: Array<{
+      showroom_id: string;
+      showroom_code: string;
+      showroom_name: string;
+      deliveries?: Array<Record<string, unknown>>;
+    }>;
+    measurement_requests?: Array<Record<string, unknown>>;
+    customer_complaints?: Array<Record<string, unknown>>;
+  };
+
+  return {
+    date: String(raw.date || dateIso || ''),
+    branches: (raw.branches || []).map((b) => ({
+      showroomId: b.showroom_id,
+      showroomCode: b.showroom_code,
+      showroomName: b.showroom_name,
+      deliveries: (b.deliveries || []).map((d) => ({
+        invoiceId: String(d.invoice_id || ''),
+        invoiceNo: String(d.invoice_no || ''),
+        deliveryTime: String(d.delivery_time || 'Flexible'),
+        deliveryStatus: (d.delivery_status as Invoice['deliveryStatus']) || 'Pending',
+        productionStatus: (d.production_status as ProductionStatus) || 'Not Started',
+        expectedDeliveryDate: String(d.expected_delivery_date || ''),
+        customerName: String(d.customer_name || ''),
+        customerPhone: String(d.customer_phone || ''),
+        customerAddress: String(d.customer_address || ''),
+        paymentNote: String(d.payment_note || ''),
+        paymentStatus: String(d.payment_status || 'Unpaid'),
+        dueAmount: Number(d.due_amount) || 0,
+        deliveryNotes: String(d.delivery_notes || ''),
+        deliveryInstructions: String(d.delivery_instructions || ''),
+        customerRequests: String(d.customer_requests || ''),
+      })),
+    })),
+    measurementRequests: (raw.measurement_requests || []).map((m) => ({
+      id: String(m.id || ''),
+      requestCode: String(m.request_code || ''),
+      showroomId: String(m.showroom_id || ''),
+      showroomCode: String(m.showroom_code || ''),
+      showroomName: String(m.showroom_name || ''),
+      customerName: String(m.customer_name || ''),
+      customerPhone: String(m.customer_phone || ''),
+      address: String(m.address || ''),
+      preferredDate: String(m.preferred_date || ''),
+      preferredTime: String(m.preferred_time || ''),
+      productSummary: String(m.product_summary || ''),
+      notes: String(m.notes || ''),
+      status: (m.status as MeasurementRequest['status']) || 'Pending',
+      createdByName: String(m.created_by_name || ''),
+    })),
+    customerComplaints: (raw.customer_complaints || []).map((c) => ({
+      complaintId: String(c.complaint_id || ''),
+      complaintCode: String(c.complaint_code || ''),
+      showroomCode: String(c.showroom_code || ''),
+      showroomName: String(c.showroom_name || ''),
+      invoiceId: String(c.invoice_id || ''),
+      invoiceNo: String(c.invoice_no || ''),
+      customerName: String(c.customer_name || ''),
+      customerPhone: String(c.customer_phone || ''),
+      productName: String(c.product_name || ''),
+      status: (c.status as WarrantyRecord['status']) || 'New Complaint',
+      complaintDate: String(c.complaint_date || ''),
+      problemDesc: String(c.problem_desc || ''),
+    })),
+  };
+}
+
+export async function createMeasurementRequestDb(params: {
+  showroomId?: string;
+  customerId?: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  preferredDate: string;
+  preferredTime: string;
+  productSummary: string;
+  notes: string;
+}): Promise<MeasurementRequest> {
+  const { data, error } = await supabase.rpc('rpc_create_measurement_request', {
+    p_showroom_id: params.showroomId || null,
+    p_customer_id: params.customerId || null,
+    p_customer_name: params.customerName.trim(),
+    p_customer_phone: params.customerPhone.trim(),
+    p_address: params.address.trim(),
+    p_preferred_date: params.preferredDate,
+    p_preferred_time: params.preferredTime.trim(),
+    p_product_summary: params.productSummary.trim(),
+    p_notes: params.notes.trim(),
+  });
+  if (error) throw new Error(error.message);
+  const r = data as Record<string, unknown>;
+  return {
+    id: String(r.id || ''),
+    requestCode: String(r.request_code || ''),
+    showroomId: String(r.showroom_id || ''),
+    showroomCode: '',
+    showroomName: '',
+    customerName: String(r.customer_name || ''),
+    customerPhone: String(r.customer_phone || ''),
+    address: String(r.address || ''),
+    preferredDate: String(r.preferred_date || ''),
+    preferredTime: String(r.preferred_time || ''),
+    productSummary: String(r.product_summary || ''),
+    notes: String(r.notes || ''),
+    status: (r.status as MeasurementRequest['status']) || 'Pending',
+    createdByName: String(r.created_by_name || ''),
+  };
+}
+
+export async function updateMeasurementStatusDb(
+  id: string,
+  status: MeasurementRequest['status']
+): Promise<void> {
+  const { error } = await supabase.rpc('rpc_update_measurement_status', {
+    p_id: id,
+    p_status: status,
+  });
+  if (error) throw new Error(error.message);
 }

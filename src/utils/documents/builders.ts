@@ -1,5 +1,6 @@
 import { computeInvoiceTotals, formatNumber, formatShortDate } from '../../data/seedData';
-import { AttendanceRecord, BedOrderForm, CompanySettings, Invoice, OtherProductItem, PaymentRecord, ServiceChargeRecord, ServicePaymentEntry, Showroom, SofaOrderForm, StaffMember } from '../../types';
+import { AttendanceRecord, BedOrderForm, CompanySettings, Invoice, OtherProductItem, PaymentRecord, ReferencePhoto, ServiceChargeRecord, ServicePaymentEntry, Showroom, SofaOrderForm, StaffMember } from '../../types';
+import { getEffectiveReferencePhotos } from '../referencePhotos';
 import { formatOtherItemStaffReference, formatWarrantyLabel, getEffectiveWarrantyMonths } from '../otherProducts';
 import { getBedSpecLines, getOtherItemSpecLines, getSofaSpecLines, hasOtherItemSoAttachments } from '../formSpecSummary';
 import { calculateWarrantyExpiryIso, formatWarrantyDateLabel } from '../warranty';
@@ -133,6 +134,7 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
 
   const appendMediaAndSignatures = (opts: {
     drawingDataUrl?: string;
+    referencePhotos?: ReferencePhoto[];
     referenceImageDataUrl?: string;
     referenceImageName?: string;
     acknowledged?: boolean;
@@ -141,19 +143,23 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
     signDate?: string;
     ackText: string;
   }) => {
-    const mediaItems: Array<{ label: string; src: string; caption?: string }> = [];
-    if (opts.drawingDataUrl) {
-      mediaItems.push({ label: 'Freehand Drawing', src: opts.drawingDataUrl });
-    }
-    if (opts.referenceImageDataUrl) {
-      mediaItems.push({
-        label: 'Reference Photo',
-        src: opts.referenceImageDataUrl,
-        caption: opts.referenceImageName,
-      });
+    const resolvedPhotos = getEffectiveReferencePhotos({
+      referencePhotos: opts.referencePhotos,
+      referenceImageDataUrl: opts.referenceImageDataUrl,
+      referenceImageName: opts.referenceImageName,
+    });
+    const mediaItems: Array<{ label: string; src: string; caption?: string }> = resolvedPhotos
+      .filter((p) => Boolean(p.dataUrl))
+      .map((p, idx) => ({
+        label: `Photo ${idx + 1}`,
+        src: p.dataUrl!,
+        caption: p.note?.trim() || p.name || undefined,
+      }));
+    if (mediaItems.length === 0 && opts.drawingDataUrl) {
+      mediaItems.push({ label: 'Legacy Drawing', src: opts.drawingDataUrl });
     }
     if (mediaItems.length > 0) {
-      soSections.push({ type: 'media', title: 'Drawing & Reference', items: mediaItems });
+      soSections.push({ type: 'media', title: 'Reference Photos & Production Notes', items: mediaItems });
     }
     if (opts.acknowledged) {
       soSections.push({ type: 'text', lines: [`[Checked] ${opts.ackText}`] });
@@ -239,13 +245,14 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
 
       appendMediaAndSignatures({
         drawingDataUrl: f.drawingDataUrl,
+        referencePhotos: f.referencePhotos,
         referenceImageDataUrl: f.referenceImageDataUrl,
         referenceImageName: f.referenceImageName,
         acknowledged: f.acknowledged,
         customerSignatureDataUrl: f.customerSignatureDataUrl,
         staffSignatureDataUrl: f.staffSignatureDataUrl,
         signDate: f.signDate,
-        ackText: 'Customer confirms Bed Order Form dimensions, fabric codes, storage specification, and drawing.',
+        ackText: 'Customer confirms Bed Order Form dimensions, fabric codes, storage specification, and reference photos.',
       });
     } else {
       const f = form as SofaOrderForm;
@@ -327,13 +334,14 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
 
       appendMediaAndSignatures({
         drawingDataUrl: f.drawingDataUrl,
+        referencePhotos: f.referencePhotos,
         referenceImageDataUrl: f.referenceImageDataUrl,
         referenceImageName: f.referenceImageName,
         acknowledged: f.acknowledged,
         customerSignatureDataUrl: f.customerSignatureDataUrl,
         staffSignatureDataUrl: f.staffSignatureDataUrl,
         signDate: f.signDate,
-        ackText: 'Customer confirms Sofa Order Form dimensions, fabric codes, cushion specification, and drawing.',
+        ackText: 'Customer confirms Sofa Order Form dimensions, fabric codes, cushion specification, and reference photos.',
       });
     }
   });
@@ -357,6 +365,7 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
     soSections.push({ type: 'details', title: 'Product Details', items });
     appendMediaAndSignatures({
       drawingDataUrl: item.drawingDataUrl,
+      referencePhotos: item.referencePhotos,
       referenceImageDataUrl: item.referenceImageDataUrl,
       referenceImageName: item.referenceImageName,
       acknowledged: item.acknowledged,

@@ -5,7 +5,8 @@ import { NumberInput } from '../components/NumberInput';
 import { AlertCircle, ArrowLeft, BedDouble, Check, CheckCircle2, ChevronDown, ChevronUp, CreditCard, Eye, FileCheck2, FileEdit, Lock, PackagePlus, Paperclip, Phone, Plus, Receipt, ReceiptText, Search, ShieldCheck, SlidersHorizontal, Sofa, Trash2, UserPlus } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { EditablePaymentRow } from '../components/EditablePaymentRow';
-import { FreehandDrawingCanvas, SignaturePad } from '../components/DrawingCanvas';
+import { SignaturePad } from '../components/DrawingCanvas';
+import { ReferencePhotosManager } from '../components/ReferencePhotosManager';
 import { SelectField } from '../components/ui';
 import { NewCustomerModal } from '../components/NewCustomerModal';
 import { WarrantyDurationInput } from '../components/WarrantyDurationInput';
@@ -308,7 +309,7 @@ export const CreateInvoiceView: React.FC = () => {
   const handleAddOtherProduct = (category: OtherProductCategory) => {
     // A second tap must not create another empty card of the same type.
     const empty = (editingInvoice?.otherItems || []).find(
-      (i) => i.category === category && !i.productName?.trim() && !i.description?.trim() && !i.unitPrice && !i.drawingDataUrl && !i.referenceImageDataUrl && !i.mediaPaths
+      (i) => i.category === category && !i.productName?.trim() && !i.description?.trim() && !i.unitPrice && !i.drawingDataUrl && !i.referenceImageDataUrl && (!i.referencePhotos || i.referencePhotos.length === 0) && !i.mediaPaths
     );
     if (empty) {
       showToast(`${category} is already added. Fill in its details.`);
@@ -1862,71 +1863,22 @@ export const CreateInvoiceView: React.FC = () => {
                         );
                       })()}
 
-                      {/* SO Form Sections: Drawing, Reference Photo, Customer Signature & Date, SR Signature */}
+                      {/* SO Form Sections: Multiple Reference Photos & Notes, Customer Signature & Date, SR Signature */}
                       <div className="pt-3 border-t border-outline-variant/60 flex flex-col gap-3">
-                        <div className="flex flex-col gap-2">
-                          <FreehandDrawingCanvas
-                            initialDataUrl={item.drawingDataUrl}
-                            drawLabel="Pen"
-                            heightClass="h-44"
-                            onChange={(dataUrl) =>
-                              updateOtherItemFields(item.id, { drawingDataUrl: dataUrl || undefined })
-                            }
-                          />
-                          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 bg-surface-container-low border border-outline-variant rounded-lg">
-                            <div className="flex items-center gap-3 min-w-0">
-                              {item.referenceImageDataUrl ? (
-                                <>
-                                  <img
-                                    src={item.referenceImageDataUrl}
-                                    alt="Reference"
-                                    className="w-10 h-10 object-cover rounded border border-outline-variant shrink-0"
-                                  />
-                                  <span className="text-[12.5px] text-on-surface truncate">
-                                    {item.referenceImageName || 'Reference photo'}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      updateOtherItemFields(item.id, {
-                                        referenceImageName: undefined,
-                                        referenceImageDataUrl: undefined,
-                                      })
-                                    }
-                                    className="text-[12px] font-semibold text-error hover:underline shrink-0"
-                                  >
-                                    Remove
-                                  </button>
-                                </>
-                              ) : (
-                                <span className="text-[12px] text-on-surface-variant">
-                                  Attach optional reference photo or customer inspiration image
-                                </span>
-                              )}
-                            </div>
-                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary-container text-on-secondary-container text-[12px] font-semibold cursor-pointer hover:opacity-90 shrink-0">
-                              <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              <span>Reference</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (!file) return;
-                                  const reader = new FileReader();
-                                  reader.onload = () => {
-                                    updateOtherItemFields(item.id, {
-                                      referenceImageName: file.name,
-                                      referenceImageDataUrl: String(reader.result || ''),
-                                    });
-                                  };
-                                  reader.readAsDataURL(file);
-                                }}
-                                className="hidden"
-                              />
-                            </label>
-                          </div>
-                        </div>
+                        <ReferencePhotosManager
+                          photos={item.referencePhotos}
+                          legacyImageDataUrl={item.referenceImageDataUrl}
+                          legacyImageName={item.referenceImageName}
+                          legacyStoragePath={item.mediaPaths?.referenceImagePath}
+                          onChange={(nextPhotos) =>
+                            updateOtherItemFields(item.id, {
+                              referencePhotos: nextPhotos,
+                              referenceImageName: nextPhotos[0]?.name,
+                              referenceImageDataUrl: nextPhotos[0]?.dataUrl,
+                              drawingDataUrl: undefined,
+                            })
+                          }
+                        />
 
                         <label className="flex items-start gap-2.5 cursor-pointer">
                           <span className="text-[12px] text-on-surface">

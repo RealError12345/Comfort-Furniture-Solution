@@ -13,7 +13,9 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { DailyNoticesPanel } from '../components/DailyNoticesPanel';
 import { NewCustomerModal } from '../components/NewCustomerModal';
+import { DeliveryStatusPill, ProductionStatusPill } from '../components/ProductionTracker';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } from '../data/seedData';
 import { isSale } from '../utils/analytics/engine';
@@ -241,6 +243,9 @@ export const StaffDashboardView: React.FC = () => {
           </div>
         </section>
 
+        {/* Daily Branch Operations Notices */}
+        <DailyNoticesPanel />
+
         {/* Showroom KPI Cards */}
         <section
           aria-label="Showroom Metrics"
@@ -453,19 +458,27 @@ export const StaffDashboardView: React.FC = () => {
                           {isDraft ? '—' : formatBDT(calc.dueAmount, 0)}
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-                              isDraft
-                                ? 'bg-surface-container text-tertiary'
-                                : calc.paymentStatus === 'Paid'
-                                ? 'bg-success-container text-on-success-container'
-                                : calc.paymentStatus === 'Partially Paid'
-                                ? 'bg-warning-container text-on-warning-container'
-                                : 'bg-error-container text-on-error-container'
-                            }`}
-                          >
-                            {isDraft ? 'Draft' : calc.paymentStatus}
-                          </span>
+                          <div className="flex flex-col items-start gap-1">
+                            <span
+                              className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                                isDraft
+                                  ? 'bg-surface-container text-tertiary'
+                                  : calc.paymentStatus === 'Paid'
+                                  ? 'bg-success-container text-on-success-container'
+                                  : calc.paymentStatus === 'Partially Paid'
+                                  ? 'bg-warning-container text-on-warning-container'
+                                  : 'bg-error-container text-on-error-container'
+                              }`}
+                            >
+                              {isDraft ? 'Draft' : calc.paymentStatus}
+                            </span>
+                            {!isDraft && !inv.voided && (
+                              <div className="flex items-center gap-1 flex-wrap">
+                                <ProductionStatusPill status={inv.productionStatus} />
+                                <DeliveryStatusPill status={inv.deliveryStatus} />
+                              </div>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           {isDraft ? (

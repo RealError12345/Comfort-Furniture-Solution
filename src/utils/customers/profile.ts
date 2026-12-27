@@ -1,5 +1,5 @@
 import { computeInvoiceTotals } from '../../data/seedData';
-import { ActivityEvent, Customer, Invoice, WarrantyRecord } from '../../types';
+import { ActivityEvent, Customer, Invoice, UserRole, WarrantyRecord } from '../../types';
 import { isSale, toIsoDay } from '../analytics/engine';
 import { getInvoiceItemLines } from '../documents/builders';
 import { normalizeBangladeshiPhone } from '../phone';
@@ -17,7 +17,7 @@ import { normalizeBangladeshiPhone } from '../phone';
    ========================================================================== */
 
 export interface ProfileScope {
-  role: 'admin' | 'staff';
+  role: UserRole;
   showroomCode: string;
 }
 
@@ -34,7 +34,8 @@ export function linkedInvoices(customer: Customer, invoices: Invoice[], customer
 
 /** Staff only see their own showroom's invoices; admins see all. Returns the visible list and how many were hidden. */
 export function applyScope(list: Invoice[], scope: ProfileScope): { visible: Invoice[]; hidden: number } {
-  if (scope.role === 'admin') return { visible: list, hidden: 0 };
+  if (scope.role === 'admin' || scope.role === 'demo') return { visible: list, hidden: 0 };
+  if (scope.role === 'factory_manager') return { visible: [], hidden: list.length };
   const visible = list.filter((i) => i.showroomCode === scope.showroomCode);
   return { visible, hidden: list.length - visible.length };
 }

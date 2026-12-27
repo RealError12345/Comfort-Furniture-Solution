@@ -24,7 +24,12 @@ export type SystemPermission =
   | 'change_own_password'
   | 'self_reset_password'
   | 'access_all_showrooms'
-  | 'access_assigned_showroom';
+  | 'access_assigned_showroom'
+  | 'manage_production_status'
+  | 'view_financials'
+  | 'edit_invoices'
+  | 'manage_deliveries'
+  | 'is_demo_sandbox';
 
 const ROLE_PERMISSIONS: Record<UserRole, Record<SystemPermission, boolean>> = {
   admin: {
@@ -39,6 +44,11 @@ const ROLE_PERMISSIONS: Record<UserRole, Record<SystemPermission, boolean>> = {
     self_reset_password: false,
     access_all_showrooms: true,
     access_assigned_showroom: true,
+    manage_production_status: true,
+    view_financials: true,
+    edit_invoices: true,
+    manage_deliveries: true,
+    is_demo_sandbox: false,
   },
   staff: {
     create_staff_account: false,
@@ -52,6 +62,47 @@ const ROLE_PERMISSIONS: Record<UserRole, Record<SystemPermission, boolean>> = {
     self_reset_password: false,
     access_all_showrooms: false,
     access_assigned_showroom: true,
+    manage_production_status: false,
+    view_financials: true,
+    edit_invoices: true,
+    manage_deliveries: true,
+    is_demo_sandbox: false,
+  },
+  factory_manager: {
+    create_staff_account: false,
+    reset_staff_password: false,
+    assign_staff_showroom: false,
+    toggle_staff_status: false,
+    change_staff_role: false,
+    void_or_delete_invoice: false,
+    delete_draft_invoice: false,
+    change_own_password: false,
+    self_reset_password: false,
+    access_all_showrooms: true,
+    access_assigned_showroom: false,
+    manage_production_status: true,
+    view_financials: false, // Critical: zero financial data exposed
+    edit_invoices: false,
+    manage_deliveries: false,
+    is_demo_sandbox: false,
+  },
+  demo: {
+    create_staff_account: false,
+    reset_staff_password: false,
+    assign_staff_showroom: false,
+    toggle_staff_status: false,
+    change_staff_role: false,
+    void_or_delete_invoice: false,
+    delete_draft_invoice: true,
+    change_own_password: false,
+    self_reset_password: false,
+    access_all_showrooms: false,
+    access_assigned_showroom: true,
+    manage_production_status: false,
+    view_financials: true, // Isolated sandbox only
+    edit_invoices: true,
+    manage_deliveries: true,
+    is_demo_sandbox: true,
   },
 };
 

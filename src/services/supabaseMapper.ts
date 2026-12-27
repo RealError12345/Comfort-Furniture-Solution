@@ -5,6 +5,8 @@ import {
   CompanySettings,
   Customer,
   CustomerChange,
+  DeliveryStatus,
+  FactoryOrder,
   FormMediaPaths,
   Invoice,
   InvoiceAdditionalDetails,
@@ -14,6 +16,9 @@ import {
   PaymentRecord,
   PaymentStage,
   ProductTemplate,
+  ProductionStatus,
+  ProductionStatusLog,
+  ReferencePhoto,
   RevisionEntry,
   ServiceChargeRecord,
   ServicePaymentEntry,
@@ -24,6 +29,11 @@ import {
   UserRole,
   WarrantyRecord,
 } from '../types';
+import {
+  MAX_REFERENCE_PHOTOS,
+  RawDbReferencePhoto,
+  normalizeReferencePhotosFromDb,
+} from '../utils/referencePhotos';
 import { computeServiceChargeAmounts } from '../utils/serviceCharges';
 import { formatWarrantyPeriodText } from '../utils/warranty';
 
@@ -126,8 +136,12 @@ export interface DbInvoiceRow {
   expected_delivery_date: string;
   actual_delivery_date: string | null;
   delivery_time: string | null;
-  delivery_status: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  delivery_status: DeliveryStatus;
   delivery_notes: string;
+  production_status?: ProductionStatus | null;
+  production_updated_at?: string | null;
+  production_updated_by_name?: string | null;
+  production_note?: string | null;
   customer_name_snapshot: string;
   customer_phone_snapshot: string;
   customer_address_snapshot: string;
@@ -164,12 +178,13 @@ export interface DbInvoiceItemRow {
   warranty_months: number;
   referred_by_staff_id: string | null;
   referred_by_staff_name: string | null;
-  delivery_status: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  delivery_status: DeliveryStatus;
   actual_delivery_date: string | null;
   delivery_note: string | null;
   drawing_path?: string | null;
   reference_image_name?: string | null;
   reference_image_path?: string | null;
+  reference_photos?: RawDbReferencePhoto[] | null;
   acknowledged?: boolean | null;
   customer_signature_path?: string | null;
   staff_signature_path?: string | null;
@@ -222,10 +237,55 @@ export interface DbBedOrderFormRow {
   drawing_path: string | null;
   reference_image_name: string | null;
   reference_image_path: string | null;
+  reference_photos?: RawDbReferencePhoto[] | null;
   acknowledged: boolean;
   customer_signature_path: string | null;
   staff_signature_path: string | null;
   sign_date: string | null;
+}
+
+export interface DbProductionStatusLogRow {
+  id: string;
+  invoice_id: string;
+  showroom_id: string;
+  previous_status: ProductionStatus | null;
+  new_status: ProductionStatus;
+  note: string;
+  actor_name: string;
+  actor_role: 'factory_manager' | 'admin';
+  is_admin_correction: boolean;
+  created_at: string;
+}
+
+export interface DbFactoryOrderJsonRow {
+  id: string;
+  invoice_no: string;
+  showroom_id: string;
+  showroom_code: string;
+  showroom_name: string;
+  salesperson_name: string;
+  invoice_date: string;
+  expected_delivery_date: string;
+  actual_delivery_date: string | null;
+  delivery_time: string | null;
+  delivery_status: DeliveryStatus;
+  delivery_notes: string;
+  production_status: ProductionStatus;
+  production_updated_at: string | null;
+  production_updated_by_name: string | null;
+  production_note: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_address: string;
+  customer_email: string | null;
+  additional_details: InvoiceAdditionalDetails | null;
+  items: Array<
+    DbInvoiceItemRow & {
+      bed_form?: DbBedOrderFormRow | null;
+      sofa_form?: DbSofaOrderFormRow | null;
+    }
+  >;
+  production_logs?: DbProductionStatusLogRow[];
 }
 
 export interface DbSofaOrderFormRow {
@@ -252,10 +312,55 @@ export interface DbSofaOrderFormRow {
   drawing_path: string | null;
   reference_image_name: string | null;
   reference_image_path: string | null;
+  reference_photos?: RawDbReferencePhoto[] | null;
   acknowledged: boolean;
   customer_signature_path: string | null;
   staff_signature_path: string | null;
   sign_date: string | null;
+}
+
+export interface DbProductionStatusLogRow {
+  id: string;
+  invoice_id: string;
+  showroom_id: string;
+  previous_status: ProductionStatus | null;
+  new_status: ProductionStatus;
+  note: string;
+  actor_name: string;
+  actor_role: 'factory_manager' | 'admin';
+  is_admin_correction: boolean;
+  created_at: string;
+}
+
+export interface DbFactoryOrderJsonRow {
+  id: string;
+  invoice_no: string;
+  showroom_id: string;
+  showroom_code: string;
+  showroom_name: string;
+  salesperson_name: string;
+  invoice_date: string;
+  expected_delivery_date: string;
+  actual_delivery_date: string | null;
+  delivery_time: string | null;
+  delivery_status: DeliveryStatus;
+  delivery_notes: string;
+  production_status: ProductionStatus;
+  production_updated_at: string | null;
+  production_updated_by_name: string | null;
+  production_note: string;
+  customer_name: string;
+  customer_phone: string;
+  customer_address: string;
+  customer_email: string | null;
+  additional_details: InvoiceAdditionalDetails | null;
+  items: Array<
+    DbInvoiceItemRow & {
+      bed_form?: DbBedOrderFormRow | null;
+      sofa_form?: DbSofaOrderFormRow | null;
+    }
+  >;
+  production_logs?: DbProductionStatusLogRow[];
 }
 
 export interface DbInvoicePaymentRow {
@@ -499,12 +604,16 @@ export function mapDbCustomer(row: DbCustomerRow, staffNameById: Map<string, str
 }
 
 function mapMediaFields(
-  row: Pick<DbBedOrderFormRow, 'drawing_path' | 'reference_image_name' | 'reference_image_path' | 'customer_signature_path' | 'staff_signature_path'>,
+  row: Pick<
+    DbBedOrderFormRow,
+    'drawing_path' | 'reference_image_name' | 'reference_image_path' | 'reference_photos' | 'customer_signature_path' | 'staff_signature_path'
+  >,
   signedUrls: Map<string, string>
 ): {
   drawingDataUrl?: string;
   referenceImageName?: string;
   referenceImageDataUrl?: string;
+  referencePhotos: ReferencePhoto[];
   customerSignatureDataUrl?: string;
   staffSignatureDataUrl?: string;
   mediaPaths: FormMediaPaths;
@@ -513,16 +622,32 @@ function mapMediaFields(
   const referenceImagePath = row.reference_image_path || undefined;
   const customerSignaturePath = row.customer_signature_path || undefined;
   const staffSignaturePath = row.staff_signature_path || undefined;
+  const referencePhotos = normalizeReferencePhotosFromDb({
+    rawPhotos: row.reference_photos,
+    legacyPath: referenceImagePath,
+    legacyName: row.reference_image_name,
+    signedUrls,
+  });
 
   return {
     drawingDataUrl: drawingPath ? signedUrls.get(drawingPath) : undefined,
-    referenceImageName: row.reference_image_name || undefined,
-    referenceImageDataUrl: referenceImagePath ? signedUrls.get(referenceImagePath) : undefined,
+    referenceImageName: referencePhotos[0]?.name || row.reference_image_name || undefined,
+    referenceImageDataUrl: referencePhotos[0]?.dataUrl || (referenceImagePath ? signedUrls.get(referenceImagePath) : undefined),
+    referencePhotos,
     customerSignatureDataUrl: customerSignaturePath ? signedUrls.get(customerSignaturePath) : undefined,
     staffSignatureDataUrl: staffSignaturePath ? signedUrls.get(staffSignaturePath) : undefined,
     mediaPaths: {
       drawingPath,
-      referenceImagePath,
+      referenceImagePath: referencePhotos[0]?.storagePath || referenceImagePath,
+      referencePhotos: referencePhotos
+        .filter((p) => Boolean(p.storagePath))
+        .map((p, idx) => ({
+          id: p.id,
+          name: p.name,
+          storage_path: p.storagePath!,
+          note: p.note,
+          sort_order: idx,
+        })),
       customerSignaturePath,
       staffSignaturePath,
     },
@@ -673,6 +798,7 @@ export function mapDbOtherItem(
     drawing_path: item.drawing_path ?? fallbackMedia?.drawingPath ?? null,
     reference_image_name: item.reference_image_name ?? fallbackMedia?.referenceImageName ?? null,
     reference_image_path: item.reference_image_path ?? fallbackMedia?.referenceImagePath ?? null,
+    reference_photos: item.reference_photos ?? null,
     customer_signature_path: item.customer_signature_path ?? fallbackMedia?.customerSignaturePath ?? null,
     staff_signature_path: item.staff_signature_path ?? fallbackMedia?.staffSignaturePath ?? null,
   };
@@ -680,6 +806,7 @@ export function mapDbOtherItem(
     mediaRow.drawing_path ||
       mediaRow.reference_image_name ||
       mediaRow.reference_image_path ||
+      (Array.isArray(mediaRow.reference_photos) && mediaRow.reference_photos.length > 0) ||
       mediaRow.customer_signature_path ||
       mediaRow.staff_signature_path
   );
@@ -730,6 +857,20 @@ export function mapDbInvoiceRevision(row: DbInvoiceRevisionRow): RevisionEntry {
   };
 }
 
+export function mapDbProductionLog(row: DbProductionStatusLogRow): ProductionStatusLog {
+  return {
+    id: row.id,
+    invoiceId: row.invoice_id,
+    previousStatus: row.previous_status || null,
+    newStatus: row.new_status,
+    note: row.note || '',
+    actorName: row.actor_name || 'Manager',
+    actorRole: row.actor_role,
+    isAdminCorrection: Boolean(row.is_admin_correction),
+    createdAt: formatDbTimestamp(row.created_at),
+  };
+}
+
 export function assembleInvoices(params: {
   invoices: DbInvoiceRow[];
   items: DbInvoiceItemRow[];
@@ -737,6 +878,7 @@ export function assembleInvoices(params: {
   sofaForms: DbSofaOrderFormRow[];
   payments: DbInvoicePaymentRow[];
   revisions: DbInvoiceRevisionRow[];
+  productionLogs?: DbProductionStatusLogRow[];
   showroomCodeById: Map<string, string>;
   staffNameById: Map<string, string>;
   orderMediaUrls: Map<string, string>;
@@ -763,6 +905,13 @@ export function assembleInvoices(params: {
     const list = revisionsByInvId.get(r.invoice_id) || [];
     list.push(mapDbInvoiceRevision(r));
     revisionsByInvId.set(r.invoice_id, list);
+  }
+
+  const prodLogsByInvId = new Map<string, ProductionStatusLog[]>();
+  for (const pl of params.productionLogs || []) {
+    const list = prodLogsByInvId.get(pl.invoice_id) || [];
+    list.push(mapDbProductionLog(pl));
+    prodLogsByInvId.set(pl.invoice_id, list);
   }
 
   return params.invoices.map((row) => {
@@ -830,6 +979,11 @@ export function assembleInvoices(params: {
       deliveryTime: row.delivery_time || undefined,
       deliveryStatus: row.delivery_status,
       deliveryNotes: row.delivery_notes || '',
+      productionStatus: row.production_status || 'Not Started',
+      productionUpdatedAt: row.production_updated_at ? formatDbTimestamp(row.production_updated_at) : undefined,
+      productionUpdatedBy: row.production_updated_by_name || undefined,
+      productionNote: row.production_note || '',
+      productionLogs: prodLogsByInvId.get(row.id) || [],
       customerId: row.customer_id,
       customerName: row.customer_name_snapshot,
       customerPhone: row.customer_phone_snapshot,
@@ -1183,8 +1337,9 @@ export function toDbBedFormPayload(
     storage_right: Boolean(form.storageRight),
     storage_location_note: form.storageLocationNote || '',
     drawing_path: paths.drawingPath || null,
-    reference_image_name: form.referenceImageName || null,
-    reference_image_path: paths.referenceImagePath || null,
+    reference_image_name: paths.referencePhotos?.[0]?.name || form.referenceImageName || null,
+    reference_image_path: paths.referencePhotos?.[0]?.storage_path || paths.referenceImagePath || null,
+    reference_photos: (paths.referencePhotos || []).slice(0, MAX_REFERENCE_PHOTOS),
     acknowledged: Boolean(form.acknowledged),
     customer_signature_path: paths.customerSignaturePath || null,
     staff_signature_path: paths.staffSignaturePath || null,
@@ -1220,11 +1375,66 @@ export function toDbSofaFormPayload(
     fabric_cushion: form.fabricCushion || '',
     extra_note: form.extraNote || '',
     drawing_path: paths.drawingPath || null,
-    reference_image_name: form.referenceImageName || null,
-    reference_image_path: paths.referenceImagePath || null,
+    reference_image_name: paths.referencePhotos?.[0]?.name || form.referenceImageName || null,
+    reference_image_path: paths.referencePhotos?.[0]?.storage_path || paths.referenceImagePath || null,
+    reference_photos: (paths.referencePhotos || []).slice(0, MAX_REFERENCE_PHOTOS),
     acknowledged: Boolean(form.acknowledged),
     customer_signature_path: paths.customerSignaturePath || null,
     staff_signature_path: paths.staffSignaturePath || null,
     sign_date: nullableDate(form.signDate),
   };
+}
+
+export function mapDbFactoryOrders(
+  rows: DbFactoryOrderJsonRow[],
+  orderMediaUrls: Map<string, string>
+): FactoryOrder[] {
+  return rows.map((row) => {
+    const forms: OrderForm[] = [];
+    const otherItems: OtherProductItem[] = [];
+
+    for (const rawItem of (row.items || []).slice().sort((a, b) => a.sort_order - b.sort_order)) {
+      const zeroPriceItem: DbInvoiceItemRow = {
+        ...rawItem,
+        unit_price: 0,
+        warranty_months: 0,
+      };
+      if (rawItem.item_kind === 'bed') {
+        forms.push(mapDbBedOrderForm(zeroPriceItem, rawItem.bed_form || undefined, orderMediaUrls));
+      } else if (rawItem.item_kind === 'sofa') {
+        forms.push(mapDbSofaOrderForm(zeroPriceItem, rawItem.sofa_form || undefined, orderMediaUrls));
+      } else {
+        otherItems.push(mapDbOtherItem(zeroPriceItem, orderMediaUrls));
+      }
+    }
+
+    return {
+      id: row.id,
+      invoiceNo: row.invoice_no,
+      showroomId: row.showroom_id,
+      showroomCode: row.showroom_code,
+      showroomName: row.showroom_name,
+      salespersonName: row.salesperson_name,
+      invoiceDate: toIsoDateOnly(row.invoice_date),
+      expectedDeliveryDate: toIsoDateOnly(row.expected_delivery_date),
+      actualDeliveryDate: toIsoDateOnly(row.actual_delivery_date) || undefined,
+      deliveryTime: row.delivery_time || undefined,
+      deliveryStatus: row.delivery_status,
+      deliveryNotes: row.delivery_notes || '',
+      productionStatus: row.production_status || 'Not Started',
+      productionUpdatedAt: row.production_updated_at ? formatDbTimestamp(row.production_updated_at) : undefined,
+      productionUpdatedByName: row.production_updated_by_name || undefined,
+      productionNote: row.production_note || '',
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone,
+      customerAddress: row.customer_address,
+      customerEmail: row.customer_email || undefined,
+      additionalDetails: row.additional_details || undefined,
+      forms,
+      otherItems,
+      productionLogs: (row.production_logs || []).map((pl) => ({
+        ...mapDbProductionLog({ ...pl, invoice_id: row.id, showroom_id: row.showroom_id }),
+      })),
+    };
+  });
 }

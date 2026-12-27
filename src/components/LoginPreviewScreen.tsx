@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  Factory,
+  GraduationCap,
   KeyRound,
   Loader2,
   Lock,
@@ -64,7 +66,12 @@ export const LoginPreviewScreen: React.FC = () => {
   };
 
   const bannerMsg = errorMsg || (!loginType ? authError || '' : '');
-  const loginLabel = loginType === 'admin' ? 'Admin' : 'Staff';
+  const loginLabel =
+    loginType === 'admin'
+      ? 'Admin'
+      : loginType === 'factory_manager'
+      ? 'Factory Manager'
+      : 'Staff';
 
   const inputClass =
     'w-full rounded-xl border border-outline bg-surface-container-low pl-10 py-3 text-[14px] text-on-surface placeholder:text-subtle transition-colors hover:border-subtle focus:bg-surface disabled:opacity-60';
@@ -182,7 +189,8 @@ export const LoginPreviewScreen: React.FC = () => {
             <div className="space-y-3">
               {[
                 { type: 'admin' as const, icon: ShieldCheck, title: 'Admin', desc: 'Central console for all showrooms' },
-                { type: 'staff' as const, icon: UserCheck, title: 'Staff', desc: 'Your assigned showroom dashboard' },
+                { type: 'staff' as const, icon: UserCheck, title: 'Staff', desc: 'Your assigned showroom dashboard (or Demo account)' },
+                { type: 'factory_manager' as const, icon: Factory, title: 'Factory Manager', desc: 'Production tracking & SO reference specifications' },
               ].map(({ type, icon: Icon, title, desc }) => (
                 <button
                   key={type}
@@ -268,6 +276,19 @@ export const LoginPreviewScreen: React.FC = () => {
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{submitting ? 'Authenticating...' : `Sign in as ${loginLabel}`}</span>
                 </button>
+
+                {loginType === 'staff' && (
+                  <div className="rounded-xl border border-primary-border/60 bg-primary-container/30 px-4 py-3 text-[12px] text-on-surface-variant flex items-start gap-2.5">
+                    <GraduationCap className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-on-surface">Staff Training / Practice Mode</p>
+                      <p className="mt-0.5">
+                        Sign in here with your designated demo credentials (e.g.{' '}
+                        <span className="font-mono text-on-surface">demo@comfortfurniture.com.bd</span>) to enter the isolated training sandbox without affecting live showroom records.
+                      </p>
+                    </div>
+                  </div>
+                )}
               </form>
             </>
           )}

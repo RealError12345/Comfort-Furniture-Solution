@@ -5,6 +5,7 @@ import {
   BarChart3,
   Calendar,
   CreditCard,
+  Factory,
   FilePlus2,
   FileText,
   Search,
@@ -16,6 +17,11 @@ import {
   Wallet,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { DailyNoticesPanel } from '../components/DailyNoticesPanel';
+import {
+  DeliveryStatusPill,
+  ProductionStatusPill,
+} from '../components/ProductionTracker';
 import { SelectField } from '../components/ui';
 import { NewCustomerModal } from '../components/NewCustomerModal';
 import { useApp } from '../context/AppContext';
@@ -342,6 +348,14 @@ export const AdminDashboardView: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => setActiveSection('production-overview')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
+            >
+              <Factory className="w-3.5 h-3.5 text-primary" />
+              Production
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveSection('warranty-dashboard')}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
             >
@@ -350,6 +364,9 @@ export const AdminDashboardView: React.FC = () => {
             </button>
           </div>
         </section>
+
+        {/* Daily Notices / Branch Operations */}
+        <DailyNoticesPanel />
 
         {/* 6 KPI Cards */}
         <section
@@ -886,6 +903,12 @@ export const AdminDashboardView: React.FC = () => {
                           >
                             {inv.status === 'Draft' ? 'Draft' : calc.paymentStatus}
                           </span>
+                          {inv.status === 'Finalized' && !inv.voided && (
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <ProductionStatusPill status={inv.productionStatus} />
+                              <DeliveryStatusPill status={inv.deliveryStatus} />
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-[12px] text-on-surface-variant whitespace-nowrap">

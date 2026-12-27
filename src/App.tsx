@@ -25,6 +25,15 @@ const Thermal80mmReceipt = lazy(() =>
 const AdminDashboardView = lazy(() =>
   import('./views/AdminDashboardView').then((m) => ({ default: m.AdminDashboardView }))
 );
+const FactoryDashboardView = lazy(() =>
+  import('./views/FactoryDashboardView').then((m) => ({ default: m.FactoryDashboardView }))
+);
+const DailyNoticesPanel = lazy(() =>
+  import('./components/DailyNoticesPanel').then((m) => ({ default: m.DailyNoticesPanel }))
+);
+const AppShellLazy = lazy(() =>
+  import('./components/AppShell').then((m) => ({ default: m.AppShell }))
+);
 const BedOrderFormView = lazy(() =>
   import('./views/BedOrderFormView').then((m) => ({ default: m.BedOrderFormView }))
 );
@@ -351,6 +360,7 @@ const AppRouter: React.FC = () => {
     dataError,
     refreshWorkspaceData,
     invoices,
+    factoryOrders,
   } = useApp();
 
   // Hold rendering until the Supabase session has been checked, so neither the login page
@@ -364,7 +374,7 @@ const AppRouter: React.FC = () => {
     return <LoginPreviewScreen />;
   }
 
-  if (dataLoading && invoices.length === 0) {
+  if (dataLoading && invoices.length === 0 && factoryOrders.length === 0) {
     return (
       <div
         role="status"
@@ -377,7 +387,7 @@ const AppRouter: React.FC = () => {
     );
   }
 
-  if (dataError && invoices.length === 0) {
+  if (dataError && invoices.length === 0 && factoryOrders.length === 0) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6 text-center">
         <div className="max-w-md rounded-2xl border border-error-border bg-surface p-6 shadow-[var(--shadow-md)] space-y-3">
@@ -396,9 +406,36 @@ const AppRouter: React.FC = () => {
   }
 
   const renderSection = () => {
+    if (role === 'factory_manager') {
+      return <FactoryDashboardView />;
+    }
+
     switch (activeSection) {
       case 'dashboard':
         return role === 'admin' ? <AdminDashboardView /> : <StaffDashboardView />;
+      case 'production-overview':
+        return role === 'admin' ? <FactoryDashboardView /> : <StaffDashboardView />;
+      case 'daily-notices':
+        return (
+          <AppShellLazy
+            headerContent={
+              <div className="min-w-0">
+                <h1 className="font-display text-[19px] font-semibold text-on-surface truncate">
+                  Daily Operations Notices
+                </h1>
+                <p className="text-[12.5px] text-on-surface-variant truncate">
+                  {role === 'admin'
+                    ? 'All branches delivery schedules, measurement requests, and complaints'
+                    : 'Your assigned showroom daily schedule and operations'}
+                </p>
+              </div>
+            }
+          >
+            <div className="px-4 py-6 lg:px-8 lg:py-8 max-w-[1440px] mx-auto">
+              <DailyNoticesPanel />
+            </div>
+          </AppShellLazy>
+        );
       case 'invoices':
         return <InvoicesListView />;
       case 'create-invoice':

@@ -301,8 +301,15 @@ export const StaffManagementView: React.FC = () => {
 
   const scopeLabel = (m: StaffMember) => {
     if (m.appRole === 'admin') return { code: 'ALL', name: 'All showrooms' };
+    if (m.appRole === 'factory_manager') return { code: 'FACTORY', name: 'Factory Production (All)' };
     const sr = showrooms.find((x) => x.code === m.showroomCode);
-    return { code: m.showroomCode, name: sr?.name || m.showroomCode };
+    return {
+      code: m.showroomCode || (m.appRole === 'demo' ? 'DEMO' : ''),
+      name:
+        m.appRole === 'demo'
+          ? `Demo Sandbox (${sr?.name || m.showroomCode || 'DHK'})`
+          : sr?.name || m.showroomCode,
+    };
   };
 
   const rowActions = (member: StaffMember) => {
@@ -434,8 +441,25 @@ export const StaffManagementView: React.FC = () => {
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <p className={`font-semibold ${isActive ? 'text-on-surface' : 'text-on-surface-variant'}`}>{member.name}</p>
-                                  <StatusBadge tone={member.appRole === 'admin' ? 'gold' : 'info'} dot={false}>
-                                    {member.appRole === 'admin' ? 'Admin' : 'Staff'}
+                                  <StatusBadge
+                                    tone={
+                                      member.appRole === 'admin'
+                                        ? 'gold'
+                                        : member.appRole === 'factory_manager'
+                                        ? 'success'
+                                        : member.appRole === 'demo'
+                                        ? 'warning'
+                                        : 'info'
+                                    }
+                                    dot={false}
+                                  >
+                                    {member.appRole === 'admin'
+                                      ? 'Admin'
+                                      : member.appRole === 'factory_manager'
+                                      ? 'Factory Manager'
+                                      : member.appRole === 'demo'
+                                      ? 'Demo Training'
+                                      : 'Staff'}
                                   </StatusBadge>
                                 </div>
                                 <p className="text-[12px] text-on-surface-variant truncate max-w-[270px]" title={member.email}>
@@ -540,17 +564,36 @@ export const StaffManagementView: React.FC = () => {
                   onChange={(e) => {
                     const next = e.target.value as UserRole;
                     setNewAppRole(next);
-                    setNewRoleTitle(next === 'admin' ? 'Central Admin' : 'Sales Executive');
+                    setNewRoleTitle(
+                      next === 'admin'
+                        ? 'Central Admin'
+                        : next === 'factory_manager'
+                        ? 'Factory Manager'
+                        : next === 'demo'
+                        ? 'Demo Trainee'
+                        : 'Sales Executive'
+                    );
                   }}
                 >
                   <option value="staff">Staff (one showroom)</option>
+                  <option value="factory_manager">Factory Manager (all branches · non-financial)</option>
+                  <option value="demo">Demo / Training Account (isolated sandbox)</option>
                   <option value="admin">Admin (all showrooms)</option>
                 </SelectField>
               </Field>
               <Field label="Job title">
                 <input type="text" value={newRoleTitle} onChange={(e) => setNewRoleTitle(e.target.value)} className={inputCls} />
               </Field>
-              <Field label={newAppRole === 'admin' ? 'Home office' : 'Assigned showroom'} required>
+              <Field
+                label={
+                  newAppRole === 'admin' || newAppRole === 'factory_manager'
+                    ? 'Home office'
+                    : newAppRole === 'demo'
+                    ? 'Demo base showroom'
+                    : 'Assigned showroom'
+                }
+                required
+              >
                 <SelectField required value={newShowroomCode} onChange={(e) => setNewShowroomCode(e.target.value)}>
                   {activeShowrooms.map((sr) => (
                     <option key={sr.id} value={sr.code}>

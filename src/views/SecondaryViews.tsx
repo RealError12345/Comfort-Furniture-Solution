@@ -31,6 +31,7 @@ import { CustomerProfilePage } from '../components/customers/CustomerProfilePage
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
 import { openDocumentPreview } from '../components/documents/documentStore';
 import { NewCustomerModal } from '../components/NewCustomerModal';
+import { DeliveryStatusPill, ProductionStatusPill } from '../components/ProductionTracker';
 import { useApp } from '../context/AppContext';
 import {
   computeInvoiceTotals,
@@ -357,6 +358,7 @@ export const InvoicesListView: React.FC = () => {
                     <div className="flex flex-col items-end gap-1">
                       {inv.status !== 'Draft' && <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>}
                       {inv.status === 'Draft' && <StatusBadge tone="neutral" dot={false}>Draft</StatusBadge>}
+                      {inv.status === 'Finalized' && !inv.voided && <ProductionStatusPill status={inv.productionStatus} />}
                     </div>
                   </div>
                   <div className="flex items-center justify-between border-t border-outline-variant pt-3 text-[13px]">
@@ -462,6 +464,12 @@ export const InvoicesListView: React.FC = () => {
                             <StatusBadge tone="neutral" dot={false}>
                               Draft
                             </StatusBadge>
+                          )}
+                          {inv.status === 'Finalized' && !inv.voided && (
+                            <div className="flex items-center gap-1 flex-wrap">
+                              <ProductionStatusPill status={inv.productionStatus} />
+                              <DeliveryStatusPill status={inv.deliveryStatus} />
+                            </div>
                           )}
                           {inv.voided && (
                             <StatusBadge tone="error" dot={false}>
@@ -1327,11 +1335,11 @@ export const DeliveryStatusView: React.FC = () => {
     [invoices, role, activeShowroom.code, statusFilter]
   );
 
-  const allStatuses = ['Scheduled', 'Overdue', 'Pending', 'Delivered'] as const;
+  const allStatuses = ['Pending', 'Scheduled', 'Out for Delivery', 'Delivered', 'Overdue'] as const;
   const scopeAll = invoices.filter((inv) => isSale(inv) && (role === 'admin' || inv.showroomCode === activeShowroom.code));
   const countStatus = (st: string) => scopeAll.filter((inv) => inv.deliveryStatus === st).length;
   const delTone = (st: string): Tone =>
-    st === 'Delivered' ? 'success' : st === 'Overdue' ? 'error' : st === 'Scheduled' ? 'info' : 'warning';
+    st === 'Delivered' ? 'success' : st === 'Overdue' ? 'error' : st === 'Out for Delivery' || st === 'Scheduled' ? 'info' : 'warning';
 
   const renderItemRow = (p: {
     key: string;
@@ -1437,7 +1445,8 @@ export const DeliveryStatusView: React.FC = () => {
                           {inv.invoiceNo}
                         </button>
                         <CodeChip>{inv.showroomCode}</CodeChip>
-                        <StatusBadge tone={delTone(inv.deliveryStatus)}>{inv.deliveryStatus}</StatusBadge>
+                        <ProductionStatusPill status={inv.productionStatus} />
+                        <DeliveryStatusPill status={inv.deliveryStatus} />
                       </div>
                       <p className="text-[14px] font-semibold text-on-surface mt-1.5">{inv.customerName}</p>
                       <p className="text-[12.5px] text-on-surface-variant flex items-start gap-1.5 mt-0.5">
@@ -1525,9 +1534,16 @@ export const DeliveryStatusView: React.FC = () => {
                         className={`${inputCls} !h-8 !w-[148px] !px-2 font-mono !text-[12px]`}
                       />
                       {inv.deliveryStatus !== 'Delivered' ? (
-                        <Button size="sm" variant="primary" icon={Truck} onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}>
-                          Deliver all
-                        </Button>
+                        <>
+                          {inv.deliveryStatus !== 'Out for Delivery' && (
+                            <Button size="sm" variant="soft" onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Out for Delivery')}>
+                              Out for Delivery
+                            </Button>
+                          )}
+                          <Button size="sm" variant="primary" icon={Truck} onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}>
+                            Deliver all
+                          </Button>
+                        </>
                       ) : role === 'admin' ? (
                         <>
                           <Button size="sm" variant="soft" onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}>

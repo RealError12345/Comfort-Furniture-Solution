@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowRight, BedDouble, Paperclip, Plus, Sofa } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BedDouble, Plus, Sofa } from 'lucide-react';
 import React from 'react';
 import { NumberInput } from '../components/NumberInput';
 import { AppShell } from '../components/AppShell';
 import { Button, CodeChip, HeaderBar, StatusBadge } from '../components/ui';
-import { FreehandDrawingCanvas, SignaturePad } from '../components/DrawingCanvas';
+import { SignaturePad } from '../components/DrawingCanvas';
+import { ReferencePhotosManager } from '../components/ReferencePhotosManager';
 import { WarrantyDurationInput } from '../components/WarrantyDurationInput';
 import { useApp } from '../context/AppContext';
 import { createDefaultBedForm, createDefaultSofaForm } from '../data/seedData';
@@ -114,19 +115,6 @@ export const SofaOrderFormView: React.FC = () => {
       showToast(`Sofa Form #${displayNumber} saved to ${editingInvoice.invoiceNo}.`);
       setActiveSection('create-invoice');
     }
-  };
-
-  const handleRefFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      updateForm({
-        referenceImageName: file.name,
-        referenceImageDataUrl: String(ev.target?.result || ''),
-      });
-    };
-    reader.readAsDataURL(file);
   };
 
   return (
@@ -1011,54 +999,21 @@ export const SofaOrderFormView: React.FC = () => {
             />
           </label>
 
-          {/* SECTION: LARGE WHITE FREEHAND DRAWING CANVAS + Reference Attachment */}
-          <div className="flex flex-col gap-2">
-            <FreehandDrawingCanvas
-              initialDataUrl={sofaForm.drawingDataUrl}
-              defaultSample="sofa"
-              drawLabel="Draw"
-              onChange={(dataUrl) => updateForm({ drawingDataUrl: dataUrl })}
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 bg-surface-container-low border border-outline-variant rounded">
-              <div className="flex items-center gap-3">
-                {sofaForm.referenceImageDataUrl ? (
-                  <>
-                    <img
-                      src={sofaForm.referenceImageDataUrl}
-                      alt="Reference"
-                      className="w-10 h-10 object-cover rounded border border-outline-variant"
-                    />
-                    <span className="font-body text-body-sm text-on-surface">
-                      {sofaForm.referenceImageName}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateForm({ referenceImageName: undefined, referenceImageDataUrl: undefined })
-                      }
-                      className="font-label text-label-sm text-error hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </>
-                ) : (
-                  <span className="font-body text-body-sm text-on-surface-variant">
-                    Attach optional reference photo or customer inspiration image
-                  </span>
-                )}
-              </div>
-              <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-secondary-container text-on-secondary-container font-label text-label-sm cursor-pointer hover:opacity-90">
-                <Paperclip className="w-[16px] h-[16px] shrink-0" aria-hidden="true" />
-                <span>Reference</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleRefFileChange}
-                  className="hidden"
-                />
-              </label>
-            </div>
-          </div>
+          {/* SECTION: MULTIPLE REFERENCE PHOTOS (MAX 10) & LINKED PRODUCTION NOTES */}
+          <ReferencePhotosManager
+            photos={sofaForm.referencePhotos}
+            legacyImageDataUrl={sofaForm.referenceImageDataUrl}
+            legacyImageName={sofaForm.referenceImageName}
+            legacyStoragePath={sofaForm.mediaPaths?.referenceImagePath}
+            onChange={(nextPhotos) =>
+              updateForm({
+                referencePhotos: nextPhotos,
+                referenceImageName: nextPhotos[0]?.name,
+                referenceImageDataUrl: nextPhotos[0]?.dataUrl,
+                drawingDataUrl: undefined,
+              })
+            }
+          />
 
           {/* SECTION: ACKNOWLEDGEMENT & INLINE SIGNATURES */}
           <div className="pt-2 flex flex-col gap-4">

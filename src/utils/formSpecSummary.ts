@@ -173,6 +173,7 @@ export function hasOtherItemSoAttachments(item: OtherProductItem): boolean {
   return Boolean(
     clean(item.drawingDataUrl) ||
       clean(item.referenceImageDataUrl) ||
+      (Array.isArray(item.referencePhotos) && item.referencePhotos.some((p) => Boolean(p?.dataUrl || p?.storagePath))) ||
       item.acknowledged ||
       clean(item.customerSignatureDataUrl) ||
       clean(item.staffSignatureDataUrl) ||

@@ -187,3 +187,61 @@ test('Sofa spec summary and PDF document omit extra fields not on SO form (Filli
   );
   assert.equal(cushionTable.rows.length, 1);
 });
+
+test('multi-photo SO forms include each uploaded photo and its individual linked note in PDF sections', () => {
+  const bed = createDefaultBedForm({
+    productName: 'Luxury Bed',
+    bedSize: 'KING (7/6 ft)',
+    referencePhotos: [
+      { id: 'p1', name: 'hb.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', note: 'Use this headboard design', sortOrder: 0 },
+      { id: 'p2', name: 'color.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', note: 'Follow this colour combination', sortOrder: 1 },
+      { id: 'p3', name: 'leg.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', note: 'Use this leg design', sortOrder: 2 },
+    ],
+  });
+  const invoice: Invoice = {
+    id: 'inv-multi-photo',
+    invoiceNo: 'CFS-DHK-000999',
+    showroomCode: 'DHK',
+    staffName: 'Staff A',
+    invoiceDate: '2026-12-27',
+    expectedDeliveryDate: '2027-01-03',
+    deliveryStatus: 'Scheduled',
+    customerId: 'cust-1',
+    customerName: 'Test Customer',
+    customerPhone: '01711000000',
+    customerAddress: 'Dhaka',
+    status: 'Finalized',
+    forms: [bed],
+    otherItems: [],
+    deliveryFee: 0,
+    vatRate: 0,
+    discount: 0,
+    payments: [],
+    paymentNotes: '',
+    revisionLog: [],
+  };
+
+  const doc = buildDocument(
+    { kind: 'invoice', invoiceId: invoice.id },
+    {
+      invoices: [invoice],
+      showrooms: INITIAL_SHOWROOMS,
+      settings: {
+        companyName: 'COMFORT FURNITURE SOLUTION',
+        tagline: 'Bespoke Furniture',
+        defaultVatRate: 0,
+        headOfficePhone: '01700000000',
+        headOfficeEmail: 'info@comfort.com',
+        termsVersion: 'v1.0',
+        warrantyNote: '24 Months',
+      },
+    }
+  );
+  assert.ok(doc);
+  const mediaSection = doc.sections.find((s) => s.type === 'media');
+  assert.ok(mediaSection && mediaSection.type === 'media');
+  assert.equal(mediaSection.items.length, 3);
+  assert.equal(mediaSection.items[0].caption, 'Use this headboard design');
+  assert.equal(mediaSection.items[1].caption, 'Follow this colour combination');
+  assert.equal(mediaSection.items[2].caption, 'Use this leg design');
+});
