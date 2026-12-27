@@ -5,7 +5,7 @@ const stillPreferred = () => window.matchMedia('(prefers-reduced-motion: reduce)
 /** Counts a whole number such as "BDT 4,022,200" up to its value. Other text is shown unchanged. */
 export const CountUp: React.FC<{ value: React.ReactNode }> = ({ value }) => {
   const text = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-  const match = /^(BDT )?(\d[\d,]*)(%?)$/.exec(text);
+  const match = /^(BDT )?(\d[\d,]*)(\.\d{2})?(%?)$/.exec(text);
   const target = match ? Number(match[2].replace(/,/g, '')) : 0;
   const [current, setCurrent] = useState<number | null>(null);
   const last = useRef(0);
@@ -30,7 +30,7 @@ export const CountUp: React.FC<{ value: React.ReactNode }> = ({ value }) => {
   }, [target]);
 
   if (!match || current === null) return <>{value}</>;
-  return <>{`${match[1] || ''}${current.toLocaleString('en-US')}${match[3]}`}</>;
+  return <>{`${match[1] || ''}${current.toLocaleString('en-US')}${match[4]}`}</>;
 };
 
 /** Menu marker that glides to the selected item. Place it inside a relatively positioned <nav>. */
@@ -52,10 +52,75 @@ export const NavGlide: React.FC = () => {
   return <span ref={ref} aria-hidden="true" className="cf-nav-glide" />;
 };
 
-/** Large animated tick shown when an invoice is finalized. Never blocks taps. */
-export const SuccessTick: React.FC = () => (
-  <svg className="cf-tick no-print" viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="50" r="48" />
-    <path d="M28 52 L44 67 L73 36" />
+/** "SOLD" stamp on finalizing, map pin on attendance check-in. Never blocks taps. */
+export const Celebration: React.FC<{ message: string | null }> = ({ message }) => {
+  if (message && /^Invoice .+ finalized —/.test(message)) {
+    return (
+      <div className="cf-fx no-print" aria-hidden="true">
+        <span className="cf-ripple" />
+        <span className="cf-stamp">SOLD</span>
+      </div>
+    );
+  }
+  if (message && /^Attendance recorded/.test(message)) {
+    return (
+      <div className="cf-fx no-print" aria-hidden="true">
+        <span className="cf-ripple" />
+        <span className="cf-ripple cf-ripple-late" />
+        <svg className="cf-pin" viewBox="0 0 48 60">
+          <path d="M24 58C10 40 4 32 4 22a20 20 0 0 1 40 0c0 10-6 18-20 36Z" />
+          <path className="cf-check" d="M14 22l7 7 13-14" />
+        </svg>
+      </div>
+    );
+  }
+  return null;
+};
+
+/** A bed and a sofa that draw themselves, then fill with colour. */
+export const FurnitureArt: React.FC = () => (
+  <svg className="cf-art" viewBox="0 0 220 80" aria-hidden="true">
+    <path pathLength={100} d="M8 72V20h8v30h82v22M16 62h82M20 50V40h22v10M46 50V42h52v8" />
+    <path pathLength={100} d="M122 72v-8h-6V44h14v8V28h62v24-8h14v20h-6v8M130 52h62M130 64h62M161 28v24" />
   </svg>
 );
+
+/** A small parcel arcs from the tapped button into the invoice total. */
+export const FlyToInvoice: React.FC = () => {
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const button = (event.target as Element).closest('button');
+      if (!button || stillPreferred()) return;
+      const picked = button.closest('#other-product-picker');
+      if (!picked && !button.textContent?.includes('Save and Continue to Invoice Summary')) return;
+      const count = () => document.querySelectorAll('article[id^="other-item-"]').length;
+      const before = count();
+      const { clientX: x, clientY: y } = event;
+      window.setTimeout(() => {
+        const total = document.querySelector<HTMLElement>('[data-invoice-total]');
+        if (!total || (picked && count() <= before)) return;
+        const box = total.getBoundingClientRect();
+        const toX = box.left + box.width / 2;
+        const toY = Math.min(window.innerHeight - 30, Math.max(30, box.top + box.height / 2));
+        const parcel = document.createElement('span');
+        parcel.className = 'cf-parcel';
+        document.body.appendChild(parcel);
+        const flight = parcel.animate(
+          [
+            { transform: `translate(${x}px, ${y}px) scale(1.3)` },
+            { transform: `translate(${(x + toX) / 2}px, ${Math.min(y, toY) - 90}px) rotate(180deg)`, offset: 0.5 },
+            { transform: `translate(${toX}px, ${toY}px) scale(0.4) rotate(360deg)` },
+          ],
+          { duration: 700, easing: 'ease-in-out' }
+        );
+        flight.onfinish = () => {
+          parcel.remove();
+          total.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], { duration: 300 });
+        };
+      }, picked ? 150 : 600);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+  return null;
+};
