@@ -3,15 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { FurnitureArt } from './components/Motion';
 import React, { Suspense, lazy, useEffect } from 'react';
-import { isNativeApp } from './utils/native';
 import { FileText, Loader2, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react';
 import { LoginPreviewScreen } from './components/LoginPreviewScreen';
-import { openDocumentPreview, withPlannedAdvance } from './components/documents/documentStore';
+import { openDocumentPreview } from './components/documents/documentStore';
 import { AppProvider, canAccessShowroomInvoice, useApp } from './context/AppContext';
-import { hasOtherItemSoAttachments } from './utils/formSpecSummary';
-import { getEffectiveReferencePhotos } from './utils/referencePhotos';
 import { validateBangladeshiPhone } from './utils/phone';
 
 const DocumentPreviewHost = lazy(() =>
@@ -25,15 +21,6 @@ const Thermal80mmReceipt = lazy(() =>
 );
 const AdminDashboardView = lazy(() =>
   import('./views/AdminDashboardView').then((m) => ({ default: m.AdminDashboardView }))
-);
-const FactoryDashboardView = lazy(() =>
-  import('./views/FactoryDashboardView').then((m) => ({ default: m.FactoryDashboardView }))
-);
-const DailyNoticesPanel = lazy(() =>
-  import('./components/DailyNoticesPanel').then((m) => ({ default: m.DailyNoticesPanel }))
-);
-const AppShellLazy = lazy(() =>
-  import('./components/AppShell').then((m) => ({ default: m.AppShell }))
 );
 const BedOrderFormView = lazy(() =>
   import('./views/BedOrderFormView').then((m) => ({ default: m.BedOrderFormView }))
@@ -62,6 +49,9 @@ const CustomersView = lazy(() =>
 const DeliveryStatusView = lazy(() =>
   import('./views/SecondaryViews').then((m) => ({ default: m.DeliveryStatusView }))
 );
+const NoticesView = lazy(() =>
+  import('./views/NoticesView').then((m) => ({ default: m.NoticesView }))
+);
 const InvoicesListView = lazy(() =>
   import('./views/SecondaryViews').then((m) => ({ default: m.InvoicesListView }))
 );
@@ -73,9 +63,6 @@ const ProductCatalogueView = lazy(() =>
 );
 const ShowroomManagementView = lazy(() =>
   import('./views/ShowroomManagementView').then((m) => ({ default: m.ShowroomManagementView }))
-);
-const AttendanceView = lazy(() =>
-  import('./views/AttendanceView').then((m) => ({ default: m.AttendanceView }))
 );
 const ServiceChargesView = lazy(() =>
   import('./views/ServiceChargesView').then((m) => ({ default: m.ServiceChargesView }))
@@ -123,7 +110,7 @@ const PrintOverlay: React.FC = () => {
 
   if (!printModal) return null;
 
-  const invoice = withPlannedAdvance(invoices.find((i) => i.id === printModal.invoiceId));
+  const invoice = invoices.find((i) => i.id === printModal.invoiceId);
   if (!invoice) return null;
 
   const showroom = showrooms.find((s) => s.code === invoice.showroomCode);
@@ -166,7 +153,7 @@ const PrintOverlay: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={titleLabel}
-      className="print-overlay-root fixed inset-0 z-50 bg-scrim/70 backdrop-blur-[2px] overflow-y-auto print:static print:bg-white print:backdrop-blur-none print:overflow-visible"
+      className="fixed inset-0 z-50 bg-scrim/70 backdrop-blur-[2px] overflow-y-auto print:static print:bg-white print:overflow-visible"
     >
       {/* Toolbar */}
       <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur-md border-b border-outline-variant px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 no-print shadow-[var(--shadow-sm)]">
@@ -183,21 +170,7 @@ const PrintOverlay: React.FC = () => {
                 ? 'Formatted for 80mm POS thermal printers'
                 : printModal.type === 'a4-financial'
                 ? 'Financial A4 sheet only (excludes order forms and Terms & Conditions)'
-                : (() => {
-                    const otherWithSo = (invoice.otherItems || []).filter(hasOtherItemSoAttachments);
-                    const formPages = invoice.forms.length + otherWithSo.length;
-                    const photoSheetCount =
-                      invoice.forms.reduce(
-                        (s, f) => s + Math.ceil(getEffectiveReferencePhotos(f).filter((p) => Boolean(p.dataUrl)).length / 2),
-                        0
-                      ) +
-                      otherWithSo.reduce(
-                        (s, o) => s + Math.ceil(getEffectiveReferencePhotos(o).filter((p) => Boolean(p.dataUrl)).length / 2),
-                        0
-                      );
-                    const totalCount = 2 + formPages + photoSheetCount;
-                    return `Complete ${totalCount}-page A4 package (Financial + ${formPages} Form${formPages === 1 ? '' : 's'}${photoSheetCount > 0 ? ` + ${photoSheetCount} Photo Sheet${photoSheetCount === 1 ? '' : 's'}` : ''} + 1 Terms & Conditions)`;
-                  })()}
+                : `Complete ${2 + invoice.forms.length}-page A4 package (Financial + ${invoice.forms.length} Form${invoice.forms.length === 1 ? '' : 's'} + 1 Terms & Conditions)`}
             </p>
           </div>
         </div>
@@ -227,14 +200,14 @@ const PrintOverlay: React.FC = () => {
             <Share2 className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
             PDF &amp; share
           </button>
-          {!isNativeApp() && <button
+          <button
             type="button"
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-on-solid text-[13px] font-semibold hover:bg-primary-hover shadow-[var(--shadow-sm)] transition-colors"
           >
             <Printer className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
             Print / Save as PDF
-          </button>}
+          </button>
           <button
             type="button"
             onClick={handleCloseToInvoice}
@@ -355,7 +328,7 @@ const AuthLoadingScreen: React.FC = () => (
     aria-live="polite"
     className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-tertiary"
   >
-    <FurnitureArt />
+    <Loader2 className="w-6 h-6 animate-spin text-primary" />
     <p className="text-[13px] font-medium">Verifying your session...</p>
   </div>
 );
@@ -371,7 +344,6 @@ const AppRouter: React.FC = () => {
     dataError,
     refreshWorkspaceData,
     invoices,
-    factoryOrders,
   } = useApp();
 
   // Hold rendering until the Supabase session has been checked, so neither the login page
@@ -385,7 +357,7 @@ const AppRouter: React.FC = () => {
     return <LoginPreviewScreen />;
   }
 
-  if (dataLoading && invoices.length === 0 && factoryOrders.length === 0) {
+  if (dataLoading && invoices.length === 0) {
     return (
       <div
         role="status"
@@ -398,7 +370,7 @@ const AppRouter: React.FC = () => {
     );
   }
 
-  if (dataError && invoices.length === 0 && factoryOrders.length === 0) {
+  if (dataError && invoices.length === 0) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-6 text-center">
         <div className="max-w-md rounded-2xl border border-error-border bg-surface p-6 shadow-[var(--shadow-md)] space-y-3">
@@ -417,36 +389,9 @@ const AppRouter: React.FC = () => {
   }
 
   const renderSection = () => {
-    if (role === 'factory_manager') {
-      return <FactoryDashboardView />;
-    }
-
     switch (activeSection) {
       case 'dashboard':
         return role === 'admin' ? <AdminDashboardView /> : <StaffDashboardView />;
-      case 'production-overview':
-        return role === 'admin' ? <FactoryDashboardView /> : <StaffDashboardView />;
-      case 'daily-notices':
-        return (
-          <AppShellLazy
-            headerContent={
-              <div className="min-w-0">
-                <h1 className="font-display text-[19px] font-semibold text-on-surface truncate">
-                  Daily Operations Notices
-                </h1>
-                <p className="text-[12.5px] text-on-surface-variant truncate">
-                  {role === 'admin'
-                    ? 'All branches delivery schedules, measurement requests, and complaints'
-                    : 'Your assigned showroom daily schedule and operations'}
-                </p>
-              </div>
-            }
-          >
-            <div className="px-4 py-6 lg:px-8 lg:py-8 max-w-[1440px] mx-auto">
-              <DailyNoticesPanel />
-            </div>
-          </AppShellLazy>
-        );
       case 'invoices':
         return <InvoicesListView />;
       case 'create-invoice':
@@ -471,14 +416,14 @@ const AppRouter: React.FC = () => {
         return <DocumentCenterView />;
       case 'deliveries':
         return <DeliveryStatusView />;
+      case 'notices':
+        return role === 'admin' ? <NoticesView /> : <StaffDashboardView />;
       case 'warranty-dashboard':
         return <WarrantyDashboardView />;
       case 'warranty':
         return <WarrantyManagementView />;
       case 'service-charges':
         return <ServiceChargesView />;
-      case 'attendance':
-        return <AttendanceView />;
       case 'reports':
         return role === 'admin' ? <AnalyticsView /> : <StaffDashboardView />;
       case 'activity':
