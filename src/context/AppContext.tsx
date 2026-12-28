@@ -1,4 +1,3 @@
-import { installNativeBackButton } from '../utils/native';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
@@ -6,28 +5,20 @@ import {
   CompanySettings,
   Customer,
   CustomerUpdates,
-  DailyOperationsNotice,
-  FactoryOrder,
   Invoice,
   InvoiceAdditionalDetails,
-  MeasurementRequest,
   NavSection,
-  AdminNotification,
-  AttendanceRecord,
-  AttendanceStatus,
-  StoredDocument,
   OrderForm,
   OtherProductItem,
   PaymentRecord,
   ProductTemplate,
-  ProductionStatus,
   ServiceChargeRecord,
   Showroom,
   StaffMember,
   UserRole,
   WarrantyRecord,
 } from '../types';
-import { computeInvoiceTotals, formatAuditTimestamp, formatShortDate, formatBDT } from '../data/seedData';
+import { computeInvoiceTotals, formatAuditTimestamp, formatShortDate } from '../data/seedData';
 import { canPerformPermission, EphemeralCredentialDigest } from '../services/authContract';
 import {
   findDuplicateCustomersByPhone,
@@ -41,29 +32,11 @@ import {
 } from '../utils/otherProducts';
 import { clearSignedUrlCache } from '../services/storageService';
 import {
-  adminReviewAttendanceDb,
-  adminSetAttendanceDb,
-  adminSetWeeklyOffDb,
-  deleteShowroomDb,
-  deleteStoredDocumentDb,
-  getCurrentPosition,
-  loadPhase2Dataset,
-  markMyAttendanceDb,
-  markNotificationsReadDb,
-  restoreStoredDocumentDb,
-  setShowroomLocationDb,
-  resetShowroomLocationDb,
-} from '../services/phase2Data';
-import {
   ConcurrencyConflictError,
   createCustomerDb,
-  createMeasurementRequestDb,
   deleteDraftInvoiceDb,
-  editInvoicePaymentDb,
   ensureWarrantyRecordForItemDb,
   friendlySupabaseError,
-  getDailyOperationsNoticesDb,
-  loadFactoryOrdersDataset,
   loadWorkspaceDataset,
   logActivityDb,
   recordInvoicePaymentDb,
@@ -72,41 +45,23 @@ import {
   removeFinalizedItemDb,
   saveInvoiceDb,
   saveShowroomDb,
-  syncDailyAdminNotificationsDb,
   updateCustomerDb,
   updateInvoiceDeliveryDb,
   updateInvoiceRevisionDb,
   updateItemDeliveryDb,
-  updateMeasurementStatusDb,
-  updateProductionStatusDb,
   updateSettingsDb,
   updateWarrantyComplaintDb,
   upsertServiceChargeDb,
   voidInvoiceDb,
 } from '../services/supabaseData';
-import {
-  createDemoCustomerDb,
-  deleteDemoDraftDb,
-  editDemoPaymentDb,
-  loadDemoWorkspaceDataset,
-  recordDemoPaymentDb,
-  resetDemoSandboxDb,
-  saveDemoInvoiceDb,
-  updateDemoCustomerDb,
-  updateDemoDeliveryDb,
-  updateDemoItemDeliveryDb,
-} from '../services/demoData';
-import { buildDailyNoticesFromState } from '../utils/dailyNotices';
-import { canDeliverInvoiceProducts } from '../utils/productionStatus';
 import { supabase } from '../lib/supabase';
+import { validateDeliveryChange } from '../utils/deliveryRules';
 
 export function canAccessShowroomInvoice(
   role: UserRole,
   activeShowroomCode: string,
   invoiceShowroomCode: string
 ): boolean {
-  if (role === 'factory_manager') return false;
-  if (role === 'demo') return true;
   return role === 'admin' || invoiceShowroomCode === activeShowroomCode;
 }
 
@@ -147,9 +102,7 @@ function summarizeInvoiceChanges(existing: Invoice | undefined, next: Invoice): 
     existing.discount !== next.discount ||
     existing.paymentNotes !== next.paymentNotes ||
     existing.expectedDeliveryDate !== next.expectedDeliveryDate ||
-    existing.invoiceDate !== next.invoiceDate ||
-    Number(existing.plannedAdvance?.amount || 0) !== Number(next.plannedAdvance?.amount || 0) ||
-    (existing.plannedAdvance?.method || '') !== (next.plannedAdvance?.method || '')
+    existing.invoiceDate !== next.invoiceDate
   ) {
     changes.push('financials/dates');
   }
@@ -317,12 +270,12 @@ async function fetchVerifiedStaffProfile(userId: string): Promise<VerifiedProfil
   if (profile.status !== 'Active') {
     return { ok: false, error: 'Your account is inactive. Contact Central Admin.' };
   }
-  if (profile.role !== 'admin' && profile.role !== 'staff' && profile.role !== 'factory_manager' && profile.role !== 'demo') {
+  if (profile.role !== 'admin' && profile.role !== 'staff') {
     return { ok: false, error: 'Your account has an invalid role. Contact Central Admin.' };
   }
 
-  let showroomCode = profile.role === 'factory_manager' ? 'ALL' : '';
-  if (profile.role === 'staff' || (profile.role === 'demo' && profile.showroom_id)) {
+  let showroomCode = '';
+  if (profile.role === 'staff') {
     if (!profile.showroom_id) {
       return { ok: false, error: 'No showroom is assigned to your account.' };
     }
@@ -333,18 +286,12 @@ async function fetchVerifiedStaffProfile(userId: string): Promise<VerifiedProfil
       .maybeSingle();
 
     if (showroomError) {
-      if (profile.role === 'demo') {
-        showroomCode = 'DHK';
-      } else {
-        return { ok: false, transient: true, error: 'Your assigned showroom could not be verified. Please try again.' };
-      }
-    } else if (!showroom || (profile.role === 'staff' && showroom.status !== 'Active')) {
-      return { ok: false, error: 'Your assigned showroom is unavailable. Contact Central Admin.' };
-    } else {
-      showroomCode = showroom.code;
+      return { ok: false, transient: true, error: 'Your assigned showroom could not be verified. Please try again.' };
     }
-  } else if (profile.role === 'demo') {
-    showroomCode = 'DHK';
+    if (!showroom || showroom.status !== 'Active') {
+      return { ok: false, error: 'Your assigned showroom is unavailable. Contact Central Admin.' };
+    }
+    showroomCode = showroom.code;
   }
 
   return {
@@ -480,17 +427,6 @@ interface AppContextValue extends WorkspaceState {
     invoiceId: string,
     payment: Omit<PaymentRecord, 'id' | 'receiptNo'>
   ) => Promise<boolean>;
-  editInvoicePayment: (
-    invoiceId: string,
-    paymentId: string,
-    updates: {
-      amount: number;
-      method: string;
-      stage?: PaymentRecord['stage'];
-      note: string;
-    },
-    reason: string
-  ) => Promise<boolean>;
   updateInvoiceDelivery: (
     invoiceId: string,
     deliveryDate: string,
@@ -525,26 +461,6 @@ interface AppContextValue extends WorkspaceState {
   adminResetStaffPassword: (staffId: string, newPassword: string) => Promise<boolean>;
   assignStaffShowroom: (staffId: string, showroomCode: string) => Promise<boolean>;
   toggleStaffStatus: (staffId: string) => Promise<void>;
-  deleteStaffAccount: (staffId: string) => Promise<boolean>;
-  deleteShowroom: (showroomId: string) => Promise<boolean>;
-  resetShowroomLocation: (showroomId: string) => Promise<boolean>;
-  saveShowroomLocation: (input: { showroomId: string; latitude: number; longitude: number; radiusM: number; codeRequired: boolean }) => Promise<boolean>;
-  // Phase 2: attendance, stored documents, admin alerts
-  phase2Ready: boolean;
-  attendance: AttendanceRecord[];
-  storedDocuments: StoredDocument[];
-  deletedDocumentKeys: string[];
-  notifications: AdminNotification[];
-  unreadAlertCount: number;
-  markMyAttendance: (code: string) => Promise<boolean>;
-  setAttendanceForStaff: (staffId: string, date: string, status: AttendanceStatus, note: string) => Promise<boolean>;
-  setWeeklyOff: (staffId: string, from: string, days: number[]) => Promise<boolean>;
-  reviewAttendance: (id: string, decision: 'approved' | 'rejected', note: string) => Promise<boolean>;
-  rememberStoredDocument: (doc: StoredDocument) => void;
-  deleteStoredDocument: (docKey: string, reason: string) => Promise<boolean>;
-  restoreStoredDocument: (docKey: string) => Promise<boolean>;
-  markAlertsRead: (ids?: string[]) => Promise<void>;
-  refreshPhase2: () => Promise<void>;
   authenticateLogin: (
     email: string,
     password: string,
@@ -591,34 +507,10 @@ interface AppContextValue extends WorkspaceState {
   ) => Promise<{ ok: true; record: ServiceChargeRecord } | { ok: false; error: string }>;
   updateSettings: (settings: CompanySettings) => Promise<boolean>;
   addActivity: (event: Omit<ActivityEvent, 'id'>) => void;
-  // Factory Manager & Production Tracking
-  factoryOrders: FactoryOrder[];
-  updateProductionStatus: (invoiceId: string, status: ProductionStatus, note: string) => Promise<boolean>;
-  // Daily Notices & Measurement Requests
-  dailyNoticesDate: string;
-  dailyNotices: DailyOperationsNotice | null;
-  dailyNoticesLoading: boolean;
-  loadDailyNotices: (dateIso?: string) => Promise<void>;
-  createMeasurementRequest: (input: {
-    showroomId?: string;
-    customerId?: string;
-    customerName: string;
-    customerPhone: string;
-    address: string;
-    preferredDate: string;
-    preferredTime: string;
-    productSummary: string;
-    notes: string;
-  }) => Promise<boolean>;
-  updateMeasurementStatus: (id: string, status: MeasurementRequest['status']) => Promise<boolean>;
-  // Isolated Demo Sandbox
-  isDemoMode: boolean;
-  resetDemoSandbox: () => Promise<boolean>;
+  resetDemoData: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-
-const LAST_SCREEN_KEY = 'cfs-last-screen';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Purge any legacy browser-persisted business storage from earlier prototype builds
@@ -631,74 +523,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const [state, setState] = useState<WorkspaceState>(EMPTY_WORKSPACE_STATE);
-  const [phase2, setPhase2] = useState<{
-    ready: boolean;
-    attendance: AttendanceRecord[];
-    documents: StoredDocument[];
-    deletedKeys: string[];
-    notifications: AdminNotification[];
-  }>({ ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] });
-  const [factoryOrders, setFactoryOrders] = useState<FactoryOrder[]>([]);
-  const [dailyNoticesDate, setDailyNoticesDate] = useState<string>(() => localIsoDay());
-  const [dailyNotices, setDailyNotices] = useState<DailyOperationsNotice | null>(null);
-  const [dailyNoticesLoading, setDailyNoticesLoading] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string>('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [selectedWarrantyId, setSelectedWarrantyId] = useState<string | null>(null);
-
-  // Browser / phone Back button: every screen change is a history entry, so Back returns to the
-  // previous screen instead of leaving the app.
-  const navSnapshot = useRef({ section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId });
-  useEffect(
-    () => installNativeBackButton(() => navSnapshot.current.section !== 'dashboard'),
-    []
-  );
-  const backGuardRef = useRef<{ unsaved: boolean; ask: (label: string, go: () => void) => void }>({ unsaved: false, ask: () => undefined });
-  useEffect(() => {
-    const onPop = (e: PopStateEvent) => {
-      const st = e.state as { cfs?: boolean; section?: NavSection; inv?: string; cust?: string | null; war?: string | null } | null;
-      if (!st?.cfs || !st.section) return;
-      const apply = () => {
-        setActiveSection(st.section as NavSection);
-        setSelectedInvoiceId(st.inv ?? '');
-        setSelectedCustomerId(st.cust ?? null);
-        setSelectedWarrantyId(st.war ?? null);
-      };
-      const leavingFlow = ['create-invoice', 'bed-form', 'sofa-form'].includes(navSnapshot.current.section) &&
-        !['create-invoice', 'bed-form', 'sofa-form'].includes(st.section);
-      if (leavingFlow && backGuardRef.current.unsaved) {
-        // Cancel this Back press (re-add the screen we are on) and ask first.
-        window.history.pushState({ cfs: true, ...navSnapshot.current }, '');
-        backGuardRef.current.ask('the previous screen', apply);
-        return;
-      }
-      apply();
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
   const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
   const [authUser, setAuthUser] = useState<StaffMember | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Wait for sign-in, so a page refresh does not overwrite the saved screen with the dashboard.
-    if (!authUser) return;
-    const snap = { section: activeSection, inv: selectedInvoiceId, cust: selectedCustomerId, war: selectedWarrantyId };
-    navSnapshot.current = snap;
-    try {
-      window.sessionStorage.setItem(LAST_SCREEN_KEY, JSON.stringify({ uid: authUser.id, ...snap }));
-    } catch {
-      /* storage unavailable: a refresh simply opens the dashboard */
-    }
-    const cur = window.history.state as { cfs?: boolean; section?: string; inv?: string } | null;
-    if (!cur?.cfs) {
-      window.history.replaceState({ cfs: true, ...snap }, '');
-    } else if (cur.section !== snap.section || cur.inv !== snap.inv) {
-      window.history.pushState({ cfs: true, ...snap }, '');
-    }
-  }, [activeSection, selectedInvoiceId, selectedCustomerId, selectedWarrantyId, authUser]);
 
   const [dataLoading, setDataLoading] = useState<boolean>(false);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -753,8 +584,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  backGuardRef.current = { unsaved: hasUnsavedInvoiceChanges, ask: requestSafeNavigation };
-
   const discardUnsavedAndProceed = () => {
     const action = pendingLeaveConfirm?.onProceed;
     setPendingLeaveConfirm(null);
@@ -783,9 +612,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ? state.showrooms.find((sr) => sr.code === authUser.showroomCode)
     : undefined;
   const activeShowroom: Showroom =
-    ((authUser?.appRole === 'staff' || authUser?.appRole === 'demo')
-      ? matchedShowroom || state.showrooms.find((sr) => sr.status === 'Active') || { ...FALLBACK_SHOWROOM, code: authUser.showroomCode || 'DHK' }
-      : state.showrooms.find((sr) => sr.status === 'Active') || state.showrooms[0]) || FALLBACK_SHOWROOM;
+    (authUser?.appRole === 'staff'
+      ? matchedShowroom || { ...FALLBACK_SHOWROOM, code: authUser.showroomCode }
+      : state.showrooms.find((s) => s.status === 'Active') || state.showrooms[0]) || FALLBACK_SHOWROOM;
 
   const staffShowroomMissing =
     authStatus === 'authenticated' &&
@@ -795,10 +624,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     !matchedShowroom;
 
   const refreshWorkspaceData = useCallback(
-    async (options: { silent?: boolean; verifiedRole?: UserRole; verifiedName?: string } = {}): Promise<void> => {
+    async (options: { silent?: boolean; verifiedRole?: UserRole } = {}): Promise<void> => {
       const targetRole = options.verifiedRole || authUser?.appRole;
-      const uid = authUserIdRef.current;
-      if (!targetRole || !uid) return;
+      if (!targetRole || !authUserIdRef.current) return;
 
       const seq = ++refreshSeqRef.current;
       if (!options.silent) {
@@ -807,67 +635,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       try {
-        if (targetRole === 'factory_manager') {
-          const orders = await loadFactoryOrdersDataset();
-          if (seq !== refreshSeqRef.current || !authUserIdRef.current) return;
-          setFactoryOrders(orders);
-          setState(EMPTY_WORKSPACE_STATE);
-          setPhase2({ ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] });
-          setDailyNotices(null);
-          setDataError(null);
-          const nowIso = new Date().toISOString();
-          lastSyncedAtRef.current = nowIso;
-          setLastSyncedAt(nowIso);
-          return;
-        }
-
-        if (targetRole === 'demo') {
-          const demoDs = await loadDemoWorkspaceDataset(uid, options.verifiedName || authUser?.name || 'Training Account');
-          if (seq !== refreshSeqRef.current || !authUserIdRef.current) return;
-          setFactoryOrders([]);
-          setPhase2({ ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] });
-          setState(demoDs);
-          setDataError(null);
-          lastSyncedAtRef.current = demoDs.syncedAt;
-          setLastSyncedAt(demoDs.syncedAt);
-          setSelectedInvoiceId((prev) => {
-            if (prev && demoDs.invoices.some((i) => i.id === prev)) return prev;
-            return demoDs.invoices[0]?.id || '';
-          });
-          setDailyNotices(
-            buildDailyNoticesFromState({
-              dateIso: dailyNoticesDate,
-              todayIso: localIsoDay(),
-              role: 'staff',
-              activeShowroomCode: authUser?.showroomCode || demoDs.showrooms[0]?.code || 'DHK',
-              showrooms: demoDs.showrooms,
-              invoices: demoDs.invoices,
-              warranties: [],
-              measurementRequests: [],
-            })
-          );
-          return;
-        }
-
-        if (targetRole === 'admin') {
-          await syncDailyAdminNotificationsDb().catch(() => undefined);
-        }
-
-        const [dataset, p2, noticesRes] = await Promise.all([
-          loadWorkspaceDataset(targetRole),
-          loadPhase2Dataset(targetRole).catch(() => ({
-            ready: false,
-            attendance: [] as AttendanceRecord[],
-            documents: [] as StoredDocument[],
-            deletedKeys: [] as string[],
-            notifications: [] as AdminNotification[],
-          })),
-          getDailyOperationsNoticesDb(dailyNoticesDate).catch(() => null),
-        ]);
+        const dataset = await loadWorkspaceDataset(targetRole);
         if (seq !== refreshSeqRef.current || !authUserIdRef.current) return;
-        setFactoryOrders([]);
-        setPhase2({ ready: p2.ready, attendance: p2.attendance, documents: p2.documents, deletedKeys: p2.deletedKeys, notifications: p2.notifications });
-        if (noticesRes) setDailyNotices(noticesRes);
 
         setState({
           showrooms: dataset.showrooms,
@@ -901,7 +670,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     },
-    [authUser?.appRole, authUser?.name, authUser?.showroomCode, dailyNoticesDate, showToast]
+    [authUser?.appRole, showToast]
   );
 
   const runMutation = async <T,>(lockKey: string, fn: () => Promise<T>): Promise<T> => {
@@ -954,36 +723,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       scheduleSync();
     };
 
-    const channel =
-      authUser.appRole === 'demo'
-        ? supabase
-            .channel('cfs-demo-sync')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'demo_invoices' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'demo_invoice_payments' }, scheduleSync)
-            .subscribe()
-        : authUser.appRole === 'factory_manager'
-        ? supabase
-            .channel('cfs-factory-sync')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'production_status_logs' }, scheduleSync)
-            .subscribe()
-        : supabase
-            .channel('cfs-workspace-sync')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_profiles' }, handleStaffRealtime)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'invoice_items' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'invoice_payments' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'production_status_logs' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'measurement_requests' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_notifications' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'warranties' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'warranty_complaints' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'service_charges' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'service_charge_payments' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'showrooms' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'company_settings' }, scheduleSync)
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'product_templates' }, scheduleSync)
-            .subscribe();
+    const channel = supabase
+      .channel('cfs-workspace-sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_profiles' }, handleStaffRealtime)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoice_items' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoice_payments' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'warranties' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'warranty_complaints' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_charges' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_charge_payments' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'customers' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'showrooms' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_settings' }, scheduleSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'product_templates' }, scheduleSync)
+      .subscribe();
 
     const onFocusOrVisible = () => {
       if (document.visibilityState === 'hidden') return;
@@ -1030,7 +784,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => {
     const showroomCode = activeShowroom.code || state.showrooms[0]?.code || 'DHK';
     const draftNo = `DRAFT-${showroomCode}-NEW`;
-    const defaultCustomer = customer; // no auto-selected customer: staff must choose or add one
+    const defaultCustomer = customer || state.customers[0];
     const actor = getCurrentActorName();
     const today = localIsoDay();
 
@@ -1113,18 +867,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Voided invoices cannot be modified.');
       return null;
     }
-    if (invoice.forms.length + (invoice.otherItems || []).length === 0) {
-      showToast('Add at least one product before saving this invoice.');
-      return null;
-    }
-    if (existing?.status === 'Finalized') {
-      const before = computeInvoiceTotals(existing);
-      const after = computeInvoiceTotals({ ...invoice, payments: existing.payments });
-      if (after.grandTotal < before.grandTotal - 0.01 && before.paidAmount - after.grandTotal > 0.01) {
-        showToast(`Not saved: the new total (${formatBDT(after.grandTotal)}) is less than the amount already paid (${formatBDT(before.paidAmount)}). Reverse the extra payment first.`);
-        return null;
-      }
-    }
 
     const showroom = state.showrooms.find((sr) => sr.code === invoice.showroomCode);
     if (!showroom || !UUID_RE.test(showroom.id)) {
@@ -1173,17 +915,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let customerId = invoice.customerId;
         if (!customerId || !UUID_RE.test(customerId)) {
           const staffNameMap = new Map(state.staff.map((m) => [m.id, m.name]));
-          const custPayload = {
-            name: invoice.customerName.trim(),
-            phone: invoice.customerPhone.trim(),
-            normalizedPhone: normalizeBangladeshiPhone(invoice.customerPhone) || undefined,
-            address: invoice.customerAddress.trim(),
-            email: invoice.customerEmail?.trim() || undefined,
-          };
-          const createdCust =
-            role === 'demo' && authUser
-              ? await createDemoCustomerDb(authUser.id, custPayload, staffNameMap)
-              : await createCustomerDb(custPayload, staffNameMap);
+          const createdCust = await createCustomerDb(
+            {
+              name: invoice.customerName.trim(),
+              phone: invoice.customerPhone.trim(),
+              normalizedPhone: normalizeBangladeshiPhone(invoice.customerPhone) || undefined,
+              address: invoice.customerAddress.trim(),
+              email: invoice.customerEmail?.trim() || undefined,
+            },
+            staffNameMap
+          );
           customerId = createdCust.id;
         }
 
@@ -1206,58 +947,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? initialAdvancePayment
             : undefined;
 
-        const draftPlannedAdvance =
-          !wasFinalized && !finalize && invoice.payments.length === 0
-            ? initialAdvancePayment && initialAdvancePayment.amount > 0
-              ? {
-                  amount: initialAdvancePayment.amount,
-                  method: initialAdvancePayment.method,
-                }
-              : invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
-              ? invoice.plannedAdvance
-              : undefined
-            : undefined;
-
-        const res =
-          role === 'demo'
-            ? await saveDemoInvoiceDb({
-                ownerId: authUser.id,
-                invoice: {
-                  ...invoice,
-                  customerId,
-                  forms: normalizedForms,
-                  otherItems: normalizedOtherItems,
-                  plannedAdvance: draftPlannedAdvance,
-                },
-                existing,
-                showroomId: showroom.id,
-                finalize,
-                revisionReason: autoReason,
-                initialAdvancePayment: advanceToPost,
-              })
-            : await saveInvoiceDb({
-                invoice: {
-                  ...invoice,
-                  customerId,
-                  forms: normalizedForms,
-                  otherItems: normalizedOtherItems,
-                  plannedAdvance: draftPlannedAdvance,
-                },
-                existing,
-                showroomId: showroom.id,
-                actorId: authUser.id,
-                finalize,
-                revisionReason: autoReason,
-                initialAdvancePayment: advanceToPost,
-              });
+        const res = await saveInvoiceDb({
+          invoice: {
+            ...invoice,
+            customerId,
+            forms: normalizedForms,
+            otherItems: normalizedOtherItems,
+          },
+          existing,
+          showroomId: showroom.id,
+          actorId: authUser.id,
+          finalize,
+          revisionReason: autoReason,
+          initialAdvancePayment: advanceToPost,
+        });
 
         return res;
       });
 
-      const freshDataset =
-        role === 'demo'
-          ? await loadDemoWorkspaceDataset(authUser.id, authUser.name)
-          : await loadWorkspaceDataset(role);
+      const freshDataset = await loadWorkspaceDataset(role);
       setState({
         showrooms: freshDataset.showrooms,
         staff: freshDataset.staff,
@@ -1408,23 +1116,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await runMutation(`pay-invoice:${invoiceId}`, () =>
-        role === 'demo'
-          ? recordDemoPaymentDb({
-              invoiceId,
-              amount: payment.amount,
-              method: payment.method,
-              stage: payment.stage || null,
-              paymentDate: payment.date,
-              note: payment.note,
-            })
-          : recordInvoicePaymentDb({
-              invoiceId,
-              amount: payment.amount,
-              method: payment.method,
-              stage: payment.stage || null,
-              paymentDate: payment.date,
-              note: payment.note,
-            })
+        recordInvoicePaymentDb({
+          invoiceId,
+          amount: payment.amount,
+          method: payment.method,
+          stage: payment.stage || null,
+          paymentDate: payment.date,
+          note: payment.note,
+        })
       );
       await refreshWorkspaceData({ silent: true });
       showToast('Payment recorded and 80mm receipt ready.');
@@ -1432,86 +1131,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err) {
       await refreshWorkspaceData({ silent: true });
       showToast(friendlySupabaseError(err, 'Payment could not be recorded.'));
-      return false;
-    }
-  };
-
-  const editInvoicePayment = async (
-    invoiceId: string,
-    paymentId: string,
-    updates: {
-      amount: number;
-      method: string;
-      stage?: PaymentRecord['stage'];
-      note: string;
-    },
-    reason: string
-  ): Promise<boolean> => {
-    const existingTarget =
-      (editingInvoice?.id === invoiceId ? editingInvoice : null) ||
-      state.invoices.find((i) => i.id === invoiceId);
-    if (!existingTarget) return false;
-    if (!canAccessShowroomInvoice(role, activeShowroom.code, existingTarget.showroomCode)) {
-      showToast(`Permission denied: You can only edit payments for ${activeShowroom.code} showroom.`);
-      return false;
-    }
-    if (existingTarget.voided) {
-      showToast('Cannot edit payments on a voided invoice.');
-      return false;
-    }
-    if (existingTarget.status !== 'Finalized') {
-      showToast('Draft advance is edited directly in the Advance Payment section.');
-      return false;
-    }
-
-    try {
-      const updatedPayment = await runMutation(`edit-pay:${invoiceId}:${paymentId}`, () =>
-        role === 'demo'
-          ? editDemoPaymentDb({
-              paymentId,
-              amount: updates.amount,
-              method: updates.method,
-              stage: updates.stage || null,
-              note: updates.note,
-            })
-          : editInvoicePaymentDb({
-              paymentId,
-              amount: updates.amount,
-              method: updates.method,
-              stage: updates.stage || null,
-              note: updates.note,
-              reason,
-            })
-      );
-
-      setEditingInvoice((prev) =>
-        prev && prev.id === invoiceId
-          ? {
-              ...prev,
-              payments: prev.payments.map((p) => (p.id === paymentId ? updatedPayment : p)),
-            }
-          : prev
-      );
-      setEditingBaselineSnapshot((prevSnap) => {
-        if (!prevSnap) return prevSnap;
-        try {
-          const parsed = JSON.parse(prevSnap) as Invoice;
-          if (parsed.id !== invoiceId) return prevSnap;
-          return JSON.stringify({
-            ...parsed,
-            payments: parsed.payments.map((p) => (p.id === paymentId ? updatedPayment : p)),
-          });
-        } catch {
-          return prevSnap;
-        }
-      });
-
-      await refreshWorkspaceData({ silent: true });
-      showToast(`Payment ${updatedPayment.receiptNo} updated to ${formatBDT(updatedPayment.amount)}.`);
-      return true;
-    } catch (err) {
-      await refreshWorkspaceData({ silent: true });
-      showToast(friendlySupabaseError(err, 'Payment could not be updated.'));
       return false;
     }
   };
@@ -1529,35 +1148,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Permission denied: You can only update deliveries for ${activeShowroom.code} showroom.`);
       return false;
     }
-    const deliveryGate = canDeliverInvoiceProducts(
-      existingTarget,
-      role,
-      status,
-      existingTarget.deliveryStatus
-    );
-    if (!deliveryGate.allowed) {
-      showToast(deliveryGate.reason || 'Factory Manager must mark production Completed before delivery.');
+
+    const invoiceRuleError = validateDeliveryChange({
+      current: existingTarget.deliveryStatus,
+      next: status,
+      note: deliveryNotes,
+      isAdmin: role === 'admin',
+    });
+    if (invoiceRuleError) {
+      showToast(invoiceRuleError);
       return false;
     }
 
     try {
       await runMutation(`del-inv:${invoiceId}`, () =>
-        role === 'demo'
-          ? updateDemoDeliveryDb({
-              invoiceId,
-              deliveryDate,
-              status,
-              deliveryNotes,
-              expectedDeliveryDate,
-            })
-          : updateInvoiceDeliveryDb({
-              invoiceId,
-              deliveryDate,
-              status,
-              deliveryNotes,
-              expectedDeliveryDate,
-              isFinalized: existingTarget.status === 'Finalized',
-            })
+        updateInvoiceDeliveryDb({
+          invoiceId,
+          deliveryDate,
+          status,
+          deliveryNotes,
+          expectedDeliveryDate,
+          isFinalized: existingTarget.status === 'Finalized',
+        })
       );
       await refreshWorkspaceData({ silent: true });
       showToast(`Delivery status updated to ${status}.`);
@@ -1581,37 +1193,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Permission denied: You can only update deliveries for ${activeShowroom.code} showroom.`);
       return false;
     }
-    const existingItemStatus =
-      existingTarget.forms.find((f) => f.id === formId)?.deliveryStatus ||
-      (existingTarget.otherItems || []).find((o) => o.id === formId)?.deliveryStatus ||
+
+    const currentItemStatus =
+      existingTarget.forms.find((f) => f.id === formId)?.deliveryStatus ??
+      (existingTarget.otherItems || []).find((o) => o.id === formId)?.deliveryStatus ??
       existingTarget.deliveryStatus;
-    const deliveryGate = canDeliverInvoiceProducts(
-      existingTarget,
-      role,
-      status,
-      existingItemStatus
-    );
-    if (!deliveryGate.allowed) {
-      showToast(deliveryGate.reason || 'Factory Manager must mark production Completed before delivery.');
+    const itemRuleError = validateDeliveryChange({
+      current: currentItemStatus,
+      next: status,
+      note: deliveryNote,
+      isAdmin: role === 'admin',
+    });
+    if (itemRuleError) {
+      showToast(itemRuleError);
       return false;
     }
 
     try {
       await runMutation(`del-item:${formId}`, () =>
-        role === 'demo'
-          ? updateDemoItemDeliveryDb({
-              itemId: formId,
-              deliveryDate,
-              status,
-              deliveryNote,
-            })
-          : updateItemDeliveryDb({
-              itemId: formId,
-              deliveryDate,
-              status,
-              deliveryNote,
-              isFinalized: existingTarget.status === 'Finalized',
-            })
+        updateItemDeliveryDb({
+          itemId: formId,
+          deliveryDate,
+          status,
+          deliveryNote,
+          isFinalized: existingTarget.status === 'Finalized',
+        })
       );
       await refreshWorkspaceData({ silent: true });
       showToast(`Product delivery status updated to ${status}.`);
@@ -1679,8 +1285,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteDraftInvoice = async (invoiceId: string): Promise<boolean> => {
-    if (!canPerformPermission(role, 'delete_draft_invoice')) {
-      showToast('Permission denied: you cannot delete draft invoices.');
+    if (!canPerformPermission(role, 'void_or_delete_invoice')) {
+      showToast('Permission denied: only Central Admin can delete draft invoices.');
       return false;
     }
     const target = state.invoices.find((i) => i.id === invoiceId);
@@ -1690,16 +1296,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     try {
-      await runMutation(`del-draft:${invoiceId}`, () =>
-        role === 'demo' ? deleteDemoDraftDb(invoiceId) : deleteDraftInvoiceDb(invoiceId)
-      );
-      if (role !== 'demo') {
-        await logActivityDb({
-          eventType: 'admin',
-          message: `deleted draft invoice ${target.invoiceNo}`,
-          showroomId: state.showrooms.find((s) => s.code === target.showroomCode)?.id || null,
-        });
-      }
+      await runMutation(`del-draft:${invoiceId}`, () => deleteDraftInvoiceDb(invoiceId));
+      await logActivityDb({
+        eventType: 'admin',
+        message: `deleted draft invoice ${target.invoiceNo}`,
+        showroomId: state.showrooms.find((s) => s.code === target.showroomCode)?.id || null,
+      });
       await refreshWorkspaceData({ silent: true });
       setActiveSection('invoices');
       showToast(`Draft invoice ${target.invoiceNo} deleted.`);
@@ -1857,198 +1459,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const refreshPhase2 = async (): Promise<void> => {
-    const targetRole = authUser?.appRole;
-    if (!targetRole) return;
-    try {
-      const p2 = await loadPhase2Dataset(targetRole);
-      setPhase2({ ready: p2.ready, attendance: p2.attendance, documents: p2.documents, deletedKeys: p2.deletedKeys, notifications: p2.notifications });
-    } catch {
-      // keep previous data
-    }
-  };
-
-  const deleteStaffAccount = async (staffId: string): Promise<boolean> => {
-    if (role !== 'admin') {
-      showToast('Permission denied: only Central Admin can delete accounts.');
-      return false;
-    }
-    const target = state.staff.find((s) => s.id === staffId);
-    if (!target || !UUID_RE.test(staffId)) {
-      showToast(NOT_PROVISIONED_MSG);
-      return false;
-    }
-    if (authUser && staffId === authUser.id) {
-      showToast('You cannot delete your own account.');
-      return false;
-    }
-    const opKey = `delete:${staffId}`;
-    if (staffOpsInFlightRef.current.has(opKey)) return false;
-    staffOpsInFlightRef.current.add(opKey);
-    try {
-      const result = await invokeAdminFunction<{ ok: true; name: string | null }>('admin-delete-staff', { staffId });
-      if (!result.ok) {
-        showToast(`Account not deleted: ${result.error}`);
-        return false;
-      }
-      await refreshWorkspaceData({ silent: true });
-      showToast(`${target.name}'s account was permanently deleted. Their past records are kept.`);
-      return true;
-    } finally {
-      staffOpsInFlightRef.current.delete(opKey);
-    }
-  };
-
-  const deleteShowroom = async (showroomId: string): Promise<boolean> => {
-    if (role !== 'admin') {
-      showToast('Permission denied: only Central Admin can delete a showroom.');
-      return false;
-    }
-    const target = state.showrooms.find((s) => s.id === showroomId);
-    if (!target || !UUID_RE.test(showroomId)) {
-      showToast(NOT_PROVISIONED_MSG);
-      return false;
-    }
-    try {
-      await runMutation(`delete-sr:${showroomId}`, () => deleteShowroomDb(showroomId));
-      await refreshWorkspaceData({ silent: true });
-      showToast(`Showroom ${target.name} (${target.code}) was deleted.`);
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not delete the showroom.'));
-      return false;
-    }
-  };
-
-  const resetShowroomLocation = async (showroomId: string): Promise<boolean> => {
-    try {
-      await resetShowroomLocationDb(showroomId);
-      await refreshWorkspaceData({ silent: true });
-      showToast('Attendance location cleared. Staff can confirm it again.');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not reset the showroom location.'));
-      return false;
-    }
-  };
-
-  const saveShowroomLocation = async (input: {
-    showroomId: string;
-    latitude: number;
-    longitude: number;
-    radiusM: number;
-    codeRequired: boolean;
-  }): Promise<boolean> => {
-    try {
-      await setShowroomLocationDb(input);
-      await refreshWorkspaceData({ silent: true });
-      showToast('Showroom attendance location saved.');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not save the showroom location.'));
-      return false;
-    }
-  };
-
-  const markMyAttendance = async (code: string): Promise<boolean> => {
-    try {
-      const fix = await getCurrentPosition();
-      await markMyAttendanceDb({ fix, code });
-      await refreshPhase2();
-      showToast('Attendance recorded. Have a good day!');
-      return true;
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not record attendance.');
-      return false;
-    }
-  };
-
-  const setAttendanceForStaff = async (staffId: string, date: string, status: AttendanceStatus, note: string): Promise<boolean> => {
-    try {
-      await adminSetAttendanceDb({ staffId, date, status, note });
-      await refreshPhase2();
-      showToast('Attendance updated.');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not update attendance.'));
-      return false;
-    }
-  };
-
-  const setWeeklyOff = async (staffId: string, from: string, days: number[]): Promise<boolean> => {
-    try {
-      await adminSetWeeklyOffDb(staffId, from, days);
-      await refreshWorkspaceData({ silent: true });
-      showToast('Weekly off days saved.');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not save weekly off days.'));
-      return false;
-    }
-  };
-
-  const reviewAttendance = async (id: string, decision: 'approved' | 'rejected', note: string): Promise<boolean> => {
-    try {
-      await adminReviewAttendanceDb(id, decision, note);
-      await refreshPhase2();
-      showToast(decision === 'approved' ? 'Attendance approved.' : 'Attendance rejected (counted as absent).');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not review attendance.'));
-      return false;
-    }
-  };
-
-  const rememberStoredDocument = (doc: StoredDocument) => {
-    setPhase2((prev) => ({
-      ...prev,
-      documents: [doc, ...prev.documents.filter((d) => d.docKey !== doc.docKey)],
-      deletedKeys: doc.deletedAt
-        ? Array.from(new Set([...prev.deletedKeys, doc.docKey]))
-        : prev.deletedKeys.filter((k) => k !== doc.docKey),
-    }));
-  };
-
-  const deleteStoredDocument = async (docKey: string, reason: string): Promise<boolean> => {
-    try {
-      const doc = await deleteStoredDocumentDb(docKey, reason);
-      rememberStoredDocument(doc);
-      await refreshPhase2();
-      showToast(`${doc.number} deleted. The Admin has been notified.`);
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not delete the document.'));
-      return false;
-    }
-  };
-
-  const restoreStoredDocument = async (docKey: string): Promise<boolean> => {
-    try {
-      const doc = await restoreStoredDocumentDb(docKey);
-      rememberStoredDocument(doc);
-      showToast(`${doc.number} restored.`);
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not restore the document.'));
-      return false;
-    }
-  };
-
-  const markAlertsRead = async (ids?: string[]): Promise<void> => {
-    if (!authUser || (role !== 'admin' && role !== 'staff')) return;
-    const targets = ids ?? phase2.notifications.filter((n) => !n.isRead).map((n) => n.id);
-    if (targets.length === 0) return;
-    try {
-      await markNotificationsReadDb(targets, authUser.id);
-      setPhase2((prev) => ({
-        ...prev,
-        notifications: prev.notifications.map((n) => (targets.includes(n.id) ? { ...n, isRead: true } : n)),
-      }));
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not update alerts.'));
-    }
-  };
-
   const toggleStaffStatus = async (staffId: string): Promise<void> => {
     if (!canPerformPermission(role, 'toggle_staff_status')) {
       showToast('Permission denied: only Central Admin can activate or deactivate accounts.');
@@ -2098,7 +1508,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuthUser(verified);
     setAuthError(null);
     setAuthStatus('authenticated');
-    void refreshWorkspaceData({ verifiedRole: verified.appRole, verifiedName: verified.name });
+    void refreshWorkspaceData({ verifiedRole: verified.appRole });
   };
 
   const clearAuthState = (message?: string | null) => {
@@ -2116,9 +1526,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     lastSyncedAtRef.current = null;
     setLastSyncedAt(null);
     setState(EMPTY_WORKSPACE_STATE);
-    setFactoryOrders([]);
-    setDailyNotices(null);
-    setPhase2({ ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] });
     setEditingInvoice(null);
     setEditingBaselineSnapshot(null);
     setEditingFormId(null);
@@ -2146,29 +1553,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     applyVerifiedStaff(result.staff);
-    restoreLastScreen(result.staff.id);
-  };
-
-  /** After a page refresh, return to the screen this user was on. */
-  const restoreLastScreen = (userId: string) => {
-    let saved: { uid?: string; section?: NavSection; inv?: string; cust?: string | null; war?: string | null } | null = null;
-    try {
-      saved = JSON.parse(window.sessionStorage.getItem(LAST_SCREEN_KEY) || 'null');
-    } catch {
-      saved = null;
-    }
-    if (!saved?.section || saved.uid !== userId) {
-      setActiveSection('dashboard');
-      return;
-    }
-    // The invoice editor's unsaved contents do not survive a refresh, so show the invoice list instead.
-    const section: NavSection = ['create-invoice', 'bed-form', 'sofa-form'].includes(saved.section) ? 'invoices' : saved.section;
-    const snap = { section, inv: saved.inv ?? '', cust: saved.cust ?? null, war: saved.war ?? null };
-    window.history.replaceState({ cfs: true, ...snap }, '');
-    setSelectedInvoiceId(snap.inv);
-    setSelectedCustomerId(snap.cust);
-    setSelectedWarrantyId(snap.war);
-    setActiveSection(section);
+    setActiveSection('dashboard');
   };
   const restoreSessionRef = useRef(restoreSession);
   restoreSessionRef.current = restoreSession;
@@ -2280,26 +1665,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       if (error || !data.user) {
-        // Distinguish connectivity/server problems from genuinely wrong credentials.
-        const status = (error as { status?: number } | null)?.status;
-        const name = (error as { name?: string } | null)?.name || '';
-        const msg = (error?.message || '').toLowerCase();
-        const isNetwork =
-          name === 'AuthRetryableFetchError' ||
-          !status ||
-          status >= 500 ||
-          status === 429 ||
-          msg.includes('failed to fetch') ||
-          msg.includes('network');
-        if (error && isNetwork) {
-          return {
-            ok: false,
-            error:
-              status === 429
-                ? 'Too many sign-in attempts. Please wait a minute and try again.'
-                : "Can't reach the server. Check your internet connection and try again.",
-          };
-        }
         return { ok: false, error: 'Invalid login email or password.' };
       }
 
@@ -2309,20 +1674,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: false, error: result.error };
       }
 
-      const roleMatches =
-        result.staff.appRole === expectedRole ||
-        (expectedRole === 'staff' && result.staff.appRole === 'demo');
-
-      if (!roleMatches) {
+      if (result.staff.appRole !== expectedRole) {
         await supabase.auth.signOut({ scope: 'local' });
         return {
           ok: false,
           error:
             expectedRole === 'admin'
-              ? 'This account is not authorized for Admin Login.'
-              : expectedRole === 'factory_manager'
-              ? 'This account is not authorized for Factory Manager Login.'
-              : 'This account is not authorized for Staff Login. Choose Admin or Factory Manager Login.',
+              ? 'This account is not authorized for Admin Login. Please use Staff Login.'
+              : 'This account is not authorized for Staff Login. Please use Admin Login.',
         };
       }
 
@@ -2336,10 +1695,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(
         result.staff.appRole === 'admin'
           ? 'Signed in to Central Admin Console'
-          : result.staff.appRole === 'factory_manager'
-          ? 'Signed in to Factory Production Console'
-          : result.staff.appRole === 'demo'
-          ? 'Signed in to Isolated Demo / Training Mode'
           : `Signed in to ${result.staff.showroomCode} Showroom`
       );
 
@@ -2374,23 +1729,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const addCustomer = async (customer: Omit<Customer, 'id'>): Promise<Customer | null> => {
     try {
       const staffNameMap = new Map(state.staff.map((m) => [m.id, m.name]));
-      const custInput = {
-        ...customer,
-        phone: customer.phone.trim(),
-        normalizedPhone:
-          customer.normalizedPhone || normalizeBangladeshiPhone(customer.phone.trim()) || undefined,
-      };
       const created = await runMutation('create-customer', () =>
-        role === 'demo' && authUser
-          ? createDemoCustomerDb(authUser.id, custInput, staffNameMap)
-          : createCustomerDb(custInput, staffNameMap)
+        createCustomerDb(
+          {
+            ...customer,
+            phone: customer.phone.trim(),
+            normalizedPhone:
+              customer.normalizedPhone || normalizeBangladeshiPhone(customer.phone.trim()) || undefined,
+          },
+          staffNameMap
+        )
       );
       await refreshWorkspaceData({ silent: true });
-      showToast(
-        role === 'demo'
-          ? `Demo customer ${created.name} saved to practice sandbox.`
-          : `Customer ${created.name} saved to shared database.`
-      );
+      showToast(`Customer ${created.name} saved to shared database.`);
       return created;
     } catch (err) {
       showToast(friendlySupabaseError(err, 'Could not save customer profile.'));
@@ -2449,53 +1800,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     try {
       await runMutation(`upd-cust:${customerId}`, () =>
-        role === 'demo'
-          ? updateDemoCustomerDb({
-              customerId,
-              updates: {
-                ...(nameChanged ? { name: next.name } : {}),
-                ...(phoneChanged
-                  ? {
-                      phone: next.phone,
-                      normalizedPhone: normalizeBangladeshiPhone(next.phone) || undefined,
-                    }
-                  : {}),
-                address: next.address,
-                email: next.email,
-                notes: next.notes,
-              },
-              nextChangeLogEntry: { at: timestamp, by: actor, summary: `Updated ${changed.join(', ')}` },
-              existingChangeLog: current.changeLog || [],
-              staffNameById: staffNameMap,
-            })
-          : updateCustomerDb({
-              customerId,
-              updates: {
-                ...(nameChanged ? { name: next.name } : {}),
-                ...(phoneChanged
-                  ? {
-                      phone: next.phone,
-                      normalizedPhone: normalizeBangladeshiPhone(next.phone) || undefined,
-                    }
-                  : {}),
-                address: next.address,
-                email: next.email,
-                notes: next.notes,
-              },
-              nextChangeLogEntry: { at: timestamp, by: actor, summary: `Updated ${changed.join(', ')}` },
-              existingChangeLog: current.changeLog || [],
-              expectedUpdatedAt: current.updatedAtIso,
-              staffNameById: staffNameMap,
-            })
+        updateCustomerDb({
+          customerId,
+          updates: {
+            ...(nameChanged ? { name: next.name } : {}),
+            ...(phoneChanged
+              ? {
+                  phone: next.phone,
+                  normalizedPhone: normalizeBangladeshiPhone(next.phone) || undefined,
+                }
+              : {}),
+            address: next.address,
+            email: next.email,
+            notes: next.notes,
+          },
+          nextChangeLogEntry: { at: timestamp, by: actor, summary: `Updated ${changed.join(', ')}` },
+          existingChangeLog: current.changeLog || [],
+          expectedUpdatedAt: current.updatedAtIso,
+          staffNameById: staffNameMap,
+        })
       );
 
-      if (role !== 'demo') {
-        await logActivityDb({
-          eventType: 'admin',
-          message: `updated customer ${next.name} (${changed.join(', ')})`,
-          showroomId: activeShowroom.id || null,
-        });
-      }
+      await logActivityDb({
+        eventType: 'admin',
+        message: `updated customer ${next.name} (${changed.join(', ')})`,
+        showroomId: activeShowroom.id || null,
+      });
       await refreshWorkspaceData({ silent: true });
       showToast(`Customer ${next.name} updated.`);
       return { ok: true };
@@ -2789,119 +2119,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const updateProductionStatus = async (
-    invoiceId: string,
-    status: ProductionStatus,
-    note: string
-  ): Promise<boolean> => {
-    if (role !== 'factory_manager' && role !== 'admin') {
-      showToast('Permission denied: only Factory Manager or Central Admin can update production status.');
-      return false;
-    }
-    if (role === 'admin' && !note.trim()) {
-      showToast('Please provide a reason/note for this manual Admin production update.');
-      return false;
-    }
-    try {
-      await runMutation(`prod-status:${invoiceId}`, () =>
-        updateProductionStatusDb({ invoiceId, status, note })
-      );
-      await refreshWorkspaceData({ silent: true });
-      showToast(`Production status updated to ${status}.`);
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not update production status.'));
-      return false;
-    }
-  };
-
-  const loadDailyNotices = async (dateIso?: string): Promise<void> => {
-    const nextDate = dateIso || dailyNoticesDate;
-    setDailyNoticesDate(nextDate);
-    if (role === 'factory_manager') return;
-    setDailyNoticesLoading(true);
-    try {
-      if (role === 'demo') {
-        setDailyNotices(
-          buildDailyNoticesFromState({
-            dateIso: nextDate,
-            todayIso: localIsoDay(),
-            role: 'staff',
-            activeShowroomCode: activeShowroom.code,
-            showrooms: state.showrooms,
-            invoices: state.invoices,
-            warranties: [],
-            measurementRequests: [],
-          })
-        );
-      } else {
-        const notices = await getDailyOperationsNoticesDb(nextDate);
-        setDailyNotices(notices);
-      }
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not load daily operations notices.'));
-    } finally {
-      setDailyNoticesLoading(false);
-    }
-  };
-
-  const createMeasurementRequest = async (input: {
-    showroomId?: string;
-    customerId?: string;
-    customerName: string;
-    customerPhone: string;
-    address: string;
-    preferredDate: string;
-    preferredTime: string;
-    productSummary: string;
-    notes: string;
-  }): Promise<boolean> => {
-    if (role !== 'admin' && role !== 'staff') {
-      showToast('Measurement requests are available for active Staff and Admin accounts.');
-      return false;
-    }
-    if (!input.customerName.trim()) {
-      showToast('Customer name is required.');
-      return false;
-    }
-    try {
-      await runMutation('create-msr', () => createMeasurementRequestDb(input));
-      await loadDailyNotices(input.preferredDate || dailyNoticesDate);
-      showToast('Measurement request logged and added to daily notices.');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not create measurement request.'));
-      return false;
-    }
-  };
-
-  const updateMeasurementStatus = async (
-    id: string,
-    status: MeasurementRequest['status']
-  ): Promise<boolean> => {
-    if (role !== 'admin' && role !== 'staff') return false;
-    try {
-      await runMutation(`upd-msr:${id}`, () => updateMeasurementStatusDb(id, status));
-      await loadDailyNotices(dailyNoticesDate);
-      showToast(`Measurement request marked ${status}.`);
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not update measurement request.'));
-      return false;
-    }
-  };
-
-  const resetDemoSandbox = async (): Promise<boolean> => {
-    if (role !== 'demo') return false;
-    try {
-      await runMutation('reset-demo', () => resetDemoSandboxDb());
-      await refreshWorkspaceData({ silent: true });
-      showToast('Practice sandbox reset to starter sample data.');
-      return true;
-    } catch (err) {
-      showToast(friendlySupabaseError(err, 'Could not reset demo sandbox.'));
-      return false;
-    }
+  const resetDemoData = () => {
+    void refreshWorkspaceData();
+    showToast('Live Supabase database mode is active — workspace refreshed from server.');
   };
 
   // Silence unused import warning for computeInvoiceTotals (used elsewhere; kept clean)
@@ -2956,7 +2176,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         authorizedRemoveFormFromInvoice,
         authorizedRemoveOtherItemFromInvoice,
         addPaymentToInvoice,
-        editInvoicePayment,
         updateInvoiceDelivery,
         updateFormDelivery,
         updateOtherItemDelivery,
@@ -2968,25 +2187,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminResetStaffPassword,
         assignStaffShowroom,
         toggleStaffStatus,
-        deleteStaffAccount,
-        deleteShowroom,
-        saveShowroomLocation,
-        resetShowroomLocation,
-        phase2Ready: phase2.ready,
-        attendance: phase2.attendance,
-        storedDocuments: phase2.documents,
-        deletedDocumentKeys: phase2.deletedKeys,
-        notifications: phase2.notifications,
-        unreadAlertCount: phase2.notifications.filter((n) => !n.isRead).length,
-        markMyAttendance,
-        setAttendanceForStaff,
-        setWeeklyOff,
-        reviewAttendance,
-        rememberStoredDocument,
-        deleteStoredDocument,
-        restoreStoredDocument,
-        markAlertsRead,
-        refreshPhase2,
         authenticateLogin,
         addCustomer,
         updateCustomer,
@@ -2999,16 +2199,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addServiceChargePayment,
         updateSettings,
         addActivity,
-        factoryOrders,
-        updateProductionStatus,
-        dailyNoticesDate,
-        dailyNotices,
-        dailyNoticesLoading,
-        loadDailyNotices,
-        createMeasurementRequest,
-        updateMeasurementStatus,
-        isDemoMode: role === 'demo',
-        resetDemoSandbox,
+        resetDemoData,
       }}
     >
       {children}
