@@ -77,6 +77,11 @@ function buildPhotoSheets(label: string, photos: ReferencePhoto[]): PhotoSheetEn
   return out;
 }
 
+interface SoPlanItem {
+  key: string;
+  render: (pageNumber: number) => React.ReactNode;
+}
+
 export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   invoice,
   showroom,
@@ -96,28 +101,100 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   if (sofaCount > 0) formsSummaryParts.push(`${sofaCount} Sofa ${sofaCount === 1 ? 'Form' : 'Forms'}`);
   if (otherCount > 0) formsSummaryParts.push(`${otherCount} Other ${otherCount === 1 ? 'Item' : 'Items'}`);
 
-  const photoSheets: PhotoSheetEntry[] = financialOnly
-    ? []
-    : [
-        ...invoice.forms.flatMap((form, idx) =>
-          buildPhotoSheets(
-            `${form.formType === 'bed' ? 'Bed' : 'Sofa / Couch'} Sales Order Form #${idx + 1} (${form.productTitle?.trim() || form.productName || 'Order'})`,
-            getEffectiveReferencePhotos(form)
-          )
-        ),
-        ...otherItemsWithSo.flatMap((item, oIdx) =>
-          buildPhotoSheets(
-            `${item.category} Sales Order Form #${oIdx + 1} (${item.productName || item.category})`,
-            getEffectiveReferencePhotos(item)
-          )
-        ),
-      ];
-
-  const totalPages = financialOnly ? 1 : 2 + invoice.forms.length + otherItemsWithSo.length + photoSheets.length;
+  const formPageById = new Map<string, number>();
   const otherSoPageById = new Map<string, number>();
-  otherItemsWithSo.forEach((item, oIdx) => {
-    otherSoPageById.set(item.id, 2 + invoice.forms.length + oIdx);
-  });
+  const orderedAttachedPages: SoPlanItem[] = [];
+
+  if (!financialOnly) {
+    // Interleave each form's reference photo sheets immediately after that product's SO form
+    invoice.forms.forEach((form, idx) => {
+      const formPageNumber = 2 + orderedAttachedPages.length;
+      formPageById.set(form.id, formPageNumber);
+      orderedAttachedPages.push({
+        key: `form-${form.id}`,
+        render: (pageNumber) =>
+          form.formType === 'bed' ? (
+            <PrintableBedPage
+              key={`form-${form.id}`}
+              invoice={invoice}
+              form={form as BedOrderForm}
+              pageNumber={pageNumber}
+              totalPages={totalPages}
+              companyName={settings.companyName}
+            />
+          ) : (
+            <PrintableSofaPage
+              key={`form-${form.id}`}
+              invoice={invoice}
+              form={form as SofaOrderForm}
+              pageNumber={pageNumber}
+              totalPages={totalPages}
+              companyName={settings.companyName}
+            />
+          ),
+      });
+
+      const sheets = buildPhotoSheets(
+        `${form.formType === 'bed' ? 'Bed' : 'Sofa / Couch'} Sales Order Form #${idx + 1} (${form.productTitle?.trim() || form.productName || 'Order'})`,
+        getEffectiveReferencePhotos(form)
+      );
+      sheets.forEach((sheet) => {
+        orderedAttachedPages.push({
+          key: `form-${form.id}-${sheet.key}`,
+          render: (pageNumber) => (
+            <PrintablePhotoSheetPage
+              key={`form-${form.id}-${sheet.key}`}
+              invoice={invoice}
+              sheet={sheet}
+              pageNumber={pageNumber}
+              totalPages={totalPages}
+              companyName={settings.companyName}
+            />
+          ),
+        });
+      });
+    });
+
+    otherItemsWithSo.forEach((item, oIdx) => {
+      const otherPageNumber = 2 + orderedAttachedPages.length;
+      otherSoPageById.set(item.id, otherPageNumber);
+      orderedAttachedPages.push({
+        key: `other-${item.id}`,
+        render: (pageNumber) => (
+          <PrintableOtherProductPage
+            key={`other-${item.id}`}
+            invoice={invoice}
+            item={item}
+            pageNumber={pageNumber}
+            totalPages={totalPages}
+            companyName={settings.companyName}
+          />
+        ),
+      });
+
+      const sheets = buildPhotoSheets(
+        `${item.category} Sales Order Form #${oIdx + 1} (${item.productName || item.category})`,
+        getEffectiveReferencePhotos(item)
+      );
+      sheets.forEach((sheet) => {
+        orderedAttachedPages.push({
+          key: `other-${item.id}-${sheet.key}`,
+          render: (pageNumber) => (
+            <PrintablePhotoSheetPage
+              key={`other-${item.id}-${sheet.key}`}
+              invoice={invoice}
+              sheet={sheet}
+              pageNumber={pageNumber}
+              totalPages={totalPages}
+              companyName={settings.companyName}
+            />
+          ),
+        });
+      });
+    });
+  }
+
+  const totalPages = financialOnly ? 1 : 2 + orderedAttachedPages.length;
 
   const firstCustomerSig =
     invoice.forms.find((f) => f.customerSignatureDataUrl)?.customerSignatureDataUrl ||
@@ -127,9 +204,9 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
     (invoice.otherItems || []).find((o) => o.staffSignatureDataUrl)?.staffSignatureDataUrl;
 
   return (
-    <div className="max-w-[794px] mx-auto flex flex-col gap-6">
+    <div className="max-w-[794px] mx-auto flex flex-col gap-6 print:max-w-none print:gap-0">
       {/* PAGE 1: OFFICIAL INVOICE & FINANCIAL SUMMARY */}
-      <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-6">
+      <article className="a4-page print-paper relative bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-6">
         {isDemo && <DemoPageWatermarkOverlay />}
         <div className="flex flex-col gap-6">
           <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-primary pb-5">
@@ -291,9 +368,9 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                               {form.productType.trim()}
                             </p>
                           )}
-                          {!financialOnly && (
+                          {!financialOnly && formPageById.get(form.id) && (
                             <p className="font-mono text-mono-sm text-secondary">
-                              Page {idx + 2} Attached
+                              Page {formPageById.get(form.id)} Attached
                             </p>
                           )}
                         </td>
@@ -572,58 +649,13 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
         </footer>
       </article>
 
-      {/* ATTACHED FORM PAGES (when complete invoice) */}
+      {/* ATTACHED FORM PAGES + PER-PRODUCT PHOTO SHEETS (ORDERED RIGHT AFTER EACH FORM) */}
       {!financialOnly &&
-        invoice.forms.map((form, idx) =>
-          form.formType === 'bed' ? (
-            <PrintableBedPage
-              key={form.id}
-              invoice={invoice}
-              form={form as BedOrderForm}
-              pageNumber={idx + 2}
-              totalPages={totalPages}
-              companyName={settings.companyName}
-            />
-          ) : (
-            <PrintableSofaPage
-              key={form.id}
-              invoice={invoice}
-              form={form as SofaOrderForm}
-              pageNumber={idx + 2}
-              totalPages={totalPages}
-              companyName={settings.companyName}
-            />
-          )
-        )}
-
-      {!financialOnly &&
-        otherItemsWithSo.map((item, oIdx) => (
-          <PrintableOtherProductPage
-            key={item.id}
-            invoice={invoice}
-            item={item}
-            pageNumber={2 + invoice.forms.length + oIdx}
-            totalPages={totalPages}
-            companyName={settings.companyName}
-          />
-        ))}
-
-      {/* ATTACHED PHOTO SHEETS: STRICTLY MAX 2 PHOTOS PER PAGE FOR CRYSTAL-CLEAR VIEWING */}
-      {!financialOnly &&
-        photoSheets.map((sheet, sIdx) => (
-          <PrintablePhotoSheetPage
-            key={sheet.key}
-            invoice={invoice}
-            sheet={sheet}
-            pageNumber={2 + invoice.forms.length + otherItemsWithSo.length + sIdx}
-            totalPages={totalPages}
-            companyName={settings.companyName}
-          />
-        ))}
+        orderedAttachedPages.map((entry, idx) => entry.render(idx + 2))}
 
       {/* FINAL PAGE: TERMS & CONDITIONS (Master v1.0) */}
       {!financialOnly && (
-        <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-5">
+        <article className="a4-page print-paper relative bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-5">
           {isDemo && <DemoPageWatermarkOverlay />}
           <div className="flex flex-col gap-4">
             <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-primary pb-3">
@@ -762,7 +794,7 @@ const PrintableBedPage: React.FC<{
   companyName: string;
 }> = ({ invoice, form, pageNumber, totalPages, companyName }) => {
   return (
-    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
       {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
@@ -1109,7 +1141,7 @@ const PrintableSofaPage: React.FC<{
   companyName: string;
 }> = ({ invoice, form, pageNumber, totalPages, companyName }) => {
   return (
-    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
       {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-4 border-b-2 border-secondary pb-2.5">
@@ -1552,7 +1584,7 @@ const PrintableOtherProductPage: React.FC<{
 }> = ({ invoice, item, pageNumber, totalPages, companyName }) => {
   const referredBy = formatOtherItemStaffReference(item);
   return (
-    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
       {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
@@ -1676,7 +1708,7 @@ const PrintablePhotoSheetPage: React.FC<{
   companyName: string;
 }> = ({ invoice, sheet, pageNumber, totalPages, companyName }) => {
   return (
-    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
       {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3 flex-1">
         <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
