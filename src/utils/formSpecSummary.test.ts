@@ -294,3 +294,76 @@ test('demo invoices automatically stamp an anti-fraud Practice watermark on ever
   assert.ok(doc.watermark?.includes('PRACTICE'));
   assert.equal(doc.badge?.text.includes('DEMO'), true);
 });
+
+test('places each product photo sheet directly after its own SO form before the next product form', () => {
+  const bed = createDefaultBedForm({
+    productName: 'Ordered Bed',
+    referencePhotos: [
+      { id: 'bp1', name: 'bed.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', note: 'Bed headboard', sortOrder: 0 },
+    ],
+  });
+  const sofa = createDefaultSofaForm({
+    productName: 'Ordered Sofa',
+    referencePhotos: [
+      { id: 'sp1', name: 'sofa.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', note: 'Sofa fabric', sortOrder: 0 },
+    ],
+  });
+  const dining = createOtherProductItem('Dining Table', {
+    productName: 'Oak Dining',
+    quantity: 1,
+    unitPrice: 45000,
+    referencePhotos: [
+      { id: 'dp1', name: 'dining.png', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', note: 'Table top finish', sortOrder: 0 },
+    ],
+  });
+  const inv: Invoice = {
+    id: 'inv-interleave-1',
+    invoiceNo: 'CFS-DHK-001050',
+    showroomCode: 'DHK',
+    staffName: 'Staff A',
+    invoiceDate: '2026-12-28',
+    expectedDeliveryDate: '2027-01-05',
+    deliveryStatus: 'Scheduled',
+    customerId: 'cust-1',
+    customerName: 'Interleave Customer',
+    customerPhone: '01711000000',
+    customerAddress: 'Dhaka',
+    status: 'Finalized',
+    forms: [bed, sofa],
+    otherItems: [dining],
+    deliveryFee: 0,
+    vatRate: 0,
+    discount: 0,
+    payments: [],
+    paymentNotes: '',
+    revisionLog: [],
+  };
+  const doc = buildDocument(
+    { kind: 'invoice', invoiceId: inv.id },
+    {
+      invoices: [inv],
+      showrooms: INITIAL_SHOWROOMS,
+      settings: {
+        companyName: 'COMFORT FURNITURE SOLUTION',
+        tagline: 'Bespoke Furniture',
+        defaultVatRate: 0,
+        headOfficePhone: '01700000000',
+        headOfficeEmail: 'info@comfort.com',
+        termsVersion: 'v1.0',
+        warrantyNote: '24 Months',
+      },
+    }
+  );
+  assert.ok(doc);
+  const pageBreakTitles = doc.sections
+    .filter((s): s is Extract<typeof s, { type: 'pageBreak' }> => s.type === 'pageBreak')
+    .map((s) => s.title);
+  assert.deepEqual(pageBreakTitles, [
+    'Bed Sales Order Form #1',
+    'Bed Sales Order Form #1 — Reference Photos (1 / 1)',
+    'Sofa / Couch Sales Order Form #2',
+    'Sofa / Couch Sales Order Form #2 — Reference Photos (1 / 1)',
+    'Dining Table Sales Order Form #1',
+    'Dining Table Sales Order Form #1 — Reference Photos (1 / 1)',
+  ]);
+});

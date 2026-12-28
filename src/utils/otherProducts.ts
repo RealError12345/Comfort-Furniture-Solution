@@ -65,6 +65,7 @@ export function createOtherProductItem(
     drawingDataUrl: overrides.drawingDataUrl,
     referenceImageName: overrides.referenceImageName,
     referenceImageDataUrl: overrides.referenceImageDataUrl,
+    referencePhotos: overrides.referencePhotos,
     acknowledged: Boolean(overrides.acknowledged),
     customerSignatureDataUrl: overrides.customerSignatureDataUrl,
     staffSignatureDataUrl: overrides.staffSignatureDataUrl,
