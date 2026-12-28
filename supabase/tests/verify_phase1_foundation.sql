@@ -216,8 +216,25 @@ BEGIN
   SELECT id INTO v_war_id FROM public.warranties WHERE invoice_item_id = v_ctx.item_bed_id;
   ASSERT v_war_id IS NOT NULL, 'Expected warranty created on finalization';
 
-  -- Staff CAN correct confirmed delivery date when providing a mandatory reason
-  PERFORM public.rpc_update_item_delivery(v_ctx.item_bed_id, DATE '2026-12-14', 'Delivered', 'Corrected delivery log date');
+  -- Delivered is locked: staff cannot correct the date, nobody can move it back, notes are mandatory
+  BEGIN
+    PERFORM public.rpc_update_item_delivery(v_ctx.item_bed_id, DATE '2026-12-14', 'Delivered', 'Corrected delivery log date');
+    RAISE EXCEPTION 'Expected staff delivered-date correction to be blocked';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM NOT LIKE 'Delivery is confirmed and locked%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM public.rpc_update_item_delivery(v_ctx.item_bed_id, NULL, 'Scheduled', 'going back');
+    RAISE EXCEPTION 'Expected revert from Delivered to be blocked';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM NOT LIKE 'A delivered product cannot be moved back%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.invoice_items SET delivery_status = 'Pending' WHERE id = v_ctx.item_bed_id;
+    RAISE EXCEPTION 'Expected trigger to block direct revert';
+  EXCEPTION WHEN others THEN
+    IF SQLERRM NOT LIKE '%cannot be moved back%' THEN RAISE; END IF;
+  END;
 
   -- Direct client INSERT into invoice_payments must be rejected by RLS (42501)
   BEGIN
@@ -231,11 +248,11 @@ BEGIN
     END IF;
   END;
 
-  -- Direct UPDATE on finalized invoice without audited RPC must be rejected.
-  -- (The RPC flags are transaction-local; in real requests each call is its own transaction, but this
-  -- script runs everything in one, so reset them to simulate a fresh direct client call.)
-  PERFORM set_config('cfs.in_rpc', '0', true);
+  -- RPC flags are transaction-local; reset them as a separate client request would
+  PERFORM set_config('cfs.in_rpc', '', true);
   PERFORM set_config('cfs.edit_reason', '', true);
+
+  -- Direct UPDATE on finalized invoice without audited RPC must be rejected
   BEGIN
     UPDATE public.invoices SET discount = 5000 WHERE id = v_ctx.inv_dhk_id;
     RAISE EXCEPTION 'Expected direct UPDATE on finalized invoice to be blocked';
