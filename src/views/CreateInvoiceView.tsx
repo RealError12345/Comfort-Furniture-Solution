@@ -327,11 +327,11 @@ export const CreateInvoiceView: React.FC = () => {
       prev
         ? {
             ...prev,
-            otherItems: [...(prev.otherItems || []), newItem],
+            otherItems: [newItem, ...(prev.otherItems || [])],
           }
         : prev
     );
-    showToast(`${category} added. Fill in its details.`);
+    showToast(`${category} added at the top of Other Products.`);
     showElement(`other-item-${newItem.id}`);
   };
 
@@ -343,11 +343,12 @@ export const CreateInvoiceView: React.FC = () => {
       prev
         ? {
             ...prev,
-            otherItems: [...(prev.otherItems || []), item],
+            otherItems: [item, ...(prev.otherItems || [])],
           }
         : prev
     );
-    showToast(`Added ${tpl.name} directly to invoice.`);
+    showToast(`Added ${tpl.name} at the top of Other Products.`);
+    showElement(`other-item-${item.id}`);
   };
 
   const updateOtherItemFields = (itemId: string, patch: Partial<OtherProductItem>) => {
@@ -1129,9 +1130,9 @@ export const CreateInvoiceView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-1">
-                        <span className="text-[11px] font-semibold text-on-surface-variant">Qty</span>
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <label className="flex items-center gap-1 min-w-0">
+                        <span className="text-[11px] font-semibold text-on-surface-variant shrink-0">Qty</span>
                         <NumberInput
                           min={1}
                           value={qty}
@@ -1141,11 +1142,11 @@ export const CreateInvoiceView: React.FC = () => {
                             })
                           }
                           aria-label={`Quantity for form ${idx + 1}`}
-                          className="w-16 text-center rounded-xl border border-outline bg-surface px-2 py-1.5 font-mono text-[13px] font-semibold text-on-surface tabular-nums"
+                          className="w-16 min-w-0 text-center rounded-xl border border-outline bg-surface px-2 py-1.5 font-mono text-[13px] font-semibold text-on-surface tabular-nums"
                         />
                       </label>
-                      <label className="flex items-center gap-1">
-                        <span className="text-[11px] font-semibold text-on-surface-variant">Unit BDT</span>
+                      <label className="flex items-center gap-1 min-w-0">
+                        <span className="text-[11px] font-semibold text-on-surface-variant shrink-0">Unit BDT</span>
                         <NumberInput
                           min={0}
                           value={form.unitPrice}
@@ -1155,10 +1156,10 @@ export const CreateInvoiceView: React.FC = () => {
                             })
                           }
                           aria-label={`Unit price for form ${idx + 1}`}
-                          className="w-28 text-right rounded-xl border border-outline bg-surface px-2.5 py-1.5 font-mono text-[13px] font-semibold text-on-surface tabular-nums"
+                          className="w-28 sm:w-32 max-w-full min-w-0 text-right rounded-xl border border-outline bg-surface px-2.5 py-1.5 font-mono text-[13px] font-semibold text-on-surface tabular-nums"
                         />
                       </label>
-                      <span className="font-mono text-[12.5px] font-semibold text-primary px-2 tabular-nums">
+                      <span className="font-mono text-[12.5px] font-semibold text-primary px-2 tabular-nums break-all">
                         {formatBDT(lineTotal, 0)}
                       </span>
                       <button
@@ -1679,7 +1680,7 @@ export const CreateInvoiceView: React.FC = () => {
                       )}
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-                        <label className="lg:col-span-3 flex flex-col gap-1">
+                        <label className="lg:col-span-3 min-w-0 flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Product Category *
                           </span>
@@ -1700,7 +1701,7 @@ export const CreateInvoiceView: React.FC = () => {
                           </SelectField>
                         </label>
 
-                        <label className="lg:col-span-5 flex flex-col gap-1">
+                        <label className="lg:col-span-4 min-w-0 flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Product Name / Title *
                           </span>
@@ -1712,11 +1713,11 @@ export const CreateInvoiceView: React.FC = () => {
                               updateOtherItemFields(item.id, { productName: e.target.value })
                             }
                             placeholder={`e.g. Custom ${item.category} Model`}
-                            className="rounded-xl border border-outline bg-surface px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+                            className="w-full min-w-0 rounded-xl border border-outline bg-surface px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
                           />
                         </label>
 
-                        <label className="lg:col-span-2 flex flex-col gap-1">
+                        <label className="lg:col-span-2 min-w-0 flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Quantity *
                           </span>
@@ -1729,11 +1730,11 @@ export const CreateInvoiceView: React.FC = () => {
                                 quantity: Math.max(1, parseInt(e.target.value, 10) || 1),
                               })
                             }
-                            className="rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-[13px] font-semibold text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                            className="w-full min-w-0 rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-[13px] font-semibold text-on-surface tabular-nums focus:border-primary focus:outline-none"
                           />
                         </label>
 
-                        <label className="lg:col-span-2 flex flex-col gap-1">
+                        <label className="lg:col-span-3 min-w-0 flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Unit Price (BDT) *
                           </span>
@@ -1749,13 +1750,13 @@ export const CreateInvoiceView: React.FC = () => {
                                 unitPrice: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
                               });
                             }}
-                            className="rounded-xl border border-outline bg-surface px-3 py-2 text-right font-mono text-[13px] font-semibold text-on-surface tabular-nums focus:border-primary focus:outline-none"
+                            className="w-full min-w-0 rounded-xl border border-outline bg-surface px-3 py-2 text-right font-mono text-[13px] font-semibold text-on-surface tabular-nums focus:border-primary focus:outline-none"
                           />
                         </label>
                       </div>
 
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-                        <label className="lg:col-span-10 flex flex-col gap-1">
+                        <label className="lg:col-span-9 min-w-0 flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Description / Specifications
                           </span>
@@ -1767,15 +1768,18 @@ export const CreateInvoiceView: React.FC = () => {
                               updateOtherItemFields(item.id, { description: e.target.value })
                             }
                             placeholder={getOtherProductDescriptionPlaceholder(item.category)}
-                            className="rounded-xl border border-outline bg-surface px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
+                            className="w-full min-w-0 rounded-xl border border-outline bg-surface px-3 py-2 text-[13px] text-on-surface focus:border-primary focus:outline-none"
                           />
                         </label>
 
-                        <div className="lg:col-span-2 flex flex-col gap-1">
+                        <div className="lg:col-span-3 min-w-0 flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Total Price (BDT)
                           </span>
-                          <div className="rounded-xl border border-primary-border bg-primary-container/70 px-3 py-2 text-right font-mono text-[13.5px] font-semibold text-primary tabular-nums">
+                          <div
+                            title={formatBDT(lineTotal, 0)}
+                            className="w-full min-w-0 overflow-hidden rounded-xl border border-primary-border bg-primary-container/70 px-3 py-2 text-right font-mono text-[13px] font-semibold text-primary tabular-nums break-all"
+                          >
                             {formatBDT(lineTotal, 0)}
                           </div>
                         </div>

@@ -97,6 +97,7 @@ import {
   updateDemoItemDeliveryDb,
 } from '../services/demoData';
 import { buildDailyNoticesFromState } from '../utils/dailyNotices';
+import { canDeliverInvoiceProducts } from '../utils/productionStatus';
 import { supabase } from '../lib/supabase';
 
 export function canAccessShowroomInvoice(
@@ -1528,6 +1529,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast(`Permission denied: You can only update deliveries for ${activeShowroom.code} showroom.`);
       return false;
     }
+    const deliveryGate = canDeliverInvoiceProducts(
+      existingTarget,
+      role,
+      status,
+      existingTarget.deliveryStatus
+    );
+    if (!deliveryGate.allowed) {
+      showToast(deliveryGate.reason || 'Factory Manager must mark production Completed before delivery.');
+      return false;
+    }
 
     try {
       await runMutation(`del-inv:${invoiceId}`, () =>
@@ -1568,6 +1579,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!existingTarget) return false;
     if (!canAccessShowroomInvoice(role, activeShowroom.code, existingTarget.showroomCode)) {
       showToast(`Permission denied: You can only update deliveries for ${activeShowroom.code} showroom.`);
+      return false;
+    }
+    const existingItemStatus =
+      existingTarget.forms.find((f) => f.id === formId)?.deliveryStatus ||
+      (existingTarget.otherItems || []).find((o) => o.id === formId)?.deliveryStatus ||
+      existingTarget.deliveryStatus;
+    const deliveryGate = canDeliverInvoiceProducts(
+      existingTarget,
+      role,
+      status,
+      existingItemStatus
+    );
+    if (!deliveryGate.allowed) {
+      showToast(deliveryGate.reason || 'Factory Manager must mark production Completed before delivery.');
       return false;
     }
 

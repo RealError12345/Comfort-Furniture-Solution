@@ -292,72 +292,77 @@ export const AdminDashboardView: React.FC = () => {
     >
       <div className="px-4 py-6 lg:px-8 lg:py-8 max-w-[1440px] mx-auto space-y-6">
         {/* Welcome Header & Quick Actions */}
-        <section className="saas-card cf-hero p-6 lg:p-8 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[11.5px] font-medium">
-                <Store className="w-3.5 h-3.5" />
-                Central Admin · All Showrooms
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container text-tertiary text-[11.5px] font-medium">
-                <Calendar className="w-3.5 h-3.5" />
-                {formatShortDate(todayIso)}
-              </span>
+        <section className="saas-card cf-hero p-5 lg:p-7 flex flex-col gap-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[11.5px] font-medium">
+                  <Store className="w-3.5 h-3.5" />
+                  Central Admin · All Showrooms
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container text-tertiary text-[11.5px] font-medium">
+                  <Calendar className="w-3.5 h-3.5" />
+                  {formatShortDate(todayIso)}
+                </span>
+              </div>
+              <h2 className="text-[24px] lg:text-[26px] leading-tight font-semibold tracking-[-0.025em] text-on-surface">
+                Welcome back{authUser?.name ? `, ${authUser.name}` : ''}
+              </h2>
+              <p className="text-[13px] text-on-surface-variant max-w-2xl">
+                Real-time rollup of showroom invoices, BDT collections, production status, and
+                internal warranty operations.
+              </p>
             </div>
-            <h2 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] text-on-surface">
-              Welcome back{authUser?.name ? `, ${authUser.name}` : ''}
-            </h2>
-            <p className="text-[13px] text-on-surface-variant">
-              Real-time rollup of showroom invoices, BDT collections, pending deliveries, and
-              internal warranty operations.
-            </p>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => startNewInvoice()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-on-solid text-[12.5px] font-semibold whitespace-nowrap transition-colors shadow-[var(--shadow-sm)]"
+              >
+                <FilePlus2 className="w-4 h-4" />
+                New Invoice
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsQuickSearchOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12.5px] font-semibold whitespace-nowrap transition-colors"
+              >
+                <Search className="w-3.5 h-3.5 text-primary" />
+                Search Customer
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => startNewInvoice()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary hover:bg-primary-hover text-on-solid text-[12px] font-semibold whitespace-nowrap transition-colors"
-            >
-              <FilePlus2 className="w-3.5 h-3.5" />
-              New Invoice
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsQuickSearchOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
-            >
-              <Search className="w-3.5 h-3.5 text-primary" />
-              Search Customer
-            </button>
+          <div className="pt-4 border-t border-outline-variant/60 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button
               type="button"
               onClick={() => setIsAddCustomerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12.5px] font-semibold whitespace-nowrap transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5 text-success-strong" />
               Add Customer
             </button>
             <button
               type="button"
-              onClick={() => setActiveSection('deliveries')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
-            >
-              <Truck className="w-3.5 h-3.5 text-success" />
-              Deliveries
-            </button>
-            <button
-              type="button"
               onClick={() => setActiveSection('production-overview')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12.5px] font-semibold whitespace-nowrap transition-colors"
             >
               <Factory className="w-3.5 h-3.5 text-primary" />
               Production
             </button>
             <button
               type="button"
+              onClick={() => setActiveSection('deliveries')}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12.5px] font-semibold whitespace-nowrap transition-colors"
+            >
+              <Truck className="w-3.5 h-3.5 text-success" />
+              Deliveries
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveSection('warranty-dashboard')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12px] font-semibold whitespace-nowrap transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-outline bg-surface hover:bg-surface-container-low text-on-surface text-[12.5px] font-semibold whitespace-nowrap transition-colors"
             >
               <ShieldAlert className="w-3.5 h-3.5 text-warning" />
               Warranty
@@ -371,17 +376,20 @@ export const AdminDashboardView: React.FC = () => {
         {/* 6 KPI Cards */}
         <section
           aria-label="Key Performance Metrics"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4"
         >
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Total Sales</span>
-              <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Total Sales</span>
+              <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p
+                title={formatBDT(kpis.totalSales, 0)}
+                className="text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words"
+              >
                 {formatBDT(kpis.totalSales, 0)}
               </p>
               <p className="text-[11.5px] text-success font-medium mt-1">
@@ -390,15 +398,18 @@ export const AdminDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Today&apos;s Sales</span>
-              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Today&apos;s Sales</span>
+              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center shrink-0">
                 <Calendar className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p
+                title={formatBDT(kpis.todaySales, 0)}
+                className="text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words"
+              >
                 {formatBDT(kpis.todaySales, 0)}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">
@@ -407,15 +418,15 @@ export const AdminDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Total Invoices</span>
-              <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Total Invoices</span>
+              <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <FileText className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p className="text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words">
                 {invoices.length}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">
@@ -424,15 +435,18 @@ export const AdminDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Outstanding Payments</span>
-              <span className="w-8 h-8 rounded-lg bg-warning-container text-warning flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Outstanding Payments</span>
+              <span className="w-8 h-8 rounded-lg bg-warning-container text-warning flex items-center justify-center shrink-0">
                 <Wallet className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p
+                title={formatBDT(kpis.due, 0)}
+                className="text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words"
+              >
                 {formatBDT(kpis.due, 0)}
               </p>
               <p className="text-[11.5px] text-warning font-medium mt-1">
@@ -441,11 +455,11 @@ export const AdminDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Pending Deliveries</span>
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Pending Deliveries</span>
               <span
-                className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                   kpis.overdueDeliveries > 0
                     ? 'bg-error-container text-error'
                     : 'bg-primary-container text-primary'
@@ -454,8 +468,8 @@ export const AdminDashboardView: React.FC = () => {
                 <Truck className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p className="text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words">
                 {kpis.pendingDeliveries}
               </p>
               <p
@@ -470,15 +484,15 @@ export const AdminDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Active Warranty Claims</span>
-              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Active Warranty Claims</span>
+              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center shrink-0">
                 <ShieldAlert className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="text-[19px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p className="text-[clamp(1rem,1.25vw,1.1875rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words">
                 {kpis.activeWarrantyClaims}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">

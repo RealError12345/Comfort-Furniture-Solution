@@ -1,4 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+
+// Preserves sidebar scroll across view switches because each page mounts <AppShell>.
+let persistedNavScrollTop = 0;
 import {
   Activity,
   AlertTriangle,
@@ -172,6 +175,13 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   const [notifOpen, setNotifOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const notifContainerRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    if (navRef.current) {
+      navRef.current.scrollTop = persistedNavScrollTop;
+    }
+  }, [activeSection, sidebarCollapsed, role]);
 
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   useOutsideClick(notifContainerRef, notifOpen, closeNotif);
@@ -330,6 +340,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   const handleSignOut = () => {
     if (signingOut) return;
     requestSafeNavigation('Sign Out', () => {
+      persistedNavScrollTop = 0;
       setSigningOut(true);
       void signOut()
         .then((result) => {
@@ -463,6 +474,10 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
 
         {/* Navigation */}
         <nav
+          ref={navRef}
+          onScroll={(e) => {
+            persistedNavScrollTop = e.currentTarget.scrollTop;
+          }}
           aria-label={role === 'admin' ? 'Admin Navigation' : 'Staff Navigation'}
           className="relative flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-5"
         >

@@ -110,7 +110,7 @@ export const StatCard: React.FC<{
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`saas-card saas-card-float p-3.5 sm:p-4 text-left flex flex-col gap-2.5 sm:gap-3 min-w-0 ${
+      className={`saas-card saas-card-float p-3.5 sm:p-4 text-left flex flex-col gap-2.5 sm:gap-3 min-w-0 overflow-hidden ${
         onClick ? 'cursor-pointer active:scale-[0.99]' : ''
       }`}
     >
@@ -123,7 +123,7 @@ export const StatCard: React.FC<{
         )}
       </div>
       <div className="min-w-0">
-        <p className="text-[18px] sm:text-[22px] leading-7 font-semibold tracking-[-0.02em] text-on-surface tabular-nums truncate"><CountUp value={value} /></p>
+        <p className="text-[clamp(1.05rem,1.4vw,1.3rem)] leading-snug font-semibold tracking-[-0.02em] text-on-surface tabular-nums break-words"><CountUp value={value} /></p>
         {hint && <p className="text-[12px] text-on-surface-variant mt-1 truncate">{hint}</p>}
       </div>
     </Tag>

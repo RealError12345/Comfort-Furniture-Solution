@@ -342,6 +342,8 @@ export interface Invoice {
   productionUpdatedBy?: string;
   productionNote?: string;
   productionLogs?: ProductionStatusLog[];
+  /** True only for records loaded from the isolated demo_* training sandbox. */
+  isDemo?: boolean;
   customerId: string;
   customerName: string;
   customerPhone: string;

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   PRODUCTION_STAGES,
   assertNonFinancialFactoryRecord,
+  canDeliverInvoiceProducts,
   getDeliveryVisualMeta,
   getProductionVisualMeta,
 } from './productionStatus.ts';
@@ -17,12 +18,22 @@ test('maps exact colour coding for all three production stages (Red / Yellow / G
   assert.equal(getProductionVisualMeta('Completed').stageIndex, 2);
 });
 
-test('separates delivery stages including Out for Delivery and Delivered / Completed', () => {
+test('separates delivery stages including Out for Delivery and Delivered', () => {
   assert.equal(getDeliveryVisualMeta('Pending').label, 'Pending');
   assert.equal(getDeliveryVisualMeta('Scheduled').label, 'Scheduled');
   assert.equal(getDeliveryVisualMeta('Out for Delivery').label, 'Out for Delivery');
-  assert.equal(getDeliveryVisualMeta('Delivered').label, 'Delivered / Completed');
+  assert.equal(getDeliveryVisualMeta('Delivered').label, 'Delivered');
   assert.equal(getDeliveryVisualMeta('Overdue').tone, 'error');
+});
+
+test('blocks dispatch and delivery until Factory Manager marks production Completed', () => {
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'Not Started' }, 'staff', 'Delivered').allowed, false);
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'In Progress' }, 'staff', 'Out for Delivery').allowed, false);
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'In Progress' }, 'staff', 'Scheduled').allowed, true);
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'Completed' }, 'staff', 'Delivered').allowed, true);
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'Completed' }, 'staff', 'Out for Delivery').allowed, true);
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'Not Started' }, 'admin', 'Delivered', 'Delivered').allowed, true);
+  assert.equal(canDeliverInvoiceProducts({ productionStatus: 'Not Started', isDemo: true }, 'demo', 'Delivered').allowed, true);
 });
 
 test('assertNonFinancialFactoryRecord catches any accidentally leaked financial keys', () => {

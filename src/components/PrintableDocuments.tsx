@@ -2,7 +2,7 @@ import { Armchair, SquareCheckBig } from 'lucide-react';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatNumber, formatShortDate } from '../data/seedData';
-import { BedOrderForm, Invoice, OtherProductItem, PaymentRecord, Showroom, SofaOrderForm } from '../types';
+import { BedOrderForm, Invoice, OtherProductItem, PaymentRecord, ReferencePhoto, Showroom, SofaOrderForm } from '../types';
 import {
   formatOtherItemStaffReference,
   formatWarrantyLabel,
@@ -21,6 +21,62 @@ interface PrintableA4Props {
   financialOnly?: boolean;
 }
 
+const isDemoInvoiceRecord = (invoice: Invoice): boolean =>
+  Boolean(invoice.isDemo || invoice.showroomCode === 'DEMO' || /^DEMO-/i.test(invoice.invoiceNo || ''));
+
+const DemoPageWatermarkOverlay: React.FC<{ compact?: boolean }> = ({ compact = false }) => (
+  <>
+    <div className="mb-2.5 px-2.5 py-1.5 rounded border border-red-600/70 bg-red-500/10 text-red-700 text-center font-bold tracking-wider uppercase text-[10px] leading-tight">
+      PRACTICE / TRAINING COPY — NOT VALID FOR COMMERCIAL OR OFFICIAL USE
+    </div>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-10"
+    >
+      <div
+        className={`-rotate-[28deg] border-4 border-red-600/25 rounded-xl text-center font-extrabold text-red-600/20 ${
+          compact ? 'px-3 py-2' : 'px-7 py-4'
+        }`}
+      >
+        <p className={`${compact ? 'text-[18px]' : 'text-[34px]'} tracking-[0.14em] leading-none`}>
+          PRACTICE COPY
+        </p>
+        <p className={`${compact ? 'text-[8px]' : 'text-[11px]'} tracking-[0.18em] mt-1`}>
+          TRAINING SANDBOX · NOT OFFICIAL
+        </p>
+      </div>
+    </div>
+  </>
+);
+
+interface PhotoSheetEntry {
+  key: string;
+  title: string;
+  sheetNo: number;
+  sheetCount: number;
+  photos: Array<ReferencePhoto & { globalIndex: number }>;
+}
+
+function buildPhotoSheets(label: string, photos: ReferencePhoto[]): PhotoSheetEntry[] {
+  const valid = photos
+    .filter((p) => Boolean(p.dataUrl))
+    .map((p, i) => ({ ...p, globalIndex: i + 1 }));
+  if (valid.length === 0) return [];
+  const sheetCount = Math.ceil(valid.length / 2);
+  const out: PhotoSheetEntry[] = [];
+  for (let i = 0; i < valid.length; i += 2) {
+    const sheetNo = Math.floor(i / 2) + 1;
+    out.push({
+      key: `${label}-sheet-${sheetNo}`,
+      title: label,
+      sheetNo,
+      sheetCount,
+      photos: valid.slice(i, i + 2),
+    });
+  }
+  return out;
+}
+
 export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   invoice,
   showroom,
@@ -29,6 +85,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   const { showrooms, settings } = useApp();
   const sr = showroom || showrooms.find((s) => s.code === invoice.showroomCode) || showrooms[0];
   const totals = computeInvoiceTotals(invoice);
+  const isDemo = isDemoInvoiceRecord(invoice);
 
   const bedCount = invoice.forms.filter((f) => f.formType === 'bed').length;
   const sofaCount = invoice.forms.filter((f) => f.formType === 'sofa').length;
@@ -39,7 +96,24 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   if (sofaCount > 0) formsSummaryParts.push(`${sofaCount} Sofa ${sofaCount === 1 ? 'Form' : 'Forms'}`);
   if (otherCount > 0) formsSummaryParts.push(`${otherCount} Other ${otherCount === 1 ? 'Item' : 'Items'}`);
 
-  const totalPages = financialOnly ? 1 : 2 + invoice.forms.length + otherItemsWithSo.length;
+  const photoSheets: PhotoSheetEntry[] = financialOnly
+    ? []
+    : [
+        ...invoice.forms.flatMap((form, idx) =>
+          buildPhotoSheets(
+            `${form.formType === 'bed' ? 'Bed' : 'Sofa / Couch'} Sales Order Form #${idx + 1} (${form.productTitle?.trim() || form.productName || 'Order'})`,
+            getEffectiveReferencePhotos(form)
+          )
+        ),
+        ...otherItemsWithSo.flatMap((item, oIdx) =>
+          buildPhotoSheets(
+            `${item.category} Sales Order Form #${oIdx + 1} (${item.productName || item.category})`,
+            getEffectiveReferencePhotos(item)
+          )
+        ),
+      ];
+
+  const totalPages = financialOnly ? 1 : 2 + invoice.forms.length + otherItemsWithSo.length + photoSheets.length;
   const otherSoPageById = new Map<string, number>();
   otherItemsWithSo.forEach((item, oIdx) => {
     otherSoPageById.set(item.id, 2 + invoice.forms.length + oIdx);
@@ -55,7 +129,8 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
   return (
     <div className="max-w-[794px] mx-auto flex flex-col gap-6">
       {/* PAGE 1: OFFICIAL INVOICE & FINANCIAL SUMMARY */}
-      <article className="a4-page print-paper bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-6">
+      <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-6">
+        {isDemo && <DemoPageWatermarkOverlay />}
         <div className="flex flex-col gap-6">
           <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-primary pb-5">
             <div className="flex items-start gap-3.5">
@@ -533,9 +608,23 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
           />
         ))}
 
+      {/* ATTACHED PHOTO SHEETS: STRICTLY MAX 2 PHOTOS PER PAGE FOR CRYSTAL-CLEAR VIEWING */}
+      {!financialOnly &&
+        photoSheets.map((sheet, sIdx) => (
+          <PrintablePhotoSheetPage
+            key={sheet.key}
+            invoice={invoice}
+            sheet={sheet}
+            pageNumber={2 + invoice.forms.length + otherItemsWithSo.length + sIdx}
+            totalPages={totalPages}
+            companyName={settings.companyName}
+          />
+        ))}
+
       {/* FINAL PAGE: TERMS & CONDITIONS (Master v1.0) */}
       {!financialOnly && (
-        <article className="a4-page print-paper bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-5">
+        <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-5">
+          {isDemo && <DemoPageWatermarkOverlay />}
           <div className="flex flex-col gap-4">
             <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-primary pb-3">
               <div>
@@ -673,7 +762,8 @@ const PrintableBedPage: React.FC<{
   companyName: string;
 }> = ({ invoice, form, pageNumber, totalPages, companyName }) => {
   return (
-    <article className="a4-page print-paper bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
           <div>
@@ -944,28 +1034,21 @@ const PrintableBedPage: React.FC<{
 
         {(() => {
           const refPhotos = getEffectiveReferencePhotos(form).filter((p) => Boolean(p.dataUrl));
-          if (refPhotos.length === 0 && !form.drawingDataUrl) return null;
+          if (refPhotos.length > 0) {
+            return (
+              <div className="border border-outline-variant rounded bg-surface-container-low px-3 py-2 text-[11.5px] text-on-surface-variant">
+                <strong className="text-on-surface">Reference Photos Attached:</strong> {refPhotos.length}{' '}
+                photo{refPhotos.length === 1 ? '' : 's'} printed on dedicated large-format photo sheet(s) (max 2 photos per page).
+              </div>
+            );
+          }
+          if (!form.drawingDataUrl) return null;
           return (
             <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-2 print-avoid-break">
               <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
-                Reference Photos &amp; Production Notes
+                Reference Drawing
               </h3>
-              {refPhotos.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {refPhotos.map((p, idx) => (
-                    <div key={p.id} className="border border-outline-variant rounded p-1.5 bg-surface-container-low flex flex-col gap-1">
-                      <img src={p.dataUrl} alt={p.name || `Photo ${idx + 1}`} className="h-24 w-full object-contain" />
-                      <p className="text-[10.5px] font-medium text-on-surface leading-tight">
-                        <strong>Photo {idx + 1}:</strong> {p.note?.trim() || p.name}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                form.drawingDataUrl && (
-                  <img src={form.drawingDataUrl} alt="Bed reference" className="h-24 object-contain" />
-                )
-              )}
+              <img src={form.drawingDataUrl} alt="Bed reference" className="h-24 object-contain" />
             </div>
           );
         })()}
@@ -1026,7 +1109,8 @@ const PrintableSofaPage: React.FC<{
   companyName: string;
 }> = ({ invoice, form, pageNumber, totalPages, companyName }) => {
   return (
-    <article className="a4-page print-paper bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-4 border-b-2 border-secondary pb-2.5">
           <div>
@@ -1392,28 +1476,21 @@ const PrintableSofaPage: React.FC<{
 
         {(() => {
           const refPhotos = getEffectiveReferencePhotos(form).filter((p) => Boolean(p.dataUrl));
-          if (refPhotos.length === 0 && !form.drawingDataUrl) return null;
+          if (refPhotos.length > 0) {
+            return (
+              <div className="border border-outline-variant rounded bg-surface-container-low px-3 py-2 text-[11.5px] text-on-surface-variant">
+                <strong className="text-on-surface">Reference Photos Attached:</strong> {refPhotos.length}{' '}
+                photo{refPhotos.length === 1 ? '' : 's'} printed on dedicated large-format photo sheet(s) (max 2 photos per page).
+              </div>
+            );
+          }
+          if (!form.drawingDataUrl) return null;
           return (
             <div className="border border-outline rounded bg-surface p-2.5 flex flex-col gap-2 print-avoid-break">
               <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
-                Reference Photos &amp; Production Notes
+                Reference Drawing
               </h3>
-              {refPhotos.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {refPhotos.map((p, idx) => (
-                    <div key={p.id} className="border border-outline-variant rounded p-1.5 bg-surface-container-low flex flex-col gap-1">
-                      <img src={p.dataUrl} alt={p.name || `Photo ${idx + 1}`} className="h-20 w-full object-contain" />
-                      <p className="text-[10.5px] font-medium text-on-surface leading-tight">
-                        <strong>Photo {idx + 1}:</strong> {p.note?.trim() || p.name}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                form.drawingDataUrl && (
-                  <img src={form.drawingDataUrl} alt="Sofa reference" className="h-20 object-contain" />
-                )
-              )}
+              <img src={form.drawingDataUrl} alt="Sofa reference" className="h-20 object-contain" />
             </div>
           );
         })()}
@@ -1475,7 +1552,8 @@ const PrintableOtherProductPage: React.FC<{
 }> = ({ invoice, item, pageNumber, totalPages, companyName }) => {
   const referredBy = formatOtherItemStaffReference(item);
   return (
-    <article className="a4-page print-paper bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
       <div className="flex flex-col gap-3">
         <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
           <div>
@@ -1522,28 +1600,21 @@ const PrintableOtherProductPage: React.FC<{
 
         {(() => {
           const refPhotos = getEffectiveReferencePhotos(item).filter((p) => Boolean(p.dataUrl));
-          if (refPhotos.length === 0 && !item.drawingDataUrl) return null;
+          if (refPhotos.length > 0) {
+            return (
+              <div className="border border-outline-variant rounded bg-surface-container-low px-3 py-2 text-[11.5px] text-on-surface-variant">
+                <strong className="text-on-surface">Reference Photos Attached:</strong> {refPhotos.length}{' '}
+                photo{refPhotos.length === 1 ? '' : 's'} printed on dedicated large-format photo sheet(s) (max 2 photos per page).
+              </div>
+            );
+          }
+          if (!item.drawingDataUrl) return null;
           return (
             <div className="border border-outline rounded bg-surface p-3 flex flex-col gap-2 print-avoid-break">
               <h3 className="font-label text-label-sm text-secondary uppercase tracking-wider">
-                Reference Photos &amp; Production Notes
+                Reference Drawing
               </h3>
-              {refPhotos.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                  {refPhotos.map((p, idx) => (
-                    <div key={p.id} className="border border-outline-variant rounded p-1.5 bg-surface-container-low flex flex-col gap-1">
-                      <img src={p.dataUrl} alt={p.name || `${item.category} Photo ${idx + 1}`} className="h-28 w-full object-contain" />
-                      <p className="text-[11px] font-medium text-on-surface leading-tight">
-                        <strong>Photo {idx + 1}:</strong> {p.note?.trim() || p.name}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                item.drawingDataUrl && (
-                  <img src={item.drawingDataUrl} alt={`${item.category} reference`} className="h-44 object-contain" />
-                )
-              )}
+              <img src={item.drawingDataUrl} alt={`${item.category} reference`} className="h-44 object-contain" />
             </div>
           );
         })()}
@@ -1597,6 +1668,76 @@ const PrintableOtherProductPage: React.FC<{
   );
 };
 
+const PrintablePhotoSheetPage: React.FC<{
+  invoice: Invoice;
+  sheet: PhotoSheetEntry;
+  pageNumber: number;
+  totalPages: number;
+  companyName: string;
+}> = ({ invoice, sheet, pageNumber, totalPages, companyName }) => {
+  return (
+    <article className="a4-page print-paper relative overflow-hidden bg-surface border border-outline-variant rounded-sm p-8 flex flex-col justify-between gap-4">
+      {isDemoInvoiceRecord(invoice) && <DemoPageWatermarkOverlay />}
+      <div className="flex flex-col gap-3 flex-1">
+        <header className="flex items-start justify-between gap-4 border-b-2 border-primary pb-2.5">
+          <div>
+            <p className="font-headline text-headline-sm text-primary">{companyName}</p>
+            <p className="font-title text-title-md text-on-surface">
+              {sheet.title} · Photo Sheet ({sheet.sheetNo} of {sheet.sheetCount})
+            </p>
+          </div>
+          <div className="text-right font-body text-body-sm text-on-surface-variant">
+            <p>
+              <span className="font-medium text-on-surface">Invoice Number:</span>{' '}
+              <span className="font-mono text-mono-sm text-primary">{invoice.invoiceNo}</span>
+            </p>
+            <p>
+              <span className="font-medium text-on-surface">Customer:</span> {invoice.customerName}
+            </p>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 gap-4 flex-1">
+          {sheet.photos.map((photo) => (
+            <div
+              key={photo.id}
+              className="border border-outline rounded-md overflow-hidden bg-surface flex flex-col justify-between print-avoid-break"
+            >
+              <div className="bg-surface-container px-3.5 py-1.5 border-b border-outline-variant flex items-center justify-between">
+                <span className="font-label text-label-sm text-primary uppercase tracking-wider">
+                  Photo {photo.globalIndex}
+                </span>
+                <span className="text-[11px] text-on-surface-variant truncate max-w-[360px]">
+                  {photo.name}
+                </span>
+              </div>
+              <div className="p-3 bg-white flex items-center justify-center">
+                <img
+                  src={photo.dataUrl}
+                  alt={photo.name || `Photo ${photo.globalIndex}`}
+                  className={`${sheet.photos.length === 1 ? 'h-[480px]' : 'h-[310px]'} w-full object-contain`}
+                />
+              </div>
+              <div className="px-3.5 py-2.5 border-t border-outline-variant bg-surface-container-low text-[12.5px] text-on-surface">
+                <strong>Note:</strong> {photo.note?.trim() || 'No production note added'}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <footer className="border-t border-outline-variant pt-2.5 flex items-center justify-between text-body-sm text-on-surface-variant">
+        <span className="font-mono text-mono-sm tabular-nums">
+          Invoice: {invoice.invoiceNo} · {companyName}
+        </span>
+        <span className="font-mono text-mono-sm tabular-nums">
+          Page {pageNumber} of {totalPages}
+        </span>
+      </footer>
+    </article>
+  );
+};
+
 interface Thermal80mmProps {
   invoice: Invoice;
   payment?: PaymentRecord;
@@ -1607,9 +1748,11 @@ export const Thermal80mmReceipt: React.FC<Thermal80mmProps> = ({ invoice, paymen
   const sr = showrooms.find((s) => s.code === invoice.showroomCode) || showrooms[0];
   const totals = computeInvoiceTotals(invoice);
   const activePayment = payment || invoice.payments[0];
+  const isDemo = isDemoInvoiceRecord(invoice);
 
   return (
-    <article className="thermal-strip print-paper w-full max-w-[304px] mx-auto bg-surface border border-outline-variant px-4 py-5 flex flex-col gap-3">
+    <article className="thermal-strip print-paper relative overflow-hidden w-full max-w-[304px] mx-auto bg-surface border border-outline-variant px-4 py-5 flex flex-col gap-3">
+      {isDemo && <DemoPageWatermarkOverlay compact />}
       {/* Store Header */}
       <header className="text-center flex flex-col items-center gap-0.5 border-b border-dashed border-outline pb-3">
         <p className="font-headline text-title-md text-primary tracking-tight">

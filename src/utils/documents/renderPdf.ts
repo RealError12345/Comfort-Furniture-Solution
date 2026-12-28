@@ -252,27 +252,35 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
 
   const drawMedia = (s: Extract<DocSection, { type: 'media' }>) => {
     if (!s.items.length) return;
-    const boxH = 115;
-    ensure(boxH + 34);
+    // Large, crystal-clear 1-column cards (max 2 photos per page) with full notes below each photo
+    const isSingle = s.items.length === 1;
+    const boxH = isSingle ? 430 : 300;
+    ensure(Math.min(boxH + 34, bottomLimit - y));
     sectionTitle(s.title);
-    const gap = 12;
-    const cols = Math.min(2, s.items.length);
-    const colW = (contentW - gap * (cols - 1)) / cols;
     s.items.forEach((item, idx) => {
-      const col = idx % cols;
-      if (idx > 0 && col === 0) {
-        y += boxH + 14;
-        ensure(boxH + 14);
+      if (idx > 0) {
+        y += 14;
+        ensure(boxH);
       }
-      const x = M + col * (colW + gap);
-      pdf.rect(x, y, colW, boxH, { stroke: LINE, lineWidth: 0.6 });
-      pdf.text(x + 8, y + 12, item.label.toUpperCase(), { size: 7.5, bold: true, color: MUTED });
-      pdf.image(x + 8, y + 18, colW - 16, boxH - (item.caption ? 34 : 24), item.src);
-      if (item.caption) {
-        pdf.text(x + colW / 2, y + boxH - 6, item.caption, { size: 7.5, color: MUTED }, 'center');
+      pdf.rect(M, y, contentW, boxH, { fill: [252, 250, 246], stroke: LINE, lineWidth: 0.8, radius: 4 });
+      pdf.rect(M, y, contentW, 20, { fill: HEAD_BG, radius: 2 });
+      pdf.text(M + 10, y + 13.5, item.label.toUpperCase(), { size: 8.5, bold: true, color: BRONZE });
+
+      const captionLines = item.caption ? wrapText(item.caption, 8.5, false, contentW - 20).slice(0, 2) : [];
+      const captionH = captionLines.length > 0 ? 14 + captionLines.length * 11 : 8;
+      const imgH = Math.max(120, boxH - 26 - captionH);
+      pdf.image(M + 12, y + 24, contentW - 24, imgH, item.src);
+
+      if (captionLines.length > 0) {
+        const noteY = y + 26 + imgH;
+        pdf.line(M + 8, noteY, right - 8, noteY, LINE, 0.5);
+        captionLines.forEach((ln, li) => {
+          pdf.text(M + 10, noteY + 12 + li * 11, ln, { size: 8.5, bold: li === 0, color: INK });
+        });
       }
+      y += boxH;
     });
-    y += boxH + 12;
+    y += 10;
   };
 
   const drawSignaturesSection = (s: Extract<DocSection, { type: 'signatures' }>) => {
@@ -319,10 +327,13 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
     y += 20;
   }
 
-  /* ---------- Footer on every page ---------- */
+  /* ---------- Footer + Anti-Fraud Practice Seal on every page ---------- */
   const total = pdf.pageCount;
   for (let p = 0; p < total; p++) {
     pdf.setPage(p);
+    if (doc.watermark) {
+      pdf.stampWatermark(doc.watermark, 'PRACTICE COPY');
+    }
     pdf.line(M, H - 34, right, H - 34, LINE, 0.6);
     pdf.text(M, H - 24, `${doc.brand.name} · ${doc.number}`, { size: 7.5, color: MUTED });
     pdf.text(M, H - 14, `Generated ${doc.generatedAt}`, { size: 7, color: MUTED });

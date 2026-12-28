@@ -238,10 +238,59 @@ test('multi-photo SO forms include each uploaded photo and its individual linked
     }
   );
   assert.ok(doc);
-  const mediaSection = doc.sections.find((s) => s.type === 'media');
-  assert.ok(mediaSection && mediaSection.type === 'media');
-  assert.equal(mediaSection.items.length, 3);
-  assert.equal(mediaSection.items[0].caption, 'Use this headboard design');
-  assert.equal(mediaSection.items[1].caption, 'Follow this colour combination');
-  assert.equal(mediaSection.items[2].caption, 'Use this leg design');
+  const mediaSections = doc.sections.filter((s) => s.type === 'media');
+  // Strictly max 2 photos per dedicated photo sheet (3 photos -> 2 sheets: [2, 1])
+  assert.equal(mediaSections.length, 2);
+  assert.equal(mediaSections[0].type === 'media' && mediaSections[0].items.length, 2);
+  assert.equal(mediaSections[1].type === 'media' && mediaSections[1].items.length, 1);
+  if (mediaSections[0].type === 'media' && mediaSections[1].type === 'media') {
+    assert.equal(mediaSections[0].items[0].caption, 'Use this headboard design');
+    assert.equal(mediaSections[0].items[1].caption, 'Follow this colour combination');
+    assert.equal(mediaSections[1].items[0].caption, 'Use this leg design');
+  }
+});
+
+test('demo invoices automatically stamp an anti-fraud Practice watermark on every built document', () => {
+  const demoInv: Invoice = {
+    id: 'demo-inv-1',
+    invoiceNo: 'DEMO-0001',
+    showroomCode: 'DEMO',
+    isDemo: true,
+    staffName: 'Training Staff',
+    invoiceDate: '2026-12-28',
+    expectedDeliveryDate: '2027-01-04',
+    deliveryStatus: 'Scheduled',
+    customerId: 'demo-cust-1',
+    customerName: 'Demo Customer',
+    customerPhone: '01700000000',
+    customerAddress: 'Dhaka',
+    status: 'Finalized',
+    forms: [],
+    otherItems: [],
+    deliveryFee: 0,
+    vatRate: 0,
+    discount: 0,
+    payments: [],
+    paymentNotes: '',
+    revisionLog: [],
+  };
+  const doc = buildDocument(
+    { kind: 'invoice', invoiceId: demoInv.id },
+    {
+      invoices: [demoInv],
+      showrooms: INITIAL_SHOWROOMS,
+      settings: {
+        companyName: 'COMFORT FURNITURE SOLUTION',
+        tagline: 'Bespoke Furniture',
+        defaultVatRate: 0,
+        headOfficePhone: '01700000000',
+        headOfficeEmail: 'info@comfort.com',
+        termsVersion: 'v1.0',
+        warrantyNote: '24 Months',
+      },
+    }
+  );
+  assert.ok(doc);
+  assert.ok(doc.watermark?.includes('PRACTICE'));
+  assert.equal(doc.badge?.text.includes('DEMO'), true);
 });

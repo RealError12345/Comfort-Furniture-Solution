@@ -1,4 +1,4 @@
-import type { DeliveryStatus, ProductionStatus } from '../types';
+import type { DeliveryStatus, ProductionStatus, UserRole } from '../types';
 
 export const PRODUCTION_STAGES: ProductionStatus[] = ['Not Started', 'In Progress', 'Completed'];
 
@@ -70,7 +70,7 @@ export function getDeliveryVisualMeta(status?: DeliveryStatus | null): DeliveryV
     case 'Delivered':
       return {
         status: 'Delivered',
-        label: 'Delivered / Completed',
+        label: 'Delivered',
         stageIndex: 3,
         badgeClass: 'bg-emerald-600/15 text-emerald-800 dark:text-emerald-200 border border-emerald-600/35',
         tone: 'success',
@@ -109,6 +109,31 @@ export function getDeliveryVisualMeta(status?: DeliveryStatus | null): DeliveryV
         tone: 'neutral',
       };
   }
+}
+
+export function canDeliverInvoiceProducts(
+  invoice: { productionStatus?: ProductionStatus | null; isDemo?: boolean },
+  role: UserRole,
+  targetStatus: DeliveryStatus,
+  currentDeliveryStatus?: DeliveryStatus | null
+): { allowed: boolean; reason?: string } {
+  if (targetStatus !== 'Out for Delivery' && targetStatus !== 'Delivered') {
+    return { allowed: true };
+  }
+  if (role === 'demo' || invoice.isDemo) {
+    return { allowed: true };
+  }
+  if (role === 'admin' && currentDeliveryStatus === 'Delivered' && targetStatus === 'Delivered') {
+    return { allowed: true };
+  }
+  if (invoice.productionStatus !== 'Completed') {
+    return {
+      allowed: false,
+      reason:
+        'Products cannot be dispatched or marked Delivered until the Factory Manager sets production status to Completed.',
+    };
+  }
+  return { allowed: true };
 }
 
 /**

@@ -63,10 +63,63 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
         lineHeight: 1.35,
         boxSizing: 'border-box',
         position: 'relative',
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
+      {/* Anti-fraud Practice / Training Stamp */}
+      {doc.watermark && (
+        <>
+          <div
+            style={{
+              marginBottom: '10pt',
+              padding: '5pt 10pt',
+              borderRadius: '4pt',
+              border: `1pt solid ${C.tone.error}`,
+              background: C.toneBg.error,
+              color: C.tone.error,
+              textAlign: 'center',
+              fontSize: '8pt',
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {doc.watermark}
+          </div>
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 10,
+            }}
+          >
+            <div
+              style={{
+                transform: 'rotate(-28deg)',
+                border: '3pt solid rgba(209, 52, 56, 0.22)',
+                borderRadius: '8pt',
+                padding: '10pt 22pt',
+                textAlign: 'center',
+                color: 'rgba(209, 52, 56, 0.20)',
+                fontWeight: 800,
+              }}
+            >
+              <div style={{ fontSize: '30pt', letterSpacing: '0.08em', lineHeight: 1.05 }}>PRACTICE COPY</div>
+              <div style={{ fontSize: '10pt', letterSpacing: '0.12em', marginTop: '3pt' }}>
+                NOT VALID FOR OFFICIAL USE
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
       {/* Header */}
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: '16pt', paddingBottom: '8pt', borderBottom: `1.2pt solid ${C.bronze}` }}>
         <div style={{ display: 'flex', gap: '10pt', minWidth: 0, flex: 1 }}>
@@ -259,30 +312,58 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: s.items.length > 1 ? '1fr 1fr' : '1fr',
-                    gap: '12pt',
+                    gridTemplateColumns: '1fr',
+                    gap: '14pt',
                   }}
                 >
                   {s.items.map((item, i) => (
                     <div
                       key={i}
                       style={{
-                        border: `0.6pt solid ${C.line}`,
-                        padding: '8pt',
-                        textAlign: 'center',
+                        border: `0.8pt solid ${C.line}`,
+                        borderRadius: '4pt',
+                        overflow: 'hidden',
                         background: '#FFFFFF',
                       }}
                     >
-                      <p style={{ margin: '0 0 6pt', fontSize: '7.5pt', fontWeight: 700, color: C.muted, textTransform: 'uppercase' }}>
+                      <div
+                        style={{
+                          padding: '5pt 10pt',
+                          background: C.head,
+                          borderBottom: `0.6pt solid ${C.line}`,
+                          fontSize: '8.5pt',
+                          fontWeight: 700,
+                          color: C.bronze,
+                          textTransform: 'uppercase',
+                        }}
+                      >
                         {item.label}
-                      </p>
-                      <img
-                        src={item.src}
-                        alt={item.label}
-                        style={{ maxHeight: '130pt', maxWidth: '100%', objectFit: 'contain', margin: '0 auto' }}
-                      />
+                      </div>
+                      <div style={{ padding: '10pt', textAlign: 'center' }}>
+                        <img
+                          src={item.src}
+                          alt={item.label}
+                          style={{
+                            maxHeight: s.items.length === 1 ? '380pt' : '240pt',
+                            maxWidth: '100%',
+                            objectFit: 'contain',
+                            margin: '0 auto',
+                          }}
+                        />
+                      </div>
                       {item.caption && (
-                        <p style={{ margin: '4pt 0 0', fontSize: '7.5pt', color: C.muted }}>{item.caption}</p>
+                        <div
+                          style={{
+                            padding: '6pt 10pt',
+                            borderTop: `0.6pt solid ${C.line}`,
+                            background: '#FCFAF6',
+                            fontSize: '8.5pt',
+                            fontWeight: 600,
+                            color: C.ink,
+                          }}
+                        >
+                          {item.caption}
+                        </div>
                       )}
                     </div>
                   ))}

@@ -153,7 +153,7 @@ export async function loadDemoWorkspaceDataset(ownerId: string, staffName: strin
     showroomCodeById,
     staffNameById,
     orderMediaUrls,
-  });
+  }).map((inv) => ({ ...inv, isDemo: true }));
 
   const activities: ActivityEvent[] = (
     (activitiesRes.data || []) as Array<{

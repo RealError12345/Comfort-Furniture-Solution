@@ -335,6 +335,34 @@ export class PdfBuilder {
     return total;
   }
 
+  /** Draws an anti-fraud header strip and translucent diagonal watermark across the current page. */
+  stampWatermark(bannerText: string, centerStamp = 'PRACTICE COPY') {
+    const W = this.width;
+    const H = this.height;
+    // Top bordered warning banner above normal top margin
+    this.rect(28, 8, W - 56, 15, { fill: [254, 242, 242], stroke: [209, 52, 56], lineWidth: 0.7, radius: 3 });
+    this.text(W / 2, 18.5, bannerText, { size: 7.2, bold: true, color: [185, 28, 28] }, 'center');
+
+    // Rotated translucent diagonal seal in center of page
+    const rad = (34 * Math.PI) / 180;
+    const c = num(Math.cos(rad));
+    const s = num(Math.sin(rad));
+    const ns = num(-Math.sin(rad));
+    const cx = W / 2;
+    const cy = H / 2;
+    const mainW = measureText(centerStamp, 42, true);
+    const subText = 'NOT VALID FOR OFFICIAL USE';
+    const subW = measureText(subText, 13, true);
+    this.push(
+      `q /GSwm gs 0.78 0.14 0.14 rg 0.78 0.14 0.14 RG 1.8 w ` +
+        `${c} ${s} ${ns} ${c} ${num(cx)} ${num(cy)} cm ` +
+        `-165 -36 330 78 re S ` +
+        `BT /F2 42 Tf ${num(-mainW / 2)} 2 Td (${encodePdfString(centerStamp)}) Tj ET ` +
+        `BT /F2 13 Tf ${num(-subW / 2)} -22 Td (${encodePdfString(subText)}) Tj ET ` +
+        `Q`
+    );
+  }
+
   /** Draws an image (data URL or signed URL) inside the given box, preserving aspect ratio. */
   image(x: number, y: number, w: number, h: number, src: string) {
     if (!src) return;
@@ -501,6 +529,7 @@ export class PdfBuilder {
     const pagesId = alloc();
     const f1 = alloc();
     const f2 = alloc();
+    const gsId = alloc();
     const infoId = alloc();
 
     const images = await this.buildRasterImages(objects, alloc);
@@ -515,7 +544,7 @@ export class PdfBuilder {
       objects[pageId - 1] = [
         latin1(
           `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(this.width)} ${num(this.height)}] ` +
-            `/Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo ? ` /XObject << ${xo} >>` : ''} >> ` +
+            `/Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /ExtGState << /GSwm ${gsId} 0 R >>${xo ? ` /XObject << ${xo} >>` : ''} >> ` +
             `/Contents ${contentId} 0 R >>`
         ),
       ];
@@ -528,6 +557,7 @@ export class PdfBuilder {
     ];
     objects[f1 - 1] = [latin1('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')];
     objects[f2 - 1] = [latin1('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')];
+    objects[gsId - 1] = [latin1('<< /Type /ExtGState /ca 0.14 /CA 0.20 >>')];
 
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');

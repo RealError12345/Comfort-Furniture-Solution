@@ -51,6 +51,8 @@ export interface PaperDocument {
   parties: Array<{ title: string; lines: string[] }>;
   sections: DocSection[];
   signatures?: string[];
+  /** Translucent anti-fraud seal + diagonal stamp across every page (e.g. Demo / Training invoices). */
+  watermark?: string;
   generatedAt: string;
   author?: string;
 }

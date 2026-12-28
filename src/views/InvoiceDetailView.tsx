@@ -17,6 +17,7 @@ import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } fr
 import { canPerformPermission } from '../services/authContract';
 import { Invoice, PaymentStage } from '../types';
 import { hasOtherItemSoAttachments } from '../utils/formSpecSummary';
+import { canDeliverInvoiceProducts } from '../utils/productionStatus';
 import {
   computeOtherProductItemTotal,
   formatInvoiceItemsSummary,
@@ -1012,6 +1013,18 @@ export const InvoiceDetailView: React.FC = () => {
                   </p>
                 </div>
 
+                {!canDeliverInvoiceProducts(invoice, role, 'Delivered', invoice.deliveryStatus).allowed && (
+                  <div className="rounded-xl bg-warning-container border border-warning-border px-4 py-3 flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+                    <p className="text-[12.5px] text-on-warning-container">
+                      <strong>Awaiting Factory Completion:</strong> Factory production is currently{' '}
+                      <strong>{invoice.productionStatus || 'Not Started'}</strong>. Products cannot
+                      be marked <em>Out for Delivery</em> or <em>Delivered</em> until the Factory
+                      Manager marks production as <strong>Completed</strong>.
+                    </p>
+                  </div>
+                )}
+
                 {/* Per-Product Delivery Cards */}
                 <div className="flex flex-col gap-3">
                   <h3 className="font-display text-[14.5px] font-semibold text-on-surface">
@@ -1087,8 +1100,22 @@ export const InvoiceDetailView: React.FC = () => {
                                 >
                                   <option value="Pending">Pending</option>
                                   <option value="Scheduled">Scheduled</option>
-                                  <option value="Out for Delivery">Out for Delivery</option>
-                                  <option value="Delivered">Delivered</option>
+                                  <option
+                                    value="Out for Delivery"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Out for Delivery', form.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Out for Delivery
+                                  </option>
+                                  <option
+                                    value="Delivered"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Delivered', form.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Delivered
+                                  </option>
                                   <option value="Overdue">Overdue</option>
                                 </SelectField>
                               </label>
@@ -1228,8 +1255,22 @@ export const InvoiceDetailView: React.FC = () => {
                                 >
                                   <option value="Pending">Pending</option>
                                   <option value="Scheduled">Scheduled</option>
-                                  <option value="Out for Delivery">Out for Delivery</option>
-                                  <option value="Delivered">Delivered</option>
+                                  <option
+                                    value="Out for Delivery"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Out for Delivery', item.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Out for Delivery
+                                  </option>
+                                  <option
+                                    value="Delivered"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Delivered', item.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Delivered
+                                  </option>
                                   <option value="Overdue">Overdue</option>
                                 </SelectField>
                               </label>
@@ -1348,8 +1389,22 @@ export const InvoiceDetailView: React.FC = () => {
                       >
                         <option value="Pending">Pending</option>
                         <option value="Scheduled">Scheduled</option>
-                        <option value="Out for Delivery">Out for Delivery</option>
-                        <option value="Delivered">All Items Delivered</option>
+                        <option
+                          value="Out for Delivery"
+                          disabled={
+                            !canDeliverInvoiceProducts(invoice, role, 'Out for Delivery', invoice.deliveryStatus).allowed
+                          }
+                        >
+                          Out for Delivery
+                        </option>
+                        <option
+                          value="Delivered"
+                          disabled={
+                            !canDeliverInvoiceProducts(invoice, role, 'Delivered', invoice.deliveryStatus).allowed
+                          }
+                        >
+                          All Items Delivered
+                        </option>
                         <option value="Overdue">Overdue</option>
                       </SelectField>
                     </label>

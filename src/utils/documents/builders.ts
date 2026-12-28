@@ -132,17 +132,20 @@ export function getInvoiceItemLines(invoice: Invoice): InvoiceItemLine[] {
 function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
   const soSections: DocSection[] = [];
 
-  const appendMediaAndSignatures = (opts: {
-    drawingDataUrl?: string;
-    referencePhotos?: ReferencePhoto[];
-    referenceImageDataUrl?: string;
-    referenceImageName?: string;
-    acknowledged?: boolean;
-    customerSignatureDataUrl?: string;
-    staffSignatureDataUrl?: string;
-    signDate?: string;
-    ackText: string;
-  }) => {
+  const appendMediaAndSignatures = (
+    ownerTitle: string,
+    opts: {
+      drawingDataUrl?: string;
+      referencePhotos?: ReferencePhoto[];
+      referenceImageDataUrl?: string;
+      referenceImageName?: string;
+      acknowledged?: boolean;
+      customerSignatureDataUrl?: string;
+      staffSignatureDataUrl?: string;
+      signDate?: string;
+      ackText: string;
+    }
+  ) => {
     const resolvedPhotos = getEffectiveReferencePhotos({
       referencePhotos: opts.referencePhotos,
       referenceImageDataUrl: opts.referenceImageDataUrl,
@@ -155,11 +158,13 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
         src: p.dataUrl!,
         caption: p.note?.trim() || p.name || undefined,
       }));
+    // Legacy single canvas drawing stays inline on the SO form page when no uploaded photos exist
     if (mediaItems.length === 0 && opts.drawingDataUrl) {
-      mediaItems.push({ label: 'Legacy Drawing', src: opts.drawingDataUrl });
-    }
-    if (mediaItems.length > 0) {
-      soSections.push({ type: 'media', title: 'Reference Photos & Production Notes', items: mediaItems });
+      soSections.push({
+        type: 'media',
+        title: 'Reference Drawing',
+        items: [{ label: 'Legacy Drawing', src: opts.drawingDataUrl }],
+      });
     }
     if (opts.acknowledged) {
       soSections.push({ type: 'text', lines: [`[Checked] ${opts.ackText}`] });
@@ -183,6 +188,24 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
         },
       ],
     });
+    // Uploaded reference photos print on dedicated sheets with strictly max 2 photos per A4 page
+    if (mediaItems.length > 0) {
+      const sheetCount = Math.ceil(mediaItems.length / 2);
+      for (let i = 0; i < mediaItems.length; i += 2) {
+        const pair = mediaItems.slice(i, i + 2);
+        const sheetNo = Math.floor(i / 2) + 1;
+        soSections.push({
+          type: 'pageBreak',
+          title: `${ownerTitle} — Reference Photos (${sheetNo} / ${sheetCount})`,
+          subtitle: `${invoice.customerName} · ${invoice.invoiceNo}`,
+        });
+        soSections.push({
+          type: 'media',
+          title: `Reference Photos & Production Notes (Sheet ${sheetNo} of ${sheetCount})`,
+          items: pair,
+        });
+      }
+    }
   };
 
   invoice.forms.forEach((form, idx) => {
@@ -243,7 +266,7 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
       if (loc) fabricStorageItems.push({ label: 'Storage Location', value: loc });
       if (fabricStorageItems.length > 0) soSections.push({ type: 'details', title: 'Fabric & Storage', items: fabricStorageItems });
 
-      appendMediaAndSignatures({
+      appendMediaAndSignatures(`Bed Sales Order Form #${idx + 1}`, {
         drawingDataUrl: f.drawingDataUrl,
         referencePhotos: f.referencePhotos,
         referenceImageDataUrl: f.referenceImageDataUrl,
@@ -332,7 +355,7 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
       if (f.extraNote?.trim()) fabricItems.push({ label: 'Extra Note', value: f.extraNote.trim() });
       if (fabricItems.length > 0) soSections.push({ type: 'details', title: 'Fabric & Notes', items: fabricItems });
 
-      appendMediaAndSignatures({
+      appendMediaAndSignatures(`Sofa / Couch Sales Order Form #${idx + 1}`, {
         drawingDataUrl: f.drawingDataUrl,
         referencePhotos: f.referencePhotos,
         referenceImageDataUrl: f.referenceImageDataUrl,
@@ -363,7 +386,7 @@ function buildSoSectionsForInvoice(invoice: Invoice): DocSection[] {
       subtitle: `${invoice.customerName} · ${invoice.invoiceNo}`,
     });
     soSections.push({ type: 'details', title: 'Product Details', items });
-    appendMediaAndSignatures({
+    appendMediaAndSignatures(`${item.category} Sales Order Form #${idx + 1}`, {
       drawingDataUrl: item.drawingDataUrl,
       referencePhotos: item.referencePhotos,
       referenceImageDataUrl: item.referenceImageDataUrl,
@@ -1030,6 +1053,20 @@ export function buildAttendanceStaffDocument(
   };
 }
 
+function withDemoWatermark(doc: PaperDocument | null, invoice: Invoice): PaperDocument | null {
+  if (!doc) return null;
+  const isDemo = Boolean(
+    invoice.isDemo || invoice.showroomCode === 'DEMO' || /^DEMO-/i.test(invoice.invoiceNo || '')
+  );
+  if (!isDemo) return doc;
+  return {
+    ...doc,
+    title: `${doc.title} (PRACTICE COPY)`,
+    badge: { text: 'DEMO / PRACTICE ONLY — NOT OFFICIAL', tone: 'warning' },
+    watermark: 'PRACTICE / TRAINING SANDBOX — NOT VALID FOR COMMERCIAL OR OFFICIAL TRANSACTIONS',
+  };
+}
+
 export function buildDocument(ref: DocumentRef, ctx: DocumentContext): PaperDocument | null {
   if (ref.kind === 'service_receipt') {
     const charge = (ctx.serviceCharges || []).find((c) => c.id === ref.serviceChargeId);
@@ -1038,24 +1075,35 @@ export function buildDocument(ref: DocumentRef, ctx: DocumentContext): PaperDocu
   }
   const invoice = ctx.invoices.find((i) => i.id === ref.invoiceId);
   if (!invoice) return null;
+  let doc: PaperDocument | null = null;
   switch (ref.kind) {
     case 'invoice':
-      return invoice.status === 'Finalized' ? buildInvoice(invoice, ctx) : null;
+      doc = invoice.status === 'Finalized' ? buildInvoice(invoice, ctx) : null;
+      break;
     case 'quotation':
-      return invoice.status === 'Draft' && getInvoiceItemLines(invoice).length > 0 ? buildQuotation(invoice, ctx) : null;
+      doc = invoice.status === 'Draft' && getInvoiceItemLines(invoice).length > 0 ? buildQuotation(invoice, ctx) : null;
+      break;
     case 'receipt': {
       const payment = invoice.payments.find((p) => p.id === ref.paymentId);
-      return payment ? buildReceipt(invoice, payment, ctx) : null;
+      doc = payment ? buildReceipt(invoice, payment, ctx) : null;
+      break;
     }
     case 'challan':
-      return invoice.status === 'Finalized' && !invoice.voided && getInvoiceItemLines(invoice).length > 0
-        ? buildChallan(invoice, ctx)
-        : null;
+      doc =
+        invoice.status === 'Finalized' && !invoice.voided && getInvoiceItemLines(invoice).length > 0
+          ? buildChallan(invoice, ctx)
+          : null;
+      break;
     case 'warranty':
-      return invoice.status === 'Finalized' && !invoice.voided && ref.itemId ? buildWarranty(invoice, ref.itemId, ctx) : null;
+      doc =
+        invoice.status === 'Finalized' && !invoice.voided && ref.itemId
+          ? buildWarranty(invoice, ref.itemId, ctx)
+          : null;
+      break;
     default:
-      return null;
+      doc = null;
   }
+  return withDemoWatermark(doc, invoice);
 }
 
 /** Whether a document of this kind can be produced for the invoice (used to show/hide action buttons). */

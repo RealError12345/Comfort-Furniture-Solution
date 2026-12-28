@@ -56,6 +56,7 @@ import {
 } from '../utils/phone';
 import { isSale } from '../utils/analytics/engine';
 import { customerMatchesQuery } from '../utils/customers/profile';
+import { canDeliverInvoiceProducts } from '../utils/productionStatus';
 import {
   Avatar,
   Button,
@@ -1352,6 +1353,8 @@ export const DeliveryStatusView: React.FC = () => {
     onDate: (v: string) => void;
     onDeliver: () => void;
     onReopen: () => void;
+    canDeliver: boolean;
+    blockedReason?: string;
     icon: React.ComponentType<{ className?: string }>;
   }) => {
     const Icon = p.icon;
@@ -1380,7 +1383,13 @@ export const DeliveryStatusView: React.FC = () => {
             className={`${inputCls} !h-8 !w-[148px] !px-2 font-mono !text-[12px]`}
           />
           {!delivered ? (
-            <Button size="sm" variant="primary" onClick={p.onDeliver}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!p.canDeliver}
+              title={p.canDeliver ? undefined : p.blockedReason}
+              onClick={p.onDeliver}
+            >
               Deliver
             </Button>
           ) : role === 'admin' ? (
@@ -1436,6 +1445,8 @@ export const DeliveryStatusView: React.FC = () => {
               ];
               const done = itemStates.filter((s) => s === 'Delivered').length;
               const pct = itemStates.length ? Math.round((done / itemStates.length) * 100) : inv.deliveryStatus === 'Delivered' ? 100 : 0;
+              const deliverGate = canDeliverInvoiceProducts(inv, role, 'Delivered', inv.deliveryStatus);
+              const outGate = canDeliverInvoiceProducts(inv, role, 'Out for Delivery', inv.deliveryStatus);
               return (
                 <article key={inv.id} className="saas-card saas-card-float overflow-hidden">
                   <div className="px-5 py-4 flex flex-wrap items-start justify-between gap-4 border-b border-outline-variant">
@@ -1493,6 +1504,8 @@ export const DeliveryStatusView: React.FC = () => {
                           onDate: (v) => setFormDateDrafts((prev) => ({ ...prev, [form.id]: v })),
                           onDeliver: () => updateFormDelivery(inv.id, form.id, itemDate, 'Delivered'),
                           onReopen: () => updateFormDelivery(inv.id, form.id, itemDate, 'Scheduled'),
+                          canDeliver: canDeliverInvoiceProducts(inv, role, 'Delivered', itemStatus).allowed,
+                          blockedReason: deliverGate.reason,
                         });
                       })}
                       {(inv.otherItems || []).map((item) => {
@@ -1516,13 +1529,22 @@ export const DeliveryStatusView: React.FC = () => {
                           onDate: (v) => setOtherDateDrafts((prev) => ({ ...prev, [item.id]: v })),
                           onDeliver: () => updateOtherItemDelivery(inv.id, item.id, itemDate, 'Delivered'),
                           onReopen: () => updateOtherItemDelivery(inv.id, item.id, itemDate, 'Scheduled'),
+                          canDeliver: canDeliverInvoiceProducts(inv, role, 'Delivered', itemStatus).allowed,
+                          blockedReason: deliverGate.reason,
                         });
                       })}
                     </div>
                   )}
 
                   <div className="px-5 py-3.5 bg-surface-container-low border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-[12.5px] font-medium text-on-surface-variant">Whole invoice</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[12.5px] font-medium text-on-surface-variant">Whole invoice</p>
+                      {!deliverGate.allowed && (
+                        <StatusBadge tone="warning">
+                          Production {inv.productionStatus || 'Not Started'} · Factory Manager must complete production before delivery
+                        </StatusBadge>
+                      )}
+                    </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <InvoiceDocumentButtons invoice={inv} kinds={['challan', 'warranty']} />
                       <input
@@ -1536,11 +1558,24 @@ export const DeliveryStatusView: React.FC = () => {
                       {inv.deliveryStatus !== 'Delivered' ? (
                         <>
                           {inv.deliveryStatus !== 'Out for Delivery' && (
-                            <Button size="sm" variant="soft" onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Out for Delivery')}>
+                            <Button
+                              size="sm"
+                              variant="soft"
+                              disabled={!outGate.allowed}
+                              title={outGate.allowed ? undefined : outGate.reason}
+                              onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Out for Delivery')}
+                            >
                               Out for Delivery
                             </Button>
                           )}
-                          <Button size="sm" variant="primary" icon={Truck} onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            icon={Truck}
+                            disabled={!deliverGate.allowed}
+                            title={deliverGate.allowed ? undefined : deliverGate.reason}
+                            onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}
+                          >
                             Deliver all
                           </Button>
                         </>

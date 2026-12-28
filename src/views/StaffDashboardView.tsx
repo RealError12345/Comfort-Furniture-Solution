@@ -249,17 +249,20 @@ export const StaffDashboardView: React.FC = () => {
         {/* Showroom KPI Cards */}
         <section
           aria-label="Showroom Metrics"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4"
         >
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Today&apos;s Sales</span>
-              <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Today&apos;s Sales</span>
+              <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="font-display text-[18px] 2xl:text-[20px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p
+                title={formatBDT(metrics.todaySales, 0)}
+                className="font-display text-[clamp(1rem,1.25vw,1.25rem)] leading-snug font-semibold text-on-surface tabular-nums break-words"
+              >
                 {formatBDT(metrics.todaySales, 0)}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">
@@ -268,32 +271,35 @@ export const StaffDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Showroom Invoices</span>
-              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Showroom Invoices</span>
+              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center shrink-0">
                 <FileText className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="font-display text-[18px] 2xl:text-[20px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p className="font-display text-[clamp(1rem,1.25vw,1.25rem)] leading-snug font-semibold text-on-surface tabular-nums break-words">
                 {showroomInvoices.filter(isSale).length}
               </p>
-              <p className="text-[11.5px] text-on-surface-variant mt-1">
+              <p className="text-[11.5px] text-on-surface-variant mt-1 break-words">
                 Total {formatBDT(metrics.totalValue, 0)}
               </p>
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Pending Payments</span>
-              <span className="w-8 h-8 rounded-lg bg-warning-container text-warning flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Pending Payments</span>
+              <span className="w-8 h-8 rounded-lg bg-warning-container text-warning flex items-center justify-center shrink-0">
                 <Wallet className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="font-display text-[18px] 2xl:text-[20px] font-semibold text-on-surface tabular-nums whitespace-nowrap">
+            <div className="min-w-0">
+              <p
+                title={formatBDT(metrics.due, 0)}
+                className="font-display text-[clamp(1rem,1.25vw,1.25rem)] leading-snug font-semibold text-on-surface tabular-nums break-words"
+              >
                 {formatBDT(metrics.due, 0)}
               </p>
               <p className="text-[11.5px] text-warning font-medium mt-1">
@@ -302,15 +308,15 @@ export const StaffDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Pending Deliveries</span>
-              <span className="w-8 h-8 rounded-lg bg-success-container text-success flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Pending Deliveries</span>
+              <span className="w-8 h-8 rounded-lg bg-success-container text-success flex items-center justify-center shrink-0">
                 <Truck className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="font-display text-[20px] font-semibold text-on-surface tabular-nums">
+            <div className="min-w-0">
+              <p className="font-display text-[clamp(1rem,1.25vw,1.25rem)] leading-snug font-semibold text-on-surface tabular-nums break-words">
                 {metrics.pendingDeliveries}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">
@@ -319,15 +325,15 @@ export const StaffDashboardView: React.FC = () => {
             </div>
           </article>
 
-          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold text-on-surface-variant">Warranty Tasks</span>
-              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center">
+          <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Warranty Tasks</span>
+              <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center shrink-0">
                 <ShieldAlert className="w-4 h-4" />
               </span>
             </div>
-            <div>
-              <p className="font-display text-[20px] font-semibold text-on-surface tabular-nums">
+            <div className="min-w-0">
+              <p className="font-display text-[clamp(1rem,1.25vw,1.25rem)] leading-snug font-semibold text-on-surface tabular-nums break-words">
                 {metrics.warrantyTasks}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1">
