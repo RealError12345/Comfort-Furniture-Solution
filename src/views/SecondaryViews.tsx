@@ -1,8 +1,5 @@
-import { foldAway } from '../components/Motion';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NumberInput } from '../components/NumberInput';
 import {
-  Trash2,
   Activity,
   Armchair,
   BedDouble,
@@ -15,13 +12,13 @@ import {
   Package,
   Phone,
   Printer,
+  RotateCcw,
   Search,
   Settings,
   ShieldCheck,
   ShoppingCart,
   Sofa,
   Truck,
-  Home,
   UserPlus,
   Users,
   X,
@@ -31,7 +28,6 @@ import { CustomerProfilePage } from '../components/customers/CustomerProfilePage
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
 import { openDocumentPreview } from '../components/documents/documentStore';
 import { NewCustomerModal } from '../components/NewCustomerModal';
-import { DeliveryStatusPill, ProductionStatusPill } from '../components/ProductionTracker';
 import { useApp } from '../context/AppContext';
 import {
   computeInvoiceTotals,
@@ -55,14 +51,15 @@ import {
   normalizeBangladeshiPhone,
 } from '../utils/phone';
 import { isSale } from '../utils/analytics/engine';
+import { hasProgressNote } from '../utils/deliveryRules';
 import { customerMatchesQuery } from '../utils/customers/profile';
-import { canDeliverInvoiceProducts } from '../utils/productionStatus';
 import {
   Avatar,
   Button,
   Card,
   CardHeader,
   CodeChip,
+  ConfirmDialog,
   DetailList,
   EmptyState,
   Field,
@@ -100,11 +97,9 @@ export const InvoicesListView: React.FC = () => {
     startNewInvoice,
     openInvoiceDetail,
     openInvoiceDraft,
-    deleteDraftInvoice,
     setPrintModal,
   } = useApp();
 
-  const [draftToDelete, setDraftToDelete] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showInvoiceDropdown, setShowInvoiceDropdown] = useState(false);
   const [invoiceHighlightedIndex, setInvoiceHighlightedIndex] = useState(-1);
@@ -146,13 +141,10 @@ export const InvoicesListView: React.FC = () => {
     let totalDue = 0;
     let draftCount = 0;
     scopedInvoices.forEach((inv) => {
-      if (inv.status === 'Draft') {
-        draftCount += 1; // drafts are not billed and carry no balance
-        return;
-      }
       const t = computeInvoiceTotals(inv);
       totalBilled += t.grandTotal;
       totalDue += t.dueAmount;
+      if (inv.status === 'Draft') draftCount += 1;
     });
     return { totalBilled, totalDue, draftCount };
   }, [scopedInvoices]);
@@ -344,8 +336,8 @@ export const InvoicesListView: React.FC = () => {
             {pageRows.map((inv) => {
               const totals = computeInvoiceTotals(inv);
               return (
-                <div key={inv.id} data-invoice-row={inv.id} className="flex flex-col gap-2">
                 <button
+                  key={inv.id}
                   type="button"
                   onClick={() => (inv.status === 'Draft' ? openInvoiceDraft(inv.id) : openInvoiceDetail(inv.id))}
                   className="saas-card p-4 text-left flex flex-col gap-3 active:bg-surface-container-low"
@@ -357,30 +349,19 @@ export const InvoicesListView: React.FC = () => {
                       <p className="text-[12px] text-on-surface-variant">{formatShortDate(inv.invoiceDate)} · {inv.showroomCode}</p>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      {inv.status !== 'Draft' && <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>}
+                      <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>
                       {inv.status === 'Draft' && <StatusBadge tone="neutral" dot={false}>Draft</StatusBadge>}
-                      {inv.status === 'Finalized' && !inv.voided && <ProductionStatusPill status={inv.productionStatus} />}
                     </div>
                   </div>
                   <div className="flex items-center justify-between border-t border-outline-variant pt-3 text-[13px]">
                     <span className="text-on-surface-variant">
                       Total <span className="font-mono font-semibold text-on-surface tabular-nums">{formatNumber(totals.grandTotal, 0)}</span>
                     </span>
-                    {inv.status === 'Draft' ? (
-                      <span className="text-[12.5px] font-semibold text-on-surface-variant">Draft — not billed yet</span>
-                    ) : (
-                      <span className={`font-mono font-semibold tabular-nums ${totals.dueAmount > 0 ? 'text-warning' : 'text-success'}`}>
-                        {totals.overpaidAmount > 0 ? <span className="text-error">Overpaid {formatNumber(totals.overpaidAmount, 0)}</span> : totals.dueAmount > 0 ? `Due ${formatNumber(totals.dueAmount, 0)}` : 'Settled'}
-                      </span>
-                    )}
+                    <span className={`font-mono font-semibold tabular-nums ${totals.dueAmount > 0 ? 'text-warning' : 'text-success'}`}>
+                      {totals.dueAmount > 0 ? `Due ${formatNumber(totals.dueAmount, 0)}` : 'Settled'}
+                    </span>
                   </div>
                 </button>
-                {inv.status === 'Draft' && (
-                  <Button size="sm" variant="danger" icon={Trash2} onClick={() => setDraftToDelete(inv.id)}>
-                    Delete draft
-                  </Button>
-                )}
-                </div>
               );
             })}
             <div className="px-1">
@@ -409,7 +390,7 @@ export const InvoicesListView: React.FC = () => {
                   const sofaCount = inv.forms.filter((f) => f.formType === 'sofa').length;
                   const otherCount = (inv.otherItems || []).length;
                   return (
-                    <tr key={inv.id} data-invoice-row={inv.id}>
+                    <tr key={inv.id}>
                       <Td nowrap>
                         <button
                           type="button"
@@ -452,25 +433,15 @@ export const InvoicesListView: React.FC = () => {
                         {formatNumber(totals.grandTotal, 0)}
                       </Td>
                       <Td align="right" nowrap className="font-mono font-semibold tabular-nums">
-                        {inv.status === 'Draft' ? (
-                          <span className="text-on-surface-variant">—</span>
-                        ) : (
-                          <span className={totals.overpaidAmount > 0 ? 'text-error' : totals.dueAmount > 0 ? 'text-warning' : 'text-success'}>{totals.overpaidAmount > 0 ? `Overpaid ${formatNumber(totals.overpaidAmount, 0)}` : formatNumber(totals.dueAmount, 0)}</span>
-                        )}
+                        <span className={totals.dueAmount > 0 ? 'text-warning' : 'text-success'}>{formatNumber(totals.dueAmount, 0)}</span>
                       </Td>
                       <Td nowrap>
                         <div className="flex flex-col items-start gap-1">
-                          {inv.status !== 'Draft' && <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>}
+                          <StatusBadge tone={payTone(totals.paymentStatus)}>{totals.paymentStatus}</StatusBadge>
                           {inv.status === 'Draft' && (
                             <StatusBadge tone="neutral" dot={false}>
                               Draft
                             </StatusBadge>
-                          )}
-                          {inv.status === 'Finalized' && !inv.voided && (
-                            <div className="flex items-center gap-1 flex-wrap">
-                              <ProductionStatusPill status={inv.productionStatus} />
-                              <DeliveryStatusPill status={inv.deliveryStatus} />
-                            </div>
                           )}
                           {inv.voided && (
                             <StatusBadge tone="error" dot={false}>
@@ -482,12 +453,9 @@ export const InvoicesListView: React.FC = () => {
                       <Td align="right" nowrap>
                         <div className="inline-flex items-center gap-1.5">
                           {inv.status === 'Draft' ? (
-                            <>
-                              <Button size="sm" variant="soft" onClick={() => openInvoiceDraft(inv.id)}>
-                                Resume draft
-                              </Button>
-                              <IconButton icon={Trash2} label={`Delete draft ${inv.invoiceNo}`} onClick={() => setDraftToDelete(inv.id)} />
-                            </>
+                            <Button size="sm" variant="soft" onClick={() => openInvoiceDraft(inv.id)}>
+                              Resume draft
+                            </Button>
                           ) : (
                             <>
                               <Button size="sm" onClick={() => openInvoiceDetail(inv.id)}>
@@ -520,34 +488,6 @@ export const InvoicesListView: React.FC = () => {
             </Table>
           </TableCard>
           </>
-        )}
-        {draftToDelete && (
-          <Modal
-            size="sm"
-            title="Delete this draft?"
-            onClose={() => setDraftToDelete(null)}
-            footer={
-              <>
-                <Button onClick={() => setDraftToDelete(null)}>Keep draft</Button>
-                <Button
-                  variant="danger"
-                  onClick={async () => {
-                    const id = draftToDelete;
-                    setDraftToDelete(null);
-                    const restore = await foldAway(id);
-                    await deleteDraftInvoice(id);
-                    restore();
-                  }}
-                >
-                  Delete draft
-                </Button>
-              </>
-            }
-          >
-            <p className="text-[13.5px] text-on-surface-variant">
-              The draft and everything entered in it will be removed. Drafts are not counted in sales or balances, so no totals change. This cannot be undone.
-            </p>
-          </Modal>
         )}
       </PageContainer>
     </AppShell>
@@ -1045,7 +985,6 @@ export const PaymentsView: React.FC = () => {
     let collected = 0;
     let pending = 0;
     scopedInvoices.forEach((inv) => {
-      if (inv.status === 'Draft') return;
       const t = computeInvoiceTotals(inv);
       collected += t.paidAmount;
       pending += t.dueAmount;
@@ -1053,7 +992,7 @@ export const PaymentsView: React.FC = () => {
     return { collected, pending };
   }, [scopedInvoices]);
 
-  const invoicesWithDue = scopedInvoices.filter((inv) => inv.status !== 'Draft' && computeInvoiceTotals(inv).dueAmount > 0);
+  const invoicesWithDue = scopedInvoices.filter((inv) => computeInvoiceTotals(inv).dueAmount > 0);
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1287,7 +1226,7 @@ export const PaymentsView: React.FC = () => {
               </span>
             </div>
             <Field label="Amount (BDT)" required>
-              <NumberInput required min="1" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`${inputCls} font-mono`} />
+              <input required type="number" min="1" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} className={`${inputCls} font-mono`} />
             </Field>
             <Field label="Payment method">
               <SelectField value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
@@ -1324,11 +1263,12 @@ export const DeliveryStatusView: React.FC = () => {
   const [dateDrafts, setDateDrafts] = useState<Record<string, string>>({});
   const [formDateDrafts, setFormDateDrafts] = useState<Record<string, string>>({});
   const [otherDateDrafts, setOtherDateDrafts] = useState<Record<string, string>>({});
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
+  const clearNote = (key: string) => setNoteDrafts((prev) => ({ ...prev, [key]: '' }));
 
   const scoped = useMemo(
     () =>
       invoices.filter((inv) => {
-        if (!isSale(inv)) return false; // drafts and voided invoices are not delivered
         if (role === 'staff' && inv.showroomCode !== activeShowroom.code) return false;
         if (statusFilter !== 'ALL' && inv.deliveryStatus !== statusFilter) return false;
         return true;
@@ -1336,11 +1276,11 @@ export const DeliveryStatusView: React.FC = () => {
     [invoices, role, activeShowroom.code, statusFilter]
   );
 
-  const allStatuses = ['Pending', 'Scheduled', 'Out for Delivery', 'Delivered', 'Overdue'] as const;
-  const scopeAll = invoices.filter((inv) => isSale(inv) && (role === 'admin' || inv.showroomCode === activeShowroom.code));
+  const allStatuses = ['Scheduled', 'Overdue', 'Pending', 'Delivered'] as const;
+  const scopeAll = invoices.filter((inv) => role === 'admin' || inv.showroomCode === activeShowroom.code);
   const countStatus = (st: string) => scopeAll.filter((inv) => inv.deliveryStatus === st).length;
   const delTone = (st: string): Tone =>
-    st === 'Delivered' ? 'success' : st === 'Overdue' ? 'error' : st === 'Out for Delivery' || st === 'Scheduled' ? 'info' : 'warning';
+    st === 'Delivered' ? 'success' : st === 'Overdue' ? 'error' : st === 'Scheduled' ? 'info' : 'warning';
 
   const renderItemRow = (p: {
     key: string;
@@ -1351,14 +1291,16 @@ export const DeliveryStatusView: React.FC = () => {
     date: string;
     dateLabel: string;
     onDate: (v: string) => void;
-    onDeliver: () => void;
-    onReopen: () => void;
-    canDeliver: boolean;
-    blockedReason?: string;
+    onDeliver: (note: string) => Promise<boolean>;
     icon: React.ComponentType<{ className?: string }>;
   }) => {
     const Icon = p.icon;
     const delivered = p.status === 'Delivered';
+    const note = noteDrafts[p.key] || '';
+    const noteOk = hasProgressNote(note);
+    const submit = async () => {
+      if (await p.onDeliver(note.trim())) clearNote(p.key);
+    };
     return (
       <div key={p.key} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -1382,25 +1324,24 @@ export const DeliveryStatusView: React.FC = () => {
             onChange={(e) => p.onDate(e.target.value)}
             className={`${inputCls} !h-8 !w-[148px] !px-2 font-mono !text-[12px]`}
           />
+          {(!delivered || role === 'admin') && (
+            <input
+              type="text"
+              aria-label={`Progress note for ${p.name}`}
+              placeholder="Progress note (required)"
+              value={note}
+              onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [p.key]: e.target.value }))}
+              className={`${inputCls} !h-8 !w-[190px] !px-2 !text-[12px]`}
+            />
+          )}
           {!delivered ? (
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={!p.canDeliver}
-              title={p.canDeliver ? undefined : p.blockedReason}
-              onClick={p.onDeliver}
-            >
+            <Button size="sm" variant="primary" disabled={!noteOk} onClick={submit}>
               Deliver
             </Button>
           ) : role === 'admin' ? (
-            <>
-              <Button size="sm" variant="soft" onClick={p.onDeliver}>
-                Correct date
-              </Button>
-              <Button size="sm" onClick={p.onReopen}>
-                Reopen
-              </Button>
-            </>
+            <Button size="sm" variant="soft" disabled={!noteOk} onClick={submit}>
+              Correct date
+            </Button>
           ) : (
             <StatusBadge tone="success">Confirmed · admin only</StatusBadge>
           )}
@@ -1445,8 +1386,6 @@ export const DeliveryStatusView: React.FC = () => {
               ];
               const done = itemStates.filter((s) => s === 'Delivered').length;
               const pct = itemStates.length ? Math.round((done / itemStates.length) * 100) : inv.deliveryStatus === 'Delivered' ? 100 : 0;
-              const deliverGate = canDeliverInvoiceProducts(inv, role, 'Delivered', inv.deliveryStatus);
-              const outGate = canDeliverInvoiceProducts(inv, role, 'Out for Delivery', inv.deliveryStatus);
               return (
                 <article key={inv.id} className="saas-card saas-card-float overflow-hidden">
                   <div className="px-5 py-4 flex flex-wrap items-start justify-between gap-4 border-b border-outline-variant">
@@ -1456,8 +1395,7 @@ export const DeliveryStatusView: React.FC = () => {
                           {inv.invoiceNo}
                         </button>
                         <CodeChip>{inv.showroomCode}</CodeChip>
-                        <ProductionStatusPill status={inv.productionStatus} />
-                        <DeliveryStatusPill status={inv.deliveryStatus} />
+                        <StatusBadge tone={delTone(inv.deliveryStatus)}>{inv.deliveryStatus}</StatusBadge>
                       </div>
                       <p className="text-[14px] font-semibold text-on-surface mt-1.5">{inv.customerName}</p>
                       <p className="text-[12.5px] text-on-surface-variant flex items-start gap-1.5 mt-0.5">
@@ -1474,11 +1412,9 @@ export const DeliveryStatusView: React.FC = () => {
 
                   {itemStates.length > 0 && (
                     <div className="px-5 pt-3 flex items-center gap-3">
-                      <div className="relative flex-1 h-1.5 rounded-full bg-surface-container-high">
-                        <div className="h-full rounded-full bg-success transition-all duration-700" style={{ width: `${pct}%` }} />
-                        <Truck aria-hidden="true" className="absolute -top-[18px] w-4 h-4 text-primary transition-all duration-700" style={{ left: `calc(${pct}% - ${(pct / 100) * 16}px)` }} />
+                      <div className="flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                        <div className="h-full rounded-full bg-success transition-all" style={{ width: `${pct}%` }} />
                       </div>
-                      <Home aria-hidden="true" className={`w-4 h-4 shrink-0 ${pct === 100 ? 'cf-lit text-success' : 'text-subtle'}`} />
                       <span className="text-[12px] text-on-surface-variant tabular-nums whitespace-nowrap">
                         {done} of {itemStates.length} delivered
                       </span>
@@ -1502,10 +1438,7 @@ export const DeliveryStatusView: React.FC = () => {
                           date: itemDate,
                           dateLabel: `Delivery date for ${form.productName}`,
                           onDate: (v) => setFormDateDrafts((prev) => ({ ...prev, [form.id]: v })),
-                          onDeliver: () => updateFormDelivery(inv.id, form.id, itemDate, 'Delivered'),
-                          onReopen: () => updateFormDelivery(inv.id, form.id, itemDate, 'Scheduled'),
-                          canDeliver: canDeliverInvoiceProducts(inv, role, 'Delivered', itemStatus).allowed,
-                          blockedReason: deliverGate.reason,
+                          onDeliver: (note) => updateFormDelivery(inv.id, form.id, itemDate, 'Delivered', note),
                         });
                       })}
                       {(inv.otherItems || []).map((item) => {
@@ -1527,24 +1460,14 @@ export const DeliveryStatusView: React.FC = () => {
                           date: itemDate,
                           dateLabel: `Delivery date for ${item.productName}`,
                           onDate: (v) => setOtherDateDrafts((prev) => ({ ...prev, [item.id]: v })),
-                          onDeliver: () => updateOtherItemDelivery(inv.id, item.id, itemDate, 'Delivered'),
-                          onReopen: () => updateOtherItemDelivery(inv.id, item.id, itemDate, 'Scheduled'),
-                          canDeliver: canDeliverInvoiceProducts(inv, role, 'Delivered', itemStatus).allowed,
-                          blockedReason: deliverGate.reason,
+                          onDeliver: (note) => updateOtherItemDelivery(inv.id, item.id, itemDate, 'Delivered', note),
                         });
                       })}
                     </div>
                   )}
 
                   <div className="px-5 py-3.5 bg-surface-container-low border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[12.5px] font-medium text-on-surface-variant">Whole invoice</p>
-                      {!deliverGate.allowed && (
-                        <StatusBadge tone="warning">
-                          Production {inv.productionStatus || 'Not Started'} · Factory Manager must complete production before delivery
-                        </StatusBadge>
-                      )}
-                    </div>
+                    <p className="text-[12.5px] font-medium text-on-surface-variant">Whole invoice</p>
                     <div className="flex items-center gap-2 flex-wrap">
                       <InvoiceDocumentButtons invoice={inv} kinds={['challan', 'warranty']} />
                       <input
@@ -1555,39 +1478,39 @@ export const DeliveryStatusView: React.FC = () => {
                         onChange={(e) => setDateDrafts((prev) => ({ ...prev, [inv.id]: e.target.value }))}
                         className={`${inputCls} !h-8 !w-[148px] !px-2 font-mono !text-[12px]`}
                       />
+                      {(inv.deliveryStatus !== 'Delivered' || role === 'admin') && (
+                        <input
+                          type="text"
+                          aria-label={`Progress note for ${inv.invoiceNo}`}
+                          placeholder="Progress note (required)"
+                          value={noteDrafts[inv.id] || ''}
+                          onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [inv.id]: e.target.value }))}
+                          className={`${inputCls} !h-8 !w-[210px] !px-2 !text-[12px]`}
+                        />
+                      )}
                       {inv.deliveryStatus !== 'Delivered' ? (
-                        <>
-                          {inv.deliveryStatus !== 'Out for Delivery' && (
-                            <Button
-                              size="sm"
-                              variant="soft"
-                              disabled={!outGate.allowed}
-                              title={outGate.allowed ? undefined : outGate.reason}
-                              onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Out for Delivery')}
-                            >
-                              Out for Delivery
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            icon={Truck}
-                            disabled={!deliverGate.allowed}
-                            title={deliverGate.allowed ? undefined : deliverGate.reason}
-                            onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}
-                          >
-                            Deliver all
-                          </Button>
-                        </>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          icon={Truck}
+                          disabled={!hasProgressNote(noteDrafts[inv.id])}
+                          onClick={async () => {
+                            if (await updateInvoiceDelivery(inv.id, chosenDate, 'Delivered', (noteDrafts[inv.id] || '').trim())) clearNote(inv.id);
+                          }}
+                        >
+                          Deliver all
+                        </Button>
                       ) : role === 'admin' ? (
-                        <>
-                          <Button size="sm" variant="soft" onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Delivered')}>
-                            Correct date
-                          </Button>
-                          <Button size="sm" onClick={() => updateInvoiceDelivery(inv.id, chosenDate, 'Scheduled')}>
-                            Reopen
-                          </Button>
-                        </>
+                        <Button
+                          size="sm"
+                          variant="soft"
+                          disabled={!hasProgressNote(noteDrafts[inv.id])}
+                          onClick={async () => {
+                            if (await updateInvoiceDelivery(inv.id, chosenDate, 'Delivered', (noteDrafts[inv.id] || '').trim())) clearNote(inv.id);
+                          }}
+                        >
+                          Correct date
+                        </Button>
                       ) : (
                         <StatusBadge tone="success">Locked · admin correction only</StatusBadge>
                       )}
@@ -1610,7 +1533,7 @@ export const DeliveryStatusView: React.FC = () => {
 /* 7. ACTIVITY HISTORY VIEW (Admin)                                           */
 /* ────────────────────────────────────────────────────────────────────────── */
 export const ActivityHistoryView: React.FC = () => {
-  const { activities, showrooms, notifications, markAlertsRead, unreadAlertCount } = useApp();
+  const { activities, showrooms } = useApp();
   const [showroomFilter, setShowroomFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
 
@@ -1647,38 +1570,6 @@ export const ActivityHistoryView: React.FC = () => {
   return (
     <AppShell headerContent={<HeaderBar title="Activity" subtitle="Audit trail of invoices, forms, payments and warranty reviews" />}>
       <PageContainer>
-        {notifications.length > 0 && (
-          <Card padded={false}>
-            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-outline-variant">
-              <div>
-                <h3 className="text-[14px] font-semibold text-on-surface">Admin alerts</h3>
-                <p className="text-[12px] text-on-surface-variant">Deleted documents, staff and showrooms, and attendance flags · {unreadAlertCount} unread</p>
-              </div>
-              {unreadAlertCount > 0 && (
-                <Button size="sm" onClick={() => void markAlertsRead()}>
-                  Mark all read
-                </Button>
-              )}
-            </div>
-            <ul className="divide-y divide-outline-variant max-h-[320px] overflow-y-auto">
-              {notifications.slice(0, 40).map((n) => (
-                <li key={n.id} className="px-5 py-3 flex items-start gap-3 text-[13px]">
-                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.isRead ? 'bg-outline-variant' : 'bg-error'}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className={`${n.isRead ? 'font-medium' : 'font-semibold'} text-on-surface`}>{n.title}</p>
-                    <p className="text-[12.5px] text-on-surface-variant">{n.message}</p>
-                    <p className="text-[11.5px] text-subtle mt-0.5">{n.createdAt.slice(0, 16).replace('T', ' ')}{n.showroomCode ? ` · ${n.showroomCode}` : ''}</p>
-                  </div>
-                  {!n.isRead && (
-                    <Button size="sm" variant="soft" onClick={() => void markAlertsRead([n.id])}>
-                      Read
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
         <div className="flex flex-wrap items-center gap-2.5">
           <SelectField wrapperClassName="w-full sm:w-56" aria-label="Filter activity by showroom" value={showroomFilter} onChange={(e) => setShowroomFilter(e.target.value)}>
             <option value="ALL">All showrooms</option>
@@ -1745,7 +1636,7 @@ export const ActivityHistoryView: React.FC = () => {
 /* 8. COMPANY SETTINGS VIEW (Admin)                                           */
 /* ────────────────────────────────────────────────────────────────────────── */
 export const CompanySettingsView: React.FC = () => {
-  const { settings, updateSettings } = useApp();
+  const { settings, updateSettings, resetDemoData } = useApp();
   const [form, setForm] = useState(settings);
   useEffect(() => {
     setForm(settings);
@@ -1756,12 +1647,14 @@ export const CompanySettingsView: React.FC = () => {
     await updateSettings(form);
   };
 
+  const [confirmReset, setConfirmReset] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(settings);
   const sections = [
     { id: 'identity', label: 'Company identity', icon: Settings },
     { id: 'tax', label: 'Tax and terms', icon: FileText },
     { id: 'contact', label: 'Head office', icon: Phone },
     { id: 'warranty', label: 'Warranty note', icon: ShieldCheck },
+    { id: 'data', label: 'Sample data', icon: RotateCcw },
   ];
   const jump = (id: string) => document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -1815,7 +1708,7 @@ export const CompanySettingsView: React.FC = () => {
                 <CardHeader title="Tax and terms" hint="Defaults applied to new invoices" icon={FileText} />
                 <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field label="Default VAT rate (%)">
-                    <NumberInput step="0.5" value={form.defaultVatRate} onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) || 0 })} className={`${inputCls} font-mono`} />
+                    <input type="number" step="0.5" value={form.defaultVatRate} onChange={(e) => setForm({ ...form, defaultVatRate: Number(e.target.value) || 0 })} className={`${inputCls} font-mono`} />
                   </Field>
                   <Field label="Terms version tag">
                     <input type="text" value={form.termsVersion} onChange={(e) => setForm({ ...form, termsVersion: e.target.value })} className={`${inputCls} font-mono`} />
@@ -1853,10 +1746,36 @@ export const CompanySettingsView: React.FC = () => {
                 </Button>
               </div>
             </form>
+
+            <Card padded={false}>
+              <div id="settings-data" className="scroll-mt-24" />
+              <CardHeader title="Sample data" hint="Reset the workspace to the built-in sample records" icon={RotateCcw} />
+              <div className="p-5 flex flex-wrap items-center justify-between gap-4">
+                <p className="text-[13px] text-on-surface-variant max-w-md">
+                  Restores demo invoices, customers and warranty records. Use this only on a test workspace.
+                </p>
+                <Button variant="danger" icon={RotateCcw} onClick={() => setConfirmReset(true)}>
+                  Restore sample data
+                </Button>
+              </div>
+            </Card>
           </div>
         </div>
       </PageContainer>
 
+      {confirmReset && (
+        <ConfirmDialog
+          tone="danger"
+          title="Restore sample data?"
+          message="This replaces the current workspace records with the built-in sample data. This can't be undone."
+          confirmLabel="Restore sample data"
+          onCancel={() => setConfirmReset(false)}
+          onConfirm={() => {
+            setConfirmReset(false);
+            resetDemoData();
+          }}
+        />
+      )}
     </AppShell>
   );
 };
