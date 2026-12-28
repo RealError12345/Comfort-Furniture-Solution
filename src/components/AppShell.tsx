@@ -1,7 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-
-// Preserves sidebar scroll across view switches because each page mounts <AppShell>.
-let persistedNavScrollTop = 0;
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -10,13 +7,10 @@ import {
   Bell,
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
   CreditCard,
-  Factory,
   FilePlus2,
   FileText,
   FolderOpen,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -33,7 +27,6 @@ import {
   UsersRound,
   Wallet,
   X,
-  CalendarCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT } from '../data/seedData';
@@ -65,8 +58,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Overview',
     items: [
       { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { id: 'daily-notices', label: 'Daily Notices', icon: ClipboardList },
-      { id: 'production-overview', label: 'Production Overview', icon: Factory, adminOnly: true },
+      { id: 'notices', label: 'Notices', icon: Bell, adminOnly: true },
     ],
   },
   {
@@ -84,7 +76,6 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'deliveries', label: 'Deliveries', icon: Truck },
       { id: 'payments', label: 'Payments', icon: CreditCard },
       { id: 'documents', label: 'Documents', icon: FolderOpen },
-      { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
     ],
   },
   {
@@ -116,11 +107,6 @@ interface AppNotification {
   action: () => void;
 }
 
-// Messages that report a problem get a warning icon instead of the green tick.
-import { NavGlide, Celebration, FlyToInvoice, CardGrow } from './Motion';
-const TOAST_ERROR_RE =
-  /^(please|permission denied|could not|couldn't|cannot|can't|unable|failed|error|invalid|no |not |you can only|only |enter |select |choose |.*\b(is required|are required|required before|must be|not allowed|denied|failed|wrong|incorrect|already exists|too many)\b)/i;
-
 export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) => {
   const {
     role,
@@ -142,11 +128,6 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     isRefreshing,
     dataError,
     refreshWorkspaceData,
-    notifications: adminAlerts,
-    unreadAlertCount,
-    markAlertsRead,
-    isDemoMode,
-    resetDemoSandbox,
   } = useApp();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -175,13 +156,6 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   const [notifOpen, setNotifOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const notifContainerRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
-
-  useLayoutEffect(() => {
-    if (navRef.current) {
-      navRef.current.scrollTop = persistedNavScrollTop;
-    }
-  }, [activeSection, sidebarCollapsed, role]);
 
   const closeNotif = useCallback(() => setNotifOpen(false), []);
   useOutsideClick(notifContainerRef, notifOpen, closeNotif);
@@ -199,32 +173,19 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   }, [mobileOpen, notifOpen]);
 
   const visibleGroups = useMemo(() => {
-    if (role === 'factory_manager') {
-      return [
-        {
-          label: 'Factory Production',
-          items: [{ id: 'dashboard' as NavSection, label: 'Production Board', icon: Factory }],
-        },
-      ];
-    }
     return NAV_GROUPS.filter((g) => !g.adminOnly || role === 'admin').map((g) => ({
       ...g,
       items: g.items
         .filter((i) => !i.adminOnly || role === 'admin')
-        .filter((i) => !(role === 'demo' && (i.id === 'documents' || i.id === 'attendance')))
         .map((i) =>
-          i.id === 'invoices' && (role === 'staff' || role === 'demo')
-            ? { ...i, label: role === 'demo' ? 'Practice Invoices' : 'Showroom Invoices' }
+          i.id === 'invoices' && role === 'staff'
+            ? { ...i, label: 'Showroom Invoices' }
             : i
         ),
     }));
   }, [role]);
 
   const notifications = useMemo<AppNotification[]>(() => {
-    if (role === 'factory_manager' || role === 'demo') {
-      return [];
-    }
-
     const scopedInvoices =
       role === 'admin'
         ? invoices
@@ -237,7 +198,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     const list: AppNotification[] = [];
 
     scopedInvoices
-      .filter((inv) => inv.status === 'Finalized' && !inv.voided && inv.deliveryStatus === 'Overdue')
+      .filter((inv) => inv.deliveryStatus === 'Overdue')
       .forEach((inv) => {
         list.push({
           id: `overdue-${inv.id}`,
@@ -287,31 +248,8 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         });
       });
 
-    if (role === 'admin' || role === 'staff') {
-      adminAlerts
-        .filter((a) => !a.isRead)
-        .slice(0, 10)
-        .forEach((a) => {
-          list.unshift({
-            id: `alert-${a.id}`,
-            title: a.title,
-            detail: a.message,
-            tone: a.eventType === 'production_updated' ? 'info' : 'error',
-            action: () => {
-              void markAlertsRead([a.id]);
-              setNotifOpen(false);
-              if (a.entityType === 'invoice' && a.entityId) {
-                openInvoiceDetail(a.entityId);
-              } else if (role === 'admin') {
-                setActiveSection(a.eventType === 'daily_summary' ? 'production-overview' : 'activity');
-              }
-            },
-          });
-        });
-    }
-
     return list;
-  }, [role, invoices, warranties, adminAlerts, activeShowroom.code, openInvoiceDetail, openWarrantyClaim, setActiveSection, markAlertsRead]);
+  }, [role, invoices, warranties, activeShowroom.code, openInvoiceDetail, openWarrantyClaim]);
 
   const isItemActive = (itemId: NavSection) => {
     if (activeSection === itemId) return true;
@@ -340,7 +278,6 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   const handleSignOut = () => {
     if (signingOut) return;
     requestSafeNavigation('Sign Out', () => {
-      persistedNavScrollTop = 0;
       setSigningOut(true);
       void signOut()
         .then((result) => {
@@ -351,23 +288,12 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
   };
 
   // Verified identity shown in the sidebar (never selectable by the user)
-  const displayName =
-    role === 'admin' || role === 'factory_manager'
-      ? authUser?.name || (role === 'factory_manager' ? 'Factory Manager' : 'Central Admin')
-      : activeStaff.name;
+  const displayName = role === 'admin' ? authUser?.name || 'Central Admin' : activeStaff.name;
   const displayInitials =
-    role === 'admin' || role === 'factory_manager'
-      ? authUser?.initials || (role === 'factory_manager' ? 'FM' : 'CA')
-      : activeStaff.initials;
+    role === 'admin' ? authUser?.initials || 'CA' : activeStaff.initials;
 
   const roleLine =
-    role === 'admin'
-      ? 'Central Admin'
-      : role === 'factory_manager'
-      ? 'Factory Manager · All Branches'
-      : role === 'demo'
-      ? 'Practice Sandbox · Demo'
-      : `${activeStaff.roleTitle} · ${activeShowroom.code}`;
+    role === 'admin' ? 'Central Admin' : `${activeStaff.roleTitle} · ${activeShowroom.code}`;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background text-on-surface">
@@ -437,51 +363,32 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[11px] text-on-surface-variant leading-tight">
-                  {role === 'admin' || role === 'factory_manager'
-                    ? 'Scope'
-                    : role === 'demo'
-                    ? 'Practice Sandbox'
-                    : 'Active showroom'}
+                  {role === 'admin' ? 'Viewing' : 'Active showroom'}
                 </span>
                 <span className="block text-[13px] font-semibold text-on-surface truncate leading-snug">
-                  {role === 'admin' || role === 'factory_manager'
-                    ? 'All showrooms'
-                    : activeShowroom.name}
+                  {role === 'admin' ? 'All showrooms' : activeShowroom.name}
                 </span>
               </span>
               <span className="px-1.5 py-0.5 rounded-md bg-primary-container text-primary font-mono text-[10.5px] font-semibold">
-                {role === 'admin' || role === 'factory_manager'
-                  ? 'ALL'
-                  : role === 'demo'
-                  ? 'DEMO'
-                  : activeShowroom.code}
+                {role === 'admin' ? 'ALL' : activeShowroom.code}
               </span>
             </div>
           ) : (
             <div
-              onMouseEnter={showTip(role === 'admin' || role === 'factory_manager' ? 'All showrooms' : activeShowroom.name)}
+              onMouseEnter={showTip(role === 'admin' ? 'All showrooms' : activeShowroom.name)}
               onMouseLeave={hideTip}
               className="mx-auto w-11 py-2 rounded-xl border border-outline-variant bg-surface text-center text-[10.5px] font-mono font-semibold text-primary shadow-[var(--shadow-sm)]"
             >
-              {role === 'admin' || role === 'factory_manager'
-                ? 'ALL'
-                : role === 'demo'
-                ? 'DEMO'
-                : activeShowroom.code}
+              {role === 'admin' ? 'ALL' : activeShowroom.code}
             </div>
           )}
         </div>
 
         {/* Navigation */}
         <nav
-          ref={navRef}
-          onScroll={(e) => {
-            persistedNavScrollTop = e.currentTarget.scrollTop;
-          }}
           aria-label={role === 'admin' ? 'Admin Navigation' : 'Staff Navigation'}
-          className="relative flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-5"
+          className="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-5"
         >
-          <NavGlide />
           {visibleGroups.map((group) => (
             <div key={group.label}>
               {!sidebarCollapsed ? (
@@ -512,6 +419,14 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
                           : 'text-tertiary hover:text-on-surface hover:bg-surface-container font-medium'
                       }`}
                     >
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute top-2 bottom-2 w-[3px] rounded-full bg-primary ${
+                            sidebarCollapsed ? 'left-0 lg:-left-3' : '-left-3'
+                          }`}
+                        />
+                      )}
                       <Icon
                         className={`w-[18px] h-[18px] shrink-0 transition-colors ${
                           active ? 'text-primary' : 'text-subtle group-hover:text-on-surface-variant'
@@ -520,11 +435,6 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
                       <span className={`text-[13px] truncate flex-1 text-left ${sidebarCollapsed ? 'lg:hidden' : ''}`}>
                         {item.label}
                       </span>
-                      {item.id === 'activity' && role === 'admin' && unreadAlertCount > 0 && (
-                        <span className={`min-w-[18px] h-[18px] px-1 rounded-full bg-error text-on-error text-[10.5px] font-semibold flex items-center justify-center ${sidebarCollapsed ? 'lg:absolute lg:top-0.5 lg:right-0.5' : ''}`}>
-                          {unreadAlertCount}
-                        </span>
-                      )}
                     </button>
                   );
                 })}
@@ -601,23 +511,8 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
 
       {/* Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {isDemoMode && (
-          <div className="bg-amber-500/15 border-b border-amber-500/35 px-4 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-amber-900 dark:text-amber-200 no-print">
-            <span className="inline-flex items-center gap-2 font-semibold">
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              PRACTICE / TRAINING SANDBOX — Demo records are completely isolated and never affect live showroom sales or balances.
-            </span>
-            <button
-              type="button"
-              onClick={() => void resetDemoSandbox()}
-              className="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11.5px] font-semibold hover:bg-amber-700 transition-colors"
-            >
-              Reset Practice Data
-            </button>
-          </div>
-        )}
-        <header className="sticky top-0 z-20 bg-[var(--header-bg)] backdrop-blur-xl border-b border-outline-variant px-4 lg:px-8 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2 no-print">
-          <div className="flex items-center gap-3 flex-1 basis-[16rem] min-w-0">
+        <header className="sticky top-0 z-20 bg-[var(--header-bg)] backdrop-blur-xl border-b border-outline-variant px-4 lg:px-8 py-3 flex items-center justify-between gap-3 no-print">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -629,7 +524,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
             <div className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-2.5">{headerContent}</div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 ml-auto">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => void refreshWorkspaceData()}
@@ -666,20 +561,9 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
                         {role === 'admin' ? 'Across all showrooms' : `Scoped to ${activeShowroom.name}`}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {adminAlerts.some((a) => !a.isRead) && (
-                        <button
-                          type="button"
-                          onClick={() => void markAlertsRead()}
-                          className="text-[11.5px] font-semibold text-primary hover:underline"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                      <span className="text-[11.5px] font-semibold text-primary bg-primary-container px-2 py-0.5 rounded-full tabular-nums">
-                        {notifications.length} active
-                      </span>
-                    </div>
+                    <span className="text-[11.5px] font-semibold text-primary bg-primary-container px-2 py-0.5 rounded-full tabular-nums">
+                      {notifications.length} active
+                    </span>
                   </div>
                   <div className="max-h-[360px] overflow-y-auto divide-y divide-outline-variant">
                     {notifications.length === 0 ? (
@@ -722,19 +606,12 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
           </div>
         </header>
 
-        <Celebration message={toastMessage} />
-        <FlyToInvoice />
-        <CardGrow />
         {toastMessage && (
           <div
             role="status"
             className="cf-pop fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-inverse-surface text-on-solid text-[13px] font-medium shadow-[var(--shadow-lg)] border border-inverse-border flex items-center gap-2.5 no-print max-w-[calc(100vw-2rem)]"
           >
-            {TOAST_ERROR_RE.test(toastMessage) ? (
-              <AlertTriangle className="w-4 h-4 text-error shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-            )}
+            <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
