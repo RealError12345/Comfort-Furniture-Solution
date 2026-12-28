@@ -11,6 +11,7 @@ import { LoginPreviewScreen } from './components/LoginPreviewScreen';
 import { openDocumentPreview, withPlannedAdvance } from './components/documents/documentStore';
 import { AppProvider, canAccessShowroomInvoice, useApp } from './context/AppContext';
 import { hasOtherItemSoAttachments } from './utils/formSpecSummary';
+import { getEffectiveReferencePhotos } from './utils/referencePhotos';
 import { validateBangladeshiPhone } from './utils/phone';
 
 const DocumentPreviewHost = lazy(() =>
@@ -165,7 +166,7 @@ const PrintOverlay: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label={titleLabel}
-      className="fixed inset-0 z-50 bg-scrim/70 backdrop-blur-[2px] overflow-y-auto print:static print:bg-white print:overflow-visible"
+      className="print-overlay-root fixed inset-0 z-50 bg-scrim/70 backdrop-blur-[2px] overflow-y-auto print:static print:bg-white print:backdrop-blur-none print:overflow-visible"
     >
       {/* Toolbar */}
       <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur-md border-b border-outline-variant px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 no-print shadow-[var(--shadow-sm)]">
@@ -183,9 +184,19 @@ const PrintOverlay: React.FC = () => {
                 : printModal.type === 'a4-financial'
                 ? 'Financial A4 sheet only (excludes order forms and Terms & Conditions)'
                 : (() => {
-                    const otherSoCount = (invoice.otherItems || []).filter(hasOtherItemSoAttachments).length;
-                    const formPages = invoice.forms.length + otherSoCount;
-                    return `Complete ${2 + formPages}-page A4 package (Financial + ${formPages} Form${formPages === 1 ? '' : 's'} + 1 Terms & Conditions)`;
+                    const otherWithSo = (invoice.otherItems || []).filter(hasOtherItemSoAttachments);
+                    const formPages = invoice.forms.length + otherWithSo.length;
+                    const photoSheetCount =
+                      invoice.forms.reduce(
+                        (s, f) => s + Math.ceil(getEffectiveReferencePhotos(f).filter((p) => Boolean(p.dataUrl)).length / 2),
+                        0
+                      ) +
+                      otherWithSo.reduce(
+                        (s, o) => s + Math.ceil(getEffectiveReferencePhotos(o).filter((p) => Boolean(p.dataUrl)).length / 2),
+                        0
+                      );
+                    const totalCount = 2 + formPages + photoSheetCount;
+                    return `Complete ${totalCount}-page A4 package (Financial + ${formPages} Form${formPages === 1 ? '' : 's'}${photoSheetCount > 0 ? ` + ${photoSheetCount} Photo Sheet${photoSheetCount === 1 ? '' : 's'}` : ''} + 1 Terms & Conditions)`;
                   })()}
             </p>
           </div>

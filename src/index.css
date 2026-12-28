@@ -427,23 +427,65 @@
     size: A4;
     margin: 10mm;
   }
+  html,
+  body,
+  html[data-theme="dark"],
+  [data-theme="dark"],
+  [data-theme="light"] {
+    color-scheme: light !important;
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    color: #1D1912 !important;
+    --background: #FFFFFF !important;
+    --surface: #FFFFFF !important;
+    --surface-lowest: #FFFFFF !important;
+    --surface-low: #FBF7EE !important;
+    --surface-container: #F2EADC !important;
+    --surface-high: #E8DEC9 !important;
+    --on-surface: #1C1710 !important;
+    --on-surface-variant: #645A4A !important;
+    --outline: #D9CEB8 !important;
+    --outline-variant: #E7DEC9 !important;
+    --primary: #8A5A2B !important;
+    --secondary: #94702F !important;
+    --scrim: transparent !important;
+  }
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-  body {
-    background: #FFFFFF !important;
-  }
   .no-print {
     display: none !important;
+  }
+  .print-overlay-root {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  .print-paper {
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
   }
   .a4-page {
     border: none !important;
     box-shadow: none !important;
-    margin: 0 auto !important;
+    background: #FFFFFF !important;
+    background-color: #FFFFFF !important;
+    margin: 0 !important;
     padding: 0 !important;
     width: 100% !important;
-    max-width: 190mm !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
     break-after: page;
     page-break-after: always;
   }
@@ -457,6 +499,7 @@
   }
   .thermal-strip {
     border: none !important;
+    background: #FFFFFF !important;
     width: 80mm !important;
     max-width: 80mm !important;
     margin: 0 auto !important;
@@ -489,9 +532,13 @@ tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 4%, transpa
   body.printing-document .document-print-root { display: block !important; }
   .document-print-root .doc-paper {
     width: 100% !important;
+    max-width: 100% !important;
     min-height: 0 !important;
     padding: 0 !important;
+    background: #FFFFFF !important;
     box-shadow: none !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
   }
   .document-print-root .doc-paper--a5 { max-width: 138mm; }
 }
