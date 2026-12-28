@@ -887,12 +887,18 @@ BEGIN
     RAISE EXCEPTION 'Permission denied for this showroom invoice.';
   END IF;
 
+  v_old_status := v_item.delivery_status;
+  v_old_delivery_date := v_item.actual_delivery_date;
+
+  IF p_status IN ('Out for Delivery', 'Delivered')
+     AND COALESCE(v_inv.production_status, 'Not Started') <> 'Completed'
+     AND NOT (public.is_admin() AND v_old_status = 'Delivered' AND p_status = 'Delivered') THEN
+    RAISE EXCEPTION 'Products cannot be marked % until Factory Manager sets production status to Completed.', p_status;
+  END IF;
+
   IF v_inv.status = 'Finalized' AND v_reason IS NULL THEN
     RAISE EXCEPTION 'A non-empty reason is required to update delivery on a finalized invoice.';
   END IF;
-
-  v_old_status := v_item.delivery_status;
-  v_old_delivery_date := v_item.actual_delivery_date;
 
   PERFORM set_config('cfs.in_rpc', '1', true);
   PERFORM set_config('cfs.edit_reason', COALESCE(v_reason, 'Draft delivery update'), true);
@@ -1020,12 +1026,18 @@ BEGIN
   IF NOT public.is_admin() AND v_inv.showroom_id <> public.current_showroom_id() THEN
     RAISE EXCEPTION 'Permission denied for this showroom invoice.';
   END IF;
+  v_old_status := v_inv.delivery_status;
+  v_old_delivery_date := v_inv.actual_delivery_date;
+
+  IF p_status IN ('Out for Delivery', 'Delivered')
+     AND COALESCE(v_inv.production_status, 'Not Started') <> 'Completed'
+     AND NOT (public.is_admin() AND v_old_status = 'Delivered' AND p_status = 'Delivered') THEN
+    RAISE EXCEPTION 'Products cannot be marked % until Factory Manager sets production status to Completed.', p_status;
+  END IF;
+
   IF v_inv.status = 'Finalized' AND v_reason IS NULL THEN
     RAISE EXCEPTION 'A non-empty reason is required to update delivery on a finalized invoice.';
   END IF;
-
-  v_old_status := v_inv.delivery_status;
-  v_old_delivery_date := v_inv.actual_delivery_date;
 
   PERFORM set_config('cfs.in_rpc', '1', true);
   PERFORM set_config('cfs.edit_reason', COALESCE(v_reason, 'Draft bulk delivery update'), true);
