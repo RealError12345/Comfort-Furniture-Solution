@@ -1,3 +1,4 @@
+import { fetchAll } from './fetchAll';
 import { supabase } from '../lib/supabase';
 import {
   ActivityEvent,
@@ -66,13 +67,13 @@ export async function loadDemoWorkspaceDataset(ownerId: string, staffName: strin
   ] = await Promise.all([
     supabase.from('showrooms').select('*').order('code', { ascending: true }),
     supabase.from('company_settings').select('*').eq('id', 1).maybeSingle(),
-    supabase.from('product_templates').select('*').eq('is_active', true).order('name', { ascending: true }),
-    supabase.from('demo_customers').select('*').order('created_at', { ascending: false }),
-    supabase.from('demo_invoices').select('*').order('created_at', { ascending: false }),
-    supabase.from('demo_invoice_items').select('*').order('sort_order', { ascending: true }),
-    supabase.from('demo_bed_order_forms').select('*'),
-    supabase.from('demo_sofa_order_forms').select('*'),
-    supabase.from('demo_invoice_payments').select('*').order('payment_date', { ascending: false }),
+    fetchAll(() => supabase.from('product_templates').select('*').eq('is_active', true).order('name', { ascending: true })),
+    fetchAll(() => supabase.from('demo_customers').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('demo_invoices').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('demo_invoice_items').select('*').order('sort_order', { ascending: true })),
+    fetchAll(() => supabase.from('demo_bed_order_forms').select('*'), { tieBreaker: 'invoice_item_id' }),
+    fetchAll(() => supabase.from('demo_sofa_order_forms').select('*'), { tieBreaker: 'invoice_item_id' }),
+    fetchAll(() => supabase.from('demo_invoice_payments').select('*').order('payment_date', { ascending: false })),
     supabase.from('demo_sequences').select('next_invoice_seq').eq('owner_user_id', ownerId).maybeSingle(),
     supabase.from('demo_activity_logs').select('*').order('created_at', { ascending: false }).limit(50),
   ]);

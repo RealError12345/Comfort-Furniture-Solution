@@ -1,3 +1,4 @@
+import { fetchAll } from './fetchAll';
 import { getNativePosition, isNativeApp } from '../utils/native';
 import { supabase } from '../lib/supabase';
 import {
@@ -111,8 +112,8 @@ export async function loadPhase2Dataset(role: UserRole): Promise<Phase2Dataset> 
     return { ready: false, attendance: [], documents: [], deletedKeys: [], notifications: [] };
   }
   const [attRes, docRes, notRes, keysRes] = await Promise.all([
-    supabase.from('attendance_records').select('*').gte('work_date', monthStartIso(13)).order('work_date', { ascending: false }),
-    supabase.from('generated_documents').select('*').order('created_at', { ascending: false }).limit(3000),
+    fetchAll(() => supabase.from('attendance_records').select('*').gte('work_date', monthStartIso(13)).order('work_date', { ascending: false })),
+    fetchAll(() => supabase.from('generated_documents').select('*').order('created_at', { ascending: false }), { max: 3000 }),
     supabase.from('admin_notifications').select('*').order('created_at', { ascending: false }).limit(150),
     supabase.rpc('list_deleted_document_keys'),
   ]);

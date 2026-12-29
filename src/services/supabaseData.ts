@@ -1,3 +1,4 @@
+import { fetchAll } from './fetchAll';
 import { supabase } from '../lib/supabase';
 import {
   ActivityEvent,
@@ -295,27 +296,27 @@ export async function loadWorkspaceDataset(role: UserRole): Promise<WorkspaceDat
   ] = await Promise.all([
     supabase.from('showrooms').select('*').order('code', { ascending: true }),
     supabase.from('showroom_sequences').select('*'),
-    supabase.from('staff_profiles').select('*').order('full_name', { ascending: true }),
+    fetchAll(() => supabase.from('staff_profiles').select('*').order('full_name', { ascending: true })),
     supabase.from('company_settings').select('*').eq('id', 1).maybeSingle(),
-    supabase.from('product_templates').select('*').eq('is_active', true).order('name', { ascending: true }),
-    supabase.from('customers').select('*').order('created_at', { ascending: false }),
-    supabase.from('invoices').select('*').order('created_at', { ascending: false }),
-    supabase.from('invoice_items').select('*').order('sort_order', { ascending: true }),
-    supabase.from('bed_order_forms').select('*'),
-    supabase.from('sofa_order_forms').select('*'),
-    supabase.from('invoice_payments').select('*').order('payment_date', { ascending: false }).order('created_at', { ascending: false }),
-    supabase.from('warranties').select('*').order('created_at', { ascending: false }),
-    supabase.from('warranty_complaints').select('*').order('created_at', { ascending: false }),
-    supabase.from('warranty_complaint_logs').select('*').order('created_at', { ascending: false }),
-    supabase.from('service_charges').select('*').order('created_at', { ascending: false }),
-    supabase.from('service_charge_payments').select('*').order('payment_date', { ascending: false }).order('created_at', { ascending: false }),
+    fetchAll(() => supabase.from('product_templates').select('*').eq('is_active', true).order('name', { ascending: true })),
+    fetchAll(() => supabase.from('customers').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('invoices').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('invoice_items').select('*').order('sort_order', { ascending: true })),
+    fetchAll(() => supabase.from('bed_order_forms').select('*'), { tieBreaker: 'invoice_item_id' }),
+    fetchAll(() => supabase.from('sofa_order_forms').select('*'), { tieBreaker: 'invoice_item_id' }),
+    fetchAll(() => supabase.from('invoice_payments').select('*').order('payment_date', { ascending: false }).order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('warranties').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('warranty_complaints').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('warranty_complaint_logs').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('service_charges').select('*').order('created_at', { ascending: false })),
+    fetchAll(() => supabase.from('service_charge_payments').select('*').order('payment_date', { ascending: false }).order('created_at', { ascending: false })),
     role === 'admin'
       ? supabase.from('invoice_revisions').select('*').order('revision_date', { ascending: false })
       : Promise.resolve({ data: [] as DbInvoiceRevisionRow[], error: null }),
     role === 'admin'
       ? supabase.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(100)
       : Promise.resolve({ data: [] as DbActivityLogRow[], error: null }),
-    supabase.from('production_status_logs').select('*').order('created_at', { ascending: false }),
+    fetchAll(() => supabase.from('production_status_logs').select('*').order('created_at', { ascending: false })),
   ]);
 
   const criticalErrors = [
