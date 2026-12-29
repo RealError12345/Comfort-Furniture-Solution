@@ -1,13 +1,23 @@
+import { CountUp } from '../components/Motion';
 import React, { useEffect, useMemo, useState } from 'react';
+import { NumberInput } from '../components/NumberInput';
 import { AlertTriangle, ArrowLeft, Ban, BedDouble, CheckCircle2, CreditCard, Edit3, FileText, History, Lock, Package, Printer, Receipt, ShieldCheck, Sofa, Trash2, Truck, UserCheck, X } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
+import { EditablePaymentRow } from '../components/EditablePaymentRow';
+import {
+  DeliveryStatusPill,
+  ProductionProgressTrack,
+  ProductionStatusPill,
+} from '../components/ProductionTracker';
 import { InvoiceDocumentButtons } from '../components/documents/InvoiceDocumentButtons';
-import { openDocumentPreview } from '../components/documents/documentStore';
+import { openDocumentPreview, setPlannedAdvance } from '../components/documents/documentStore';
 import { Avatar, Button, Card, CardHeader, DetailList, HeaderBar, PageContainer, SelectField, StatusBadge } from '../components/ui';
 import { canAccessShowroomInvoice, useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatBDT, formatShortDate, getLocalTodayIso } from '../data/seedData';
 import { canPerformPermission } from '../services/authContract';
 import { Invoice, PaymentStage } from '../types';
+import { hasOtherItemSoAttachments } from '../utils/formSpecSummary';
+import { canDeliverInvoiceProducts } from '../utils/productionStatus';
 import {
   computeOtherProductItemTotal,
   formatInvoiceItemsSummary,
@@ -16,25 +26,8 @@ import {
   getEffectiveWarrantyMonths,
 } from '../utils/otherProducts';
 import { validateBangladeshiPhone } from '../utils/phone';
-import { hasProgressNote } from '../utils/deliveryRules';
 
 type Step2Tab = 'payments' | 'delivery' | 'revisions';
-
-/** Status choices. Once Delivered, only "Delivered" is offered: it can never go back. */
-const DeliveryStatusOptions: React.FC<{ current?: Invoice['deliveryStatus']; allItems?: boolean }> = ({
-  current,
-  allItems,
-}) =>
-  current === 'Delivered' ? (
-    <option value="Delivered">{allItems ? 'All Items Delivered (Completed)' : 'Delivered (Completed)'}</option>
-  ) : (
-    <>
-      <option value="Pending">Not Started (Pending)</option>
-      <option value="Scheduled">In Progress (Scheduled)</option>
-      <option value="Delivered">{allItems ? 'All Items Delivered (Completed)' : 'Delivered (Completed)'}</option>
-      <option value="Overdue">Overdue</option>
-    </>
-  );
 
 export const InvoiceDetailView: React.FC = () => {
   const {
@@ -48,6 +41,7 @@ export const InvoiceDetailView: React.FC = () => {
     openInvoiceDraft,
     openCustomerProfile,
     setPrintModal,
+    saveInvoice,
     addPaymentToInvoice,
     updateInvoiceDelivery,
     updateFormDelivery,
@@ -56,6 +50,7 @@ export const InvoiceDetailView: React.FC = () => {
     voidInvoice,
     deleteDraftInvoice,
     showToast,
+    updateProductionStatus,
   } = useApp();
 
   // Step 2 (Payments, Delivery & Revisions) is ALWAYS the primary active workspace on entry
@@ -98,17 +93,26 @@ export const InvoiceDetailView: React.FC = () => {
   const [revPaymentNotes, setRevPaymentNotes] = useState<string>('');
   const [revReason, setRevReason] = useState<string>('');
 
+  // Draft advance payment edit state
+  const [draftAdvAmount, setDraftAdvAmount] = useState<string>('');
+  const [draftAdvMethod, setDraftAdvMethod] = useState<string>('Bank Transfer (BEFTN / NPSB)');
+  const [savingDraftAdv, setSavingDraftAdv] = useState<boolean>(false);
+
   // Admin void/delete confirmation
   const [voidModalOpen, setVoidModalOpen] = useState(false);
   const [voidReasonInput, setVoidReasonInput] = useState('');
   const [confirmDeleteDraft, setConfirmDeleteDraft] = useState(false);
+  const [prodModalOpen, setProdModalOpen] = useState(false);
+  const [nextProdStatus, setNextProdStatus] = useState<'Not Started' | 'In Progress' | 'Completed'>('In Progress');
+  const [prodNoteInput, setProdNoteInput] = useState('');
+  const [savingProd, setSavingProd] = useState(false);
 
   useEffect(() => {
     if (!invoice) return;
     setExpectedDeliveryInput(invoice.expectedDeliveryDate || getLocalTodayIso(7));
     setDeliveryDateInput(invoice.actualDeliveryDate || invoice.expectedDeliveryDate || getLocalTodayIso());
     setDeliveryStatusInput(invoice.deliveryStatus || 'Scheduled');
-    setDeliveryNotesInput('');
+    setDeliveryNotesInput(invoice.deliveryNotes || '');
 
     const nextFormStates: Record<
       string,
@@ -118,14 +122,14 @@ export const InvoiceDetailView: React.FC = () => {
       nextFormStates[f.id] = {
         status: f.deliveryStatus || invoice.deliveryStatus || 'Scheduled',
         date: f.actualDeliveryDate || invoice.expectedDeliveryDate || getLocalTodayIso(),
-        note: '',
+        note: f.deliveryNote || '',
       };
     });
     (invoice.otherItems || []).forEach((item) => {
       nextFormStates[item.id] = {
         status: item.deliveryStatus || invoice.deliveryStatus || 'Scheduled',
         date: item.actualDeliveryDate || invoice.expectedDeliveryDate || getLocalTodayIso(),
-        note: '',
+        note: item.deliveryNote || '',
       };
     });
     setFormDeliveryState(nextFormStates);
@@ -139,6 +143,13 @@ export const InvoiceDetailView: React.FC = () => {
     setRevDiscount(String(invoice.discount ?? 0));
     setRevPaymentNotes(invoice.paymentNotes || '');
     setRevReason('');
+
+    setDraftAdvAmount(
+      invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
+        ? String(invoice.plannedAdvance.amount)
+        : ''
+    );
+    setDraftAdvMethod(invoice.plannedAdvance?.method || 'Bank Transfer (BEFTN / NPSB)');
 
     setSelectedReceiptId(undefined);
     setActiveTab('payments');
@@ -261,14 +272,13 @@ export const InvoiceDetailView: React.FC = () => {
 
   const handleDeliveryUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = await updateInvoiceDelivery(
+    await updateInvoiceDelivery(
       invoice.id,
       deliveryDateInput,
       deliveryStatusInput,
       deliveryNotesInput.trim(),
       expectedDeliveryInput
     );
-    if (ok) setDeliveryNotesInput('');
   };
 
   const handleRevisionSave = async (e: React.FormEvent) => {
@@ -353,6 +363,12 @@ export const InvoiceDetailView: React.FC = () => {
                 </StatusBadge>
               )}
               <StatusBadge tone="neutral" dot={false}>{invoice.status}</StatusBadge>
+              {invoice.status === 'Finalized' && !invoice.voided && (
+                <>
+                  <ProductionStatusPill status={invoice.productionStatus} />
+                  <DeliveryStatusPill status={invoice.deliveryStatus} />
+                </>
+              )}
             </>
           }
           subtitle={
@@ -403,6 +419,33 @@ export const InvoiceDetailView: React.FC = () => {
           <Card padded={false}>
             <CardHeader title={`Order items (${invoice.forms.length + (invoice.otherItems || []).length})`} icon={Package} />
             <div className="p-5">
+            {invoice.status === 'Finalized' && !invoice.voided && (
+              <div className="mb-4 flex flex-col gap-2">
+                <ProductionProgressTrack
+                  invoiceNo={invoice.invoiceNo}
+                  status={invoice.productionStatus}
+                  updatedAt={invoice.productionUpdatedAt}
+                  updatedBy={invoice.productionUpdatedBy}
+                  note={invoice.productionNote}
+                  logs={invoice.productionLogs}
+                />
+                {role === 'admin' && (
+                  <div className="flex justify-end">
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      onClick={() => {
+                        setNextProdStatus(invoice.productionStatus || 'Not Started');
+                        setProdNoteInput('');
+                        setProdModalOpen(true);
+                      }}
+                    >
+                      Admin Correction: Update Production Status
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
             {/* Order Items List (Bed/Sofa Forms + Direct Other Products) */}
             <div className="lg:col-span-7 flex flex-col gap-2">
               {invoice.forms.length === 0 && (invoice.otherItems || []).length === 0 ? (
@@ -674,12 +717,32 @@ export const InvoiceDetailView: React.FC = () => {
                         Paid: {formatBDT(totals.paidAmount)}
                       </span>
                       <span className="font-mono font-semibold text-warning tabular-nums">
-                        Due: {formatBDT(totals.dueAmount)}
+                        Due: <CountUp value={formatBDT(totals.dueAmount)} />
                       </span>
                     </div>
                   </div>
 
-                  {invoice.payments.length === 0 ? (
+                  {invoice.status === 'Draft' ? (
+                    <div className="rounded-xl border border-primary-border bg-primary-container/35 p-5 flex flex-col gap-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[14px] font-semibold text-on-surface">
+                            Planned Draft Advance
+                          </p>
+                          <p className="text-[12.5px] text-on-surface-variant mt-0.5">
+                            {invoice.plannedAdvance && invoice.plannedAdvance.amount > 0
+                              ? `${formatBDT(invoice.plannedAdvance.amount)} (${invoice.plannedAdvance.method}) — saved on draft. Official receipts are issued when finalized.`
+                              : 'No advance planned on this draft yet (defaults to 0).'}
+                          </p>
+                        </div>
+                        {canEditThisInvoice && (
+                          <Button size="sm" variant="soft" onClick={() => openInvoiceDraft(invoice.id)}>
+                            Resume Draft Editor
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ) : invoice.payments.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-outline bg-surface-container-low p-6 text-center">
                       <p className="text-[13.5px] font-semibold text-on-surface">
                         No payments recorded yet
@@ -692,55 +755,130 @@ export const InvoiceDetailView: React.FC = () => {
                   ) : (
                     <div className="divide-y divide-surface-container border border-outline-variant rounded-xl overflow-hidden">
                       {invoice.payments.map((p) => (
-                        <div
+                        <EditablePaymentRow
                           key={p.id}
-                          className="p-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-surface-container-low transition-colors"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono text-[12.5px] font-semibold text-on-surface">
-                                {p.receiptNo}
-                              </span>
-                              <span className="px-2 py-0.5 rounded bg-primary-container text-primary text-[11px] font-semibold">
-                                {p.stage || 'Payment'}
-                              </span>
-                              <span className="text-[12.5px] font-medium text-tertiary">
-                                {p.method}
-                              </span>
-                            </div>
-                            <p className="text-[12px] text-on-surface-variant mt-0.5">
-                              Date: {p.date} · Recorded by {p.recordedBy}
-                            </p>
-                            {p.note && <p className="text-[12px] text-tertiary mt-0.5">{p.note}</p>}
-                          </div>
-                          <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                            <span className="font-mono text-[14px] font-semibold text-success tabular-nums">
-                              {formatBDT(p.amount)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPrintOverlay('thermal-80mm', p.id)}
-                              className="text-[12px] font-semibold text-primary hover:underline"
-                            >
-                              Preview 80mm Receipt
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openDocumentPreview({ kind: 'receipt', invoiceId: invoice.id, paymentId: p.id })}
-                              className="text-[12px] font-semibold text-primary hover:underline"
-                            >
-                              Receipt PDF &amp; share
-                            </button>
-                          </div>
-                        </div>
+                          invoiceId={invoice.id}
+                          payment={p}
+                          allPayments={invoice.payments}
+                          grandTotal={computeInvoiceTotals(invoice).grandTotal}
+                          canEdit={Boolean(canEditThisInvoice && !invoice.voided && invoice.status === 'Finalized')}
+                          extraActions={
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPrintOverlay('thermal-80mm', p.id)}
+                                className="text-[12px] font-semibold text-primary hover:underline"
+                              >
+                                Preview 80mm Receipt
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openDocumentPreview({ kind: 'receipt', invoiceId: invoice.id, paymentId: p.id })}
+                                className="text-[12px] font-semibold text-primary hover:underline"
+                              >
+                                Receipt PDF &amp; share
+                              </button>
+                            </>
+                          }
+                        />
                       ))}
                     </div>
                   )}
                 </div>
 
-                {/* Record New Payment */}
+                {/* Record New Payment / Edit Draft Advance */}
                 <div className="2xl:col-span-5">
-                  {totals.dueAmount <= 0 ? (
+                  {invoice.status === 'Draft' ? (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!canEditThisInvoice || savingDraftAdv) return;
+                        const parsed = parseFloat(draftAdvAmount);
+                        const nextAmount = Number.isNaN(parsed) || parsed <= 0 ? 0 : parsed;
+                        if (totals.grandTotal > 0 && nextAmount > totals.grandTotal) {
+                          showToast(`Advance payment cannot exceed Grand Total (${formatBDT(totals.grandTotal)}).`);
+                          return;
+                        }
+                        setSavingDraftAdv(true);
+                        const nextPlanned = nextAmount > 0 ? { amount: nextAmount, method: draftAdvMethod } : undefined;
+                        const initialAdv =
+                          nextAmount > 0
+                            ? {
+                                date: `${invoice.invoiceDate}T12:00:00.000Z`,
+                                amount: nextAmount,
+                                method: draftAdvMethod,
+                                stage: (nextAmount >= totals.grandTotal && totals.grandTotal > 0
+                                  ? 'Final Settlement'
+                                  : 'Advance') as PaymentStage,
+                                note: invoice.paymentNotes || 'Advance planned on draft.',
+                                recordedBy: invoice.staffName,
+                              }
+                            : undefined;
+                        const updated = await saveInvoice(
+                          { ...invoice, plannedAdvance: nextPlanned },
+                          false,
+                          'Updated draft advance payment',
+                          initialAdv
+                        );
+                        setSavingDraftAdv(false);
+                        if (updated) {
+                          setPlannedAdvance(updated.id, nextPlanned || null);
+                        }
+                      }}
+                      className="rounded-xl bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-3.5"
+                    >
+                      <h3 className="font-display text-[14.5px] font-semibold text-on-surface">
+                        Edit Draft Advance Amount
+                      </h3>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-[11.5px] font-semibold text-tertiary">
+                          Planned Advance (BDT)
+                        </span>
+                        <NumberInput
+                          min={0}
+                          max={totals.grandTotal > 0 ? totals.grandTotal : undefined}
+                          step="any"
+                          value={draftAdvAmount}
+                          placeholder="0 (no advance)"
+                          onChange={(e) => setDraftAdvAmount(e.target.value)}
+                          disabled={!canEditThisInvoice}
+                          className="rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-[13px] focus:border-primary focus:outline-none"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="text-[11.5px] font-semibold text-tertiary">
+                          Payment Method
+                        </span>
+                        <SelectField
+                          value={draftAdvMethod}
+                          onChange={(e) => setDraftAdvMethod(e.target.value)}
+                          disabled={!canEditThisInvoice}
+                        >
+                          <option>Bank Transfer (BEFTN / NPSB)</option>
+                          <option>Card / POS Terminal</option>
+                          <option>Cash at Showroom</option>
+                          <option>Mobile Banking (bKash / Nagad)</option>
+                          <option>Cheque</option>
+                        </SelectField>
+                      </label>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={!canEditThisInvoice || savingDraftAdv}
+                      >
+                        {savingDraftAdv ? 'Saving advance...' : 'Save Draft Advance'}
+                      </Button>
+                    </form>
+                  ) : totals.overpaidAmount > 0 ? (
+                    <div role="alert" className="rounded-xl border border-error p-5">
+                      <p className="font-display text-[14.5px] font-semibold text-error">
+                        Overpaid by {formatBDT(totals.overpaidAmount)}
+                      </p>
+                      <p className="text-[12.5px] text-on-surface mt-1">
+                        Payments recorded ({formatBDT(totals.paidAmount)}) are more than the Grand Total ({formatBDT(totals.grandTotal)}). Ask the Admin to check and reverse the extra amount.
+                      </p>
+                    </div>
+                  ) : totals.dueAmount <= 0 ? (
                     <div className="rounded-xl bg-success-container border border-success-border p-5 flex items-start gap-3">
                       <CheckCircle2 className="w-5 h-5 text-success shrink-0 mt-0.5" />
                       <div>
@@ -809,8 +947,7 @@ export const InvoiceDetailView: React.FC = () => {
                           <span className="text-[11.5px] font-semibold text-tertiary">
                             Amount (BDT)
                           </span>
-                          <input
-                            type="number"
+                          <NumberInput
                             min="1"
                             step="1"
                             value={payAmount}
@@ -876,6 +1013,18 @@ export const InvoiceDetailView: React.FC = () => {
                   </p>
                 </div>
 
+                {!canDeliverInvoiceProducts(invoice, role, 'Delivered', invoice.deliveryStatus).allowed && (
+                  <div className="rounded-xl bg-warning-container border border-warning-border px-4 py-3 flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
+                    <p className="text-[12.5px] text-on-warning-container">
+                      <strong>Awaiting Factory Completion:</strong> Factory production is currently{' '}
+                      <strong>{invoice.productionStatus || 'Not Started'}</strong>. Products cannot
+                      be marked <em>Out for Delivery</em> or <em>Delivered</em> until the Factory
+                      Manager marks production as <strong>Completed</strong>.
+                    </p>
+                  </div>
+                )}
+
                 {/* Per-Product Delivery Cards */}
                 <div className="flex flex-col gap-3">
                   <h3 className="font-display text-[14.5px] font-semibold text-on-surface">
@@ -894,11 +1043,11 @@ export const InvoiceDetailView: React.FC = () => {
                             form.actualDeliveryDate ||
                             invoice.expectedDeliveryDate ||
                             getLocalTodayIso(),
-                          note: '',
+                          note: form.deliveryNote || '',
                         };
                         const wMonths = getEffectiveWarrantyMonths(form);
-                        const isDelivered = form.deliveryStatus === 'Delivered';
-                        const isItemDeliveredLocked = isDelivered && role !== 'admin';
+                        const isItemDeliveredLocked =
+                          form.deliveryStatus === 'Delivered' && role !== 'admin';
                         return (
                           <div
                             key={form.id}
@@ -937,7 +1086,7 @@ export const InvoiceDetailView: React.FC = () => {
                                   Product Delivery Status
                                 </span>
                                 <SelectField
-                                  disabled={isItemDeliveredLocked || isDelivered}
+                                  disabled={isItemDeliveredLocked}
                                   value={stateEntry.status}
                                   onChange={(e) =>
                                     setFormDeliveryState((prev) => ({
@@ -949,7 +1098,25 @@ export const InvoiceDetailView: React.FC = () => {
                                     }))
                                   }
                                 >
-                                  <DeliveryStatusOptions current={form.deliveryStatus} />
+                                  <option value="Pending">Pending</option>
+                                  <option value="Scheduled">Scheduled</option>
+                                  <option
+                                    value="Out for Delivery"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Out for Delivery', form.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Out for Delivery
+                                  </option>
+                                  <option
+                                    value="Delivered"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Delivered', form.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Delivered
+                                  </option>
+                                  <option value="Overdue">Overdue</option>
                                 </SelectField>
                               </label>
 
@@ -973,7 +1140,7 @@ export const InvoiceDetailView: React.FC = () => {
 
                               <label className="md:col-span-4 flex flex-col gap-1">
                                 <span className="text-[11px] font-semibold text-on-surface-variant">
-                                  Progress Note <span className="text-error">*</span>
+                                  Item Delivery Note
                                 </span>
                                 <input
                                   type="text"
@@ -985,7 +1152,7 @@ export const InvoiceDetailView: React.FC = () => {
                                       [form.id]: { ...stateEntry, note: e.target.value },
                                     }))
                                   }
-                                  placeholder="Required: write the progress (e.g. frame done, polishing)"
+                                  placeholder="Floor lift check, assembly team, gate pass..."
                                   className="rounded-xl border border-outline bg-surface px-2.5 py-1.5 text-[12.5px] disabled:bg-surface-container disabled:text-on-surface-variant"
                                 />
                               </label>
@@ -998,23 +1165,16 @@ export const InvoiceDetailView: React.FC = () => {
                                 ) : (
                                   <button
                                     type="button"
-                                    disabled={!canEditThisInvoice || !hasProgressNote(stateEntry.note)}
-                                    title={hasProgressNote(stateEntry.note) ? undefined : 'Write a progress note first'}
-                                    onClick={async () => {
-                                      const ok = await updateFormDelivery(
+                                    disabled={!canEditThisInvoice}
+                                    onClick={() =>
+                                      updateFormDelivery(
                                         invoice.id,
                                         form.id,
                                         stateEntry.date,
                                         stateEntry.status,
                                         stateEntry.note
-                                      );
-                                      if (ok) {
-                                        setFormDeliveryState((prev) => ({
-                                          ...prev,
-                                          [form.id]: { ...stateEntry, note: '' },
-                                        }));
-                                      }
-                                    }}
+                                      )
+                                    }
                                     className="w-full px-3 py-2 rounded-xl bg-primary text-on-solid text-[12px] font-semibold hover:bg-primary-hover disabled:opacity-50"
                                   >
                                     {form.deliveryStatus === 'Delivered' ? 'Correct Date' : 'Save Item'}
@@ -1032,12 +1192,12 @@ export const InvoiceDetailView: React.FC = () => {
                             item.actualDeliveryDate ||
                             invoice.expectedDeliveryDate ||
                             getLocalTodayIso(),
-                          note: '',
+                          note: item.deliveryNote || '',
                         };
                         const wMonths = getEffectiveWarrantyMonths(item);
                         const referredByName = formatOtherItemStaffReference(item);
-                        const isDelivered = item.deliveryStatus === 'Delivered';
-                        const isItemDeliveredLocked = isDelivered && role !== 'admin';
+                        const isItemDeliveredLocked =
+                          item.deliveryStatus === 'Delivered' && role !== 'admin';
                         return (
                           <div
                             key={item.id}
@@ -1081,7 +1241,7 @@ export const InvoiceDetailView: React.FC = () => {
                                   Product Delivery Status
                                 </span>
                                 <SelectField
-                                  disabled={isItemDeliveredLocked || isDelivered}
+                                  disabled={isItemDeliveredLocked}
                                   value={stateEntry.status}
                                   onChange={(e) =>
                                     setFormDeliveryState((prev) => ({
@@ -1093,7 +1253,25 @@ export const InvoiceDetailView: React.FC = () => {
                                     }))
                                   }
                                 >
-                                  <DeliveryStatusOptions current={item.deliveryStatus} />
+                                  <option value="Pending">Pending</option>
+                                  <option value="Scheduled">Scheduled</option>
+                                  <option
+                                    value="Out for Delivery"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Out for Delivery', item.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Out for Delivery
+                                  </option>
+                                  <option
+                                    value="Delivered"
+                                    disabled={
+                                      !canDeliverInvoiceProducts(invoice, role, 'Delivered', item.deliveryStatus).allowed
+                                    }
+                                  >
+                                    Delivered
+                                  </option>
+                                  <option value="Overdue">Overdue</option>
                                 </SelectField>
                               </label>
 
@@ -1117,7 +1295,7 @@ export const InvoiceDetailView: React.FC = () => {
 
                               <label className="md:col-span-4 flex flex-col gap-1">
                                 <span className="text-[11px] font-semibold text-on-surface-variant">
-                                  Progress Note <span className="text-error">*</span>
+                                  Item Delivery Note
                                 </span>
                                 <input
                                   type="text"
@@ -1129,7 +1307,7 @@ export const InvoiceDetailView: React.FC = () => {
                                       [item.id]: { ...stateEntry, note: e.target.value },
                                     }))
                                   }
-                                  placeholder="Required: write the progress (e.g. frame done, polishing)"
+                                  placeholder="Delivery team, floor lift check, gate pass..."
                                   className="rounded-xl border border-outline bg-surface px-2.5 py-1.5 text-[12.5px] disabled:bg-surface-container disabled:text-on-surface-variant"
                                 />
                               </label>
@@ -1142,23 +1320,16 @@ export const InvoiceDetailView: React.FC = () => {
                                 ) : (
                                   <button
                                     type="button"
-                                    disabled={!canEditThisInvoice || !hasProgressNote(stateEntry.note)}
-                                    title={hasProgressNote(stateEntry.note) ? undefined : 'Write a progress note first'}
-                                    onClick={async () => {
-                                      const ok = await updateOtherItemDelivery(
+                                    disabled={!canEditThisInvoice}
+                                    onClick={() =>
+                                      updateOtherItemDelivery(
                                         invoice.id,
                                         item.id,
                                         stateEntry.date,
                                         stateEntry.status,
                                         stateEntry.note
-                                      );
-                                      if (ok) {
-                                        setFormDeliveryState((prev) => ({
-                                          ...prev,
-                                          [item.id]: { ...stateEntry, note: '' },
-                                        }));
-                                      }
-                                    }}
+                                      )
+                                    }
                                     className="w-full px-3 py-2 rounded-xl bg-primary text-on-solid text-[12px] font-semibold hover:bg-primary-hover disabled:opacity-50"
                                   >
                                     {item.deliveryStatus === 'Delivered' ? 'Correct Date' : 'Save Item'}
@@ -1210,13 +1381,31 @@ export const InvoiceDetailView: React.FC = () => {
                         Overall Status
                       </span>
                       <SelectField
-                        disabled={invoice.deliveryStatus === 'Delivered'}
+                        disabled={invoice.deliveryStatus === 'Delivered' && role !== 'admin'}
                         value={deliveryStatusInput}
                         onChange={(e) =>
                           setDeliveryStatusInput(e.target.value as Invoice['deliveryStatus'])
                         }
                       >
-                        <DeliveryStatusOptions current={invoice.deliveryStatus} allItems />
+                        <option value="Pending">Pending</option>
+                        <option value="Scheduled">Scheduled</option>
+                        <option
+                          value="Out for Delivery"
+                          disabled={
+                            !canDeliverInvoiceProducts(invoice, role, 'Out for Delivery', invoice.deliveryStatus).allowed
+                          }
+                        >
+                          Out for Delivery
+                        </option>
+                        <option
+                          value="Delivered"
+                          disabled={
+                            !canDeliverInvoiceProducts(invoice, role, 'Delivered', invoice.deliveryStatus).allowed
+                          }
+                        >
+                          All Items Delivered
+                        </option>
+                        <option value="Overdue">Overdue</option>
                       </SelectField>
                     </label>
                     {invoice.deliveryStatus === 'Delivered' && role !== 'admin' ? (
@@ -1226,8 +1415,7 @@ export const InvoiceDetailView: React.FC = () => {
                     ) : (
                       <button
                         type="submit"
-                        disabled={!canEditThisInvoice || !hasProgressNote(deliveryNotesInput)}
-                        title={hasProgressNote(deliveryNotesInput) ? undefined : 'Write a progress note first'}
+                        disabled={!canEditThisInvoice}
                         className="px-4 py-2 rounded-xl bg-success-strong text-on-solid text-[12.5px] font-semibold hover:bg-on-success-container disabled:opacity-50"
                       >
                         {invoice.deliveryStatus === 'Delivered'
@@ -1238,14 +1426,13 @@ export const InvoiceDetailView: React.FC = () => {
                   </div>
                   <label className="flex flex-col gap-1">
                     <span className="text-[11.5px] font-semibold text-on-surface-variant">
-                      Progress Note <span className="text-error">*</span>
-                      <span className="font-normal"> (required for every status change)</span>
+                      Delivery Notes &amp; Site Instructions
                     </span>
                     <input
                       type="text"
                       value={deliveryNotesInput}
                       onChange={(e) => setDeliveryNotesInput(e.target.value)}
-                      placeholder="Required: write the progress / site instructions for this update"
+                      placeholder="Receiver contact, time slot, staircase/elevator instructions..."
                       className="rounded-xl border border-outline bg-surface px-3 py-2 text-[13px]"
                     />
                   </label>
@@ -1360,8 +1547,7 @@ export const InvoiceDetailView: React.FC = () => {
                         <span className="text-[11.5px] font-semibold text-tertiary">
                           Delivery Fee (BDT)
                         </span>
-                        <input
-                          type="number"
+                        <NumberInput
                           min="0"
                           value={revDeliveryFee}
                           onChange={(e) => setRevDeliveryFee(e.target.value)}
@@ -1372,8 +1558,7 @@ export const InvoiceDetailView: React.FC = () => {
                         <span className="text-[11.5px] font-semibold text-tertiary">
                           Discount (BDT)
                         </span>
-                        <input
-                          type="number"
+                        <NumberInput
                           min="0"
                           value={revDiscount}
                           onChange={(e) => setRevDiscount(e.target.value)}
@@ -1557,8 +1742,8 @@ export const InvoiceDetailView: React.FC = () => {
                   <span className="text-on-surface-variant">
                     Paid <span className="font-mono font-semibold text-success tabular-nums">{formatBDT(totals.paidAmount)}</span>
                   </span>
-                  <span className={`font-semibold tabular-nums ${totals.dueAmount <= 0 ? 'text-success' : 'text-warning'}`}>
-                    {totals.dueAmount <= 0 ? 'Settled' : `Due ${formatBDT(totals.dueAmount)}`}
+                  <span className={`font-semibold tabular-nums ${totals.overpaidAmount > 0 ? 'text-error' : totals.dueAmount <= 0 ? 'text-success' : 'text-warning'}`}>
+                    {totals.overpaidAmount > 0 ? `Overpaid ${formatBDT(totals.overpaidAmount)}` : totals.dueAmount <= 0 ? 'Settled' : `Due ${formatBDT(totals.dueAmount)}`}
                   </span>
                 </div>
               </div>
@@ -1618,7 +1803,7 @@ export const InvoiceDetailView: React.FC = () => {
                       <Printer className="w-4 h-4" />
                     </span>
                     <span className="text-[11px] font-mono font-semibold text-primary">
-                      {2 + invoice.forms.length} Pages
+                      {2 + invoice.forms.length + (invoice.otherItems || []).filter(hasOtherItemSoAttachments).length} Pages
                     </span>
                   </div>
                   <h3 className="font-display text-[15px] font-semibold text-on-surface">
@@ -1787,6 +1972,76 @@ export const InvoiceDetailView: React.FC = () => {
                 >
                   Confirm Void
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {prodModalOpen && role === 'admin' && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Update Production Status ${invoice.invoiceNo}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/45 backdrop-blur-[2px] p-4"
+        >
+          <div className="bg-surface border border-outline-variant rounded-2xl cf-pop max-w-md w-full p-6 flex flex-col gap-4 shadow-[var(--shadow-lg)]">
+            <div className="flex items-center justify-between border-b border-outline-variant pb-3">
+              <h2 className="font-display text-[16px] font-semibold text-on-surface">
+                Manual Production Correction · {invoice.invoiceNo}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setProdModalOpen(false)}
+                className="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (savingProd) return;
+                setSavingProd(true);
+                try {
+                  const ok = await updateProductionStatus(invoice.id, nextProdStatus, prodNoteInput);
+                  if (ok) setProdModalOpen(false);
+                } finally {
+                  setSavingProd(false);
+                }
+              }}
+              className="flex flex-col gap-3"
+            >
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-on-surface">Production Status</span>
+                <SelectField
+                  value={nextProdStatus}
+                  onChange={(e) =>
+                    setNextProdStatus(e.target.value as 'Not Started' | 'In Progress' | 'Completed')
+                  }
+                >
+                  <option value="Not Started">Not Started</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                </SelectField>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-on-surface">
+                  Reason / Correction Note *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={prodNoteInput}
+                  onChange={(e) => setProdNoteInput(e.target.value)}
+                  placeholder="Preserved in history without erasing factory logs"
+                  className="rounded-xl border border-outline px-3 py-2 text-[13px]"
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant">
+                <Button onClick={() => setProdModalOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" disabled={savingProd}>
+                  {savingProd ? 'Saving...' : 'Save Correction'}
+                </Button>
               </div>
             </form>
           </div>

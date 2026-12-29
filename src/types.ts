@@ -1,7 +1,14 @@
-export type UserRole = 'admin' | 'staff';
+export type UserRole = 'admin' | 'staff' | 'factory_manager' | 'demo';
+
+export type ProductionStatus = 'Not Started' | 'In Progress' | 'Completed';
+export type DeliveryStatus = 'Pending' | 'Scheduled' | 'Out for Delivery' | 'Delivered' | 'Overdue';
 
 export type NavSection =
   | 'dashboard'
+  | 'factory-orders'
+  | 'production-overview'
+  | 'daily-notices'
+  | 'measurement-requests'
   | 'invoices'
   | 'create-invoice'
   | 'invoice-detail'
@@ -15,11 +22,11 @@ export type NavSection =
   | 'documents'
   | 'service-charges'
   | 'deliveries'
-  | 'notices'
   | 'warranty-dashboard'
   | 'warranty'
   | 'reports'
   | 'activity'
+  | 'attendance'
   | 'settings';
 
 export interface Showroom {
@@ -34,6 +41,11 @@ export interface Showroom {
   nextSequence: number;
   monthlyTarget?: number;
   updatedAtIso?: string;
+  /** Attendance geofence centre (set by Admin while standing in the showroom). */
+  latitude?: number;
+  longitude?: number;
+  geofenceRadiusM?: number;
+  attendanceCodeRequired?: boolean;
 }
 
 export interface StaffMember {
@@ -48,6 +60,10 @@ export interface StaffMember {
   status: 'Active' | 'Inactive';
   invoicesCreated: number;
   createdAt: string;
+  /** Account creation day (YYYY-MM-DD); attendance is only expected from this day. */
+  createdAtIso?: string;
+  /** Weekly off rules, oldest first. Empty means Friday. 0 = Sunday … 6 = Saturday. */
+  weeklyOff?: { from: string; days: number[] }[];
   lastLoginAt?: string;
   passwordUpdatedAt?: string;
   lastActive: string;
@@ -79,9 +95,25 @@ export interface Customer {
 export type CustomerEditableField = 'name' | 'phone' | 'address' | 'email' | 'notes';
 export type CustomerUpdates = Partial<Pick<Customer, CustomerEditableField>>;
 
+export interface ReferencePhoto {
+  id: string;
+  name: string;
+  dataUrl?: string;
+  storagePath?: string;
+  note: string;
+  sortOrder: number;
+}
+
 export interface FormMediaPaths {
   drawingPath?: string;
   referenceImagePath?: string;
+  referencePhotos?: Array<{
+    id: string;
+    name: string;
+    storage_path: string;
+    note: string;
+    sort_order: number;
+  }>;
   customerSignaturePath?: string;
   staffSignaturePath?: string;
 }
@@ -100,21 +132,21 @@ export interface BedOrderForm {
   readyStock: boolean;
   customised: boolean;
   unitPrice: number;
-  bedSize: 'KING (7/6 ft)' | 'QUEEN (7/5 ft)' | 'DOUBLE' | 'CUSTOMISED';
+  bedSize: 'KING (7/6 ft)' | 'QUEEN (7/5 ft)' | 'DOUBLE' | 'CUSTOMISED' | '';
   length: string;
   width: string;
   sizeNote: string;
   heightFromFloor: string;
   legHeight: string;
   legType: string;
-  bedheadMode: 'STANDARD' | 'CUSTOMISED';
+  bedheadMode: 'STANDARD' | 'CUSTOMISED' | '';
   bedheadHeight: string;
   bedheadThickness: string;
   bedheadDesign: string;
   bedheadSwing: string;
   bedheadWidth: string;
   bedheadOther: string;
-  slatMode: 'STANDARD' | 'CUSTOMISED';
+  slatMode: 'STANDARD' | 'CUSTOMISED' | '';
   slatHeight: string;
   slatThickness: string;
   slatMattressSpace: string;
@@ -123,20 +155,21 @@ export interface BedOrderForm {
   fabricSeat: string;
   fabricBackCushion: string;
   fabricSmallCushion: string;
-  bedStorage: 'YES' | 'NO';
+  bedStorage: 'YES' | 'NO' | '';
   storageLeft: boolean;
   storageRight: boolean;
   storageLocationNote: string;
   drawingDataUrl?: string;
   referenceImageName?: string;
   referenceImageDataUrl?: string;
+  referencePhotos?: ReferencePhoto[];
   acknowledged: boolean;
   customerSignatureDataUrl?: string;
   staffSignatureDataUrl?: string;
   mediaPaths?: FormMediaPaths;
   signDate: string;
   warrantyMonths?: number;
-  deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  deliveryStatus?: DeliveryStatus;
   actualDeliveryDate?: string;
   deliveryNote?: string;
 }
@@ -174,9 +207,9 @@ export interface SofaOrderForm {
   divanSpec: {
     length: string;
     width: string;
-    position: 'Left' | 'Right';
+    position: 'Left' | 'Right' | '';
     corner: string;
-    seat: 'Single' | 'Double';
+    seat: 'Single' | 'Double' | '';
     note: string;
   };
   seaterRows: Array<{ label: string; size: string }>;
@@ -190,7 +223,7 @@ export interface SofaOrderForm {
     legHeight: string;
   };
   foamSpec: {
-    foamType: 'Foam' | 'Mixed/padding';
+    foamType: 'Foam' | 'Mixed/padding' | '';
     note: string;
   };
   cushionSpec: {
@@ -207,13 +240,14 @@ export interface SofaOrderForm {
   drawingDataUrl?: string;
   referenceImageName?: string;
   referenceImageDataUrl?: string;
+  referencePhotos?: ReferencePhoto[];
   acknowledged: boolean;
   customerSignatureDataUrl?: string;
   staffSignatureDataUrl?: string;
   mediaPaths?: FormMediaPaths;
   signDate: string;
   warrantyMonths?: number;
-  deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  deliveryStatus?: DeliveryStatus;
   actualDeliveryDate?: string;
   deliveryNote?: string;
 }
@@ -234,7 +268,16 @@ export interface OtherProductItem {
   warrantyMonths?: number;
   referredByStaffId?: string;
   referredByStaffName?: string;
-  deliveryStatus?: 'Pending' | 'Scheduled' | 'Delivered' | 'Overdue';
+  drawingDataUrl?: string;
+  referenceImageName?: string;
+  referenceImageDataUrl?: string;
+  referencePhotos?: ReferencePhoto[];
+  acknowledged?: boolean;
+  customerSignatureDataUrl?: string;
+  staffSignatureDataUrl?: string;
+  mediaPaths?: FormMediaPaths;
+  signDate?: string;
+  deliveryStatus?: DeliveryStatus;
   actualDeliveryDate?: string;
   deliveryNote?: string;
 }
@@ -268,6 +311,18 @@ export interface InvoiceAdditionalDetails {
   deliveryInstructions?: string;
 }
 
+export interface ProductionStatusLog {
+  id: string;
+  invoiceId?: string;
+  previousStatus?: ProductionStatus | null;
+  newStatus: ProductionStatus;
+  note: string;
+  actorName: string;
+  actorRole: 'factory_manager' | 'admin';
+  isAdminCorrection: boolean;
+  createdAt: string;
+}
+
 export interface Invoice {
   id: string;
   invoiceNo: string;
@@ -280,14 +335,22 @@ export interface Invoice {
   expectedDeliveryDate: string;
   actualDeliveryDate?: string;
   deliveryTime?: string;
-  deliveryStatus: 'Scheduled' | 'Delivered' | 'Overdue' | 'Pending';
+  deliveryStatus: DeliveryStatus;
   deliveryNotes?: string;
+  productionStatus?: ProductionStatus;
+  productionUpdatedAt?: string;
+  productionUpdatedBy?: string;
+  productionNote?: string;
+  productionLogs?: ProductionStatusLog[];
+  /** True only for records loaded from the isolated demo_* training sandbox. */
+  isDemo?: boolean;
   customerId: string;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
   customerEmail?: string;
   additionalDetails?: InvoiceAdditionalDetails;
+  plannedAdvance?: { amount: number; method: string };
   status: 'Draft' | 'Finalized';
   voided?: boolean;
   voidedAt?: string;
@@ -323,6 +386,8 @@ export interface ServicePaymentEntry {
   method: string;
   note?: string;
   recordedBy: string;
+  /** Used to number receipts in the order payments were taken. */
+  createdAtIso?: string;
 }
 
 export interface ServiceChargeDetails {
@@ -430,4 +495,178 @@ export interface CompanySettings {
   headOfficeEmail: string;
   termsVersion: string;
   warrantyNote: string;
+}
+
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+export type AttendanceStatus = 'present' | 'absent' | 'leave' | 'half_day';
+export type AttendanceVerification = 'verified' | 'flagged' | 'approved' | 'rejected' | 'manual';
+
+export interface AttendanceRecord {
+  id: string;
+  staffId: string;
+  staffName: string;
+  showroomCode: string;
+  /** Local (Asia/Dhaka) calendar day, YYYY-MM-DD. */
+  workDate: string;
+  status: AttendanceStatus;
+  source: 'self' | 'admin';
+  checkInAt?: string;
+  distanceM?: number;
+  accuracyM?: number;
+  deviceId?: string;
+  verification: AttendanceVerification;
+  flagReason?: string;
+  note?: string;
+  markedByName?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Stored documents (PDF snapshots) and admin alerts
+// ---------------------------------------------------------------------------
+export type StoredDocumentKind =
+  | 'invoice'
+  | 'quotation'
+  | 'receipt'
+  | 'challan'
+  | 'warranty'
+  | 'service_receipt'
+  | 'attendance_report';
+
+export interface StoredDocument {
+  id: string;
+  docKey: string;
+  kind: StoredDocumentKind;
+  number: string;
+  title: string;
+  invoiceId?: string;
+  invoiceNo?: string;
+  customerName?: string;
+  showroomCode: string;
+  storagePath?: string;
+  fileName?: string;
+  sizeBytes?: number;
+  contentHash?: string;
+  version: number;
+  isSensitive: boolean;
+  createdByName?: string;
+  createdAt: string;
+  deletedAt?: string;
+  deletedByName?: string;
+  deleteReason?: string;
+  restoredAt?: string;
+  restoredByName?: string;
+}
+
+export interface AdminNotification {
+  id: string;
+  eventType: string;
+  title: string;
+  message: string;
+  showroomCode?: string;
+  actorName: string;
+  recipientRole?: 'admin' | 'staff' | 'all';
+  entityType?: string;
+  entityId?: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+/**
+ * Strictly non-financial order projection for Factory Manager accounts.
+ * Contains zero prices, totals, discounts, fees, or payment history.
+ */
+export interface FactoryOrder {
+  id: string;
+  invoiceNo: string;
+  showroomId: string;
+  showroomCode: string;
+  showroomName: string;
+  salespersonName: string;
+  invoiceDate: string;
+  expectedDeliveryDate: string;
+  actualDeliveryDate?: string;
+  deliveryTime?: string;
+  deliveryStatus: DeliveryStatus;
+  deliveryNotes: string;
+  productionStatus: ProductionStatus;
+  productionUpdatedAt?: string;
+  productionUpdatedByName?: string;
+  productionNote: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  customerEmail?: string;
+  additionalDetails?: InvoiceAdditionalDetails;
+  forms: OrderForm[];
+  otherItems: OtherProductItem[];
+  productionLogs: ProductionStatusLog[];
+}
+
+export interface MeasurementRequest {
+  id: string;
+  requestCode: string;
+  showroomId: string;
+  showroomCode: string;
+  showroomName: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  preferredDate: string;
+  preferredTime: string;
+  productSummary: string;
+  notes: string;
+  status: 'Pending' | 'Scheduled' | 'Completed' | 'Cancelled';
+  createdByName: string;
+}
+
+export interface DailyDeliveryNoticeItem {
+  invoiceId: string;
+  invoiceNo: string;
+  deliveryTime: string;
+  deliveryStatus: DeliveryStatus;
+  productionStatus: ProductionStatus;
+  expectedDeliveryDate: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  paymentNote: string;
+  paymentStatus: string;
+  dueAmount: number;
+  deliveryNotes: string;
+  deliveryInstructions: string;
+  customerRequests: string;
+}
+
+export interface DailyBranchNoticeGroup {
+  showroomId: string;
+  showroomCode: string;
+  showroomName: string;
+  deliveries: DailyDeliveryNoticeItem[];
+}
+
+export interface DailyComplaintNoticeItem {
+  complaintId: string;
+  complaintCode: string;
+  showroomCode: string;
+  showroomName: string;
+  invoiceId: string;
+  invoiceNo: string;
+  customerName: string;
+  customerPhone: string;
+  productName: string;
+  status: ComplaintStatus;
+  complaintDate: string;
+  problemDesc: string;
+}
+
+export interface DailyOperationsNotice {
+  date: string;
+  branches: DailyBranchNoticeGroup[];
+  measurementRequests: MeasurementRequest[];
+  customerComplaints: DailyComplaintNoticeItem[];
 }
