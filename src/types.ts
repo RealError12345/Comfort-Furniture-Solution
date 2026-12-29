@@ -8,6 +8,7 @@ export type NavSection =
   | 'factory-orders'
   | 'production-overview'
   | 'daily-notices'
+  | 'factory-notices'
   | 'measurement-requests'
   | 'invoices'
   | 'create-invoice'

@@ -203,7 +203,10 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
       return [
         {
           label: 'Factory Production',
-          items: [{ id: 'dashboard' as NavSection, label: 'Production Board', icon: Factory }],
+          items: [
+            { id: 'dashboard' as NavSection, label: 'Production Board', icon: Factory },
+            { id: 'factory-notices' as NavSection, label: 'Notices', icon: Bell },
+          ],
         },
       ];
     }

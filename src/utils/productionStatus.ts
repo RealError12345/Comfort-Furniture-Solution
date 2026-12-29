@@ -159,3 +159,62 @@ export function assertNonFinancialFactoryRecord(record: Record<string, unknown>)
   ];
   return !forbiddenKeys.some((k) => k in record);
 }
+
+export const MIN_PRODUCTION_NOTE_LENGTH = 3;
+
+export function hasProductionNote(note: string | null | undefined): boolean {
+  return (note ?? '').trim().length >= MIN_PRODUCTION_NOTE_LENGTH;
+}
+
+const STAGE_RANK: Record<ProductionStatus, number> = { 'Not Started': 0, 'In Progress': 1, Completed: 2 };
+
+/**
+ * Why production status cannot be changed for this order right now (null = open for updates).
+ *  - Delivered orders are locked for everyone.
+ *  - Completed orders are locked for the Factory Manager (they can never go back to In Progress / Not Started).
+ *    Central Admin may still make a reasoned correction until the order is delivered.
+ */
+export function getProductionLockReason(
+  order: { productionStatus?: ProductionStatus | null; deliveryStatus?: DeliveryStatus | null },
+  role: UserRole
+): string | null {
+  if (order.deliveryStatus === 'Delivered') {
+    return 'Delivered - production status is locked and can no longer be changed.';
+  }
+  if (order.productionStatus === 'Completed' && role !== 'admin') {
+    return 'Completed - production status is final and cannot be set back to In Progress or Not Started.';
+  }
+  return null;
+}
+
+/** Stages the user may choose from for this order (Factory Manager: current stage or later only). */
+export function getSelectableProductionStages(
+  order: { productionStatus?: ProductionStatus | null },
+  role: UserRole
+): ProductionStatus[] {
+  if (role === 'admin') return PRODUCTION_STAGES;
+  const current = STAGE_RANK[order.productionStatus ?? 'Not Started'];
+  return PRODUCTION_STAGES.filter((s) => STAGE_RANK[s] >= current);
+}
+
+export function validateProductionChange(params: {
+  current?: ProductionStatus | null;
+  next: ProductionStatus;
+  deliveryStatus?: DeliveryStatus | null;
+  note: string | null | undefined;
+  role: UserRole;
+}): string | null {
+  const { current, next, deliveryStatus, note, role } = params;
+  const lock = getProductionLockReason({ productionStatus: current, deliveryStatus }, role);
+  if (lock) return lock;
+  if (!hasProductionNote(note)) {
+    return 'Write a progress note about this stage before saving the status.';
+  }
+  if (role !== 'admin' && current === next && current === 'Completed') {
+    return 'Already Completed.';
+  }
+  if (role !== 'admin' && STAGE_RANK[next] < STAGE_RANK[current ?? 'Not Started']) {
+    return 'Production status cannot be moved backward.';
+  }
+  return null;
+}

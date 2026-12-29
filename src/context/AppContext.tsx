@@ -97,7 +97,7 @@ import {
   updateDemoItemDeliveryDb,
 } from '../services/demoData';
 import { buildDailyNoticesFromState } from '../utils/dailyNotices';
-import { canDeliverInvoiceProducts } from '../utils/productionStatus';
+import { canDeliverInvoiceProducts, validateProductionChange } from '../utils/productionStatus';
 import { supabase } from '../lib/supabase';
 
 export function canAccessShowroomInvoice(
@@ -2798,8 +2798,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Permission denied: only Factory Manager or Central Admin can update production status.');
       return false;
     }
-    if (role === 'admin' && !note.trim()) {
-      showToast('Please provide a reason/note for this manual Admin production update.');
+    const target =
+      factoryOrders.find((o) => o.id === invoiceId) ?? state.invoices.find((i) => i.id === invoiceId);
+    const ruleError = validateProductionChange({
+      current: target?.productionStatus ?? 'Not Started',
+      next: status,
+      deliveryStatus: target?.deliveryStatus,
+      note,
+      role,
+    });
+    if (ruleError) {
+      showToast(ruleError);
       return false;
     }
     try {

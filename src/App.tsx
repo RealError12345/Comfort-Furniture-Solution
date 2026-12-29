@@ -26,6 +26,9 @@ const Thermal80mmReceipt = lazy(() =>
 const AdminDashboardView = lazy(() =>
   import('./views/AdminDashboardView').then((m) => ({ default: m.AdminDashboardView }))
 );
+const FactoryNoticesView = lazy(() =>
+  import('./views/FactoryNoticesView').then((m) => ({ default: m.FactoryNoticesView }))
+);
 const FactoryDashboardView = lazy(() =>
   import('./views/FactoryDashboardView').then((m) => ({ default: m.FactoryDashboardView }))
 );
@@ -418,7 +421,7 @@ const AppRouter: React.FC = () => {
 
   const renderSection = () => {
     if (role === 'factory_manager') {
-      return <FactoryDashboardView />;
+      return activeSection === 'factory-notices' ? <FactoryNoticesView /> : <FactoryDashboardView />;
     }
 
     switch (activeSection) {

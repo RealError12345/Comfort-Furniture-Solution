@@ -41,3 +41,30 @@ test('assertNonFinancialFactoryRecord catches any accidentally leaked financial 
   assert.equal(assertNonFinancialFactoryRecord({ invoiceNo: 'CFS-DHK-000001', discount: 500 }), false);
   assert.equal(assertNonFinancialFactoryRecord({ invoiceNo: 'CFS-DHK-000001', unitPrice: 12000 }), false);
 });
+
+import { getProductionLockReason, getSelectableProductionStages, validateProductionChange } from './productionStatus.ts';
+import { buildFactoryNotices, bucketForDays } from './factoryNotices.ts';
+
+test('factory manager: note required, no going back after Completed, locked after Delivered', () => {
+  const base = { role: 'factory_manager' as const };
+  assert.ok(validateProductionChange({ ...base, current: 'Not Started', next: 'In Progress', note: ' ' }));
+  assert.equal(validateProductionChange({ ...base, current: 'Not Started', next: 'In Progress', note: 'Frame started' }), null);
+  assert.ok(validateProductionChange({ ...base, current: 'Completed', next: 'In Progress', note: 'oops' }));
+  assert.ok(validateProductionChange({ ...base, current: 'Completed', next: 'Completed', note: 'again' }));
+  assert.ok(validateProductionChange({ ...base, current: 'In Progress', next: 'Not Started', note: 'back' }));
+  assert.ok(validateProductionChange({ ...base, current: 'In Progress', next: 'Completed', deliveryStatus: 'Delivered', note: 'late' }));
+  assert.deepEqual(getSelectableProductionStages({ productionStatus: 'In Progress' }, 'factory_manager'), ['In Progress', 'Completed']);
+});
+test('admin may correct before delivery but never after', () => {
+  assert.equal(validateProductionChange({ role: 'admin', current: 'Completed', next: 'In Progress', note: 'wrong tap' }), null);
+  assert.ok(getProductionLockReason({ productionStatus: 'Completed', deliveryStatus: 'Delivered' }, 'admin'));
+});
+test('factory notices exclude completed/delivered work and bucket by date', () => {
+  const o = (id: string, p: string, d: string, date: string): any => ({ id, productionStatus: p, deliveryStatus: d, expectedDeliveryDate: date });
+  const list = buildFactoryNotices(
+    [o('a', 'Not Started', 'Pending', '2026-12-27'), o('b', 'Completed', 'Pending', '2026-12-28'), o('c', 'In Progress', 'Delivered', '2026-12-28'), o('d', 'In Progress', 'Scheduled', '2026-12-30')],
+    '2026-12-29'
+  );
+  assert.deepEqual(list.map((n) => [n.order.id, n.bucket]), [['a', 'overdue'], ['d', 'soon']]);
+  assert.equal(bucketForDays(0), 'today');
+});

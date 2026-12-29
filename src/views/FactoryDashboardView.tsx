@@ -38,7 +38,12 @@ import { useApp } from '../context/AppContext';
 import { formatShortDate } from '../data/seedData';
 import { BedOrderForm, FactoryOrder, ProductionStatus, SofaOrderForm } from '../types';
 import { getBedSpecLines, getSofaSpecLines } from '../utils/formSpecSummary';
-import { PRODUCTION_STAGES } from '../utils/productionStatus';
+import {
+  PRODUCTION_STAGES,
+  getProductionLockReason,
+  getSelectableProductionStages,
+  hasProductionNote,
+} from '../utils/productionStatus';
 
 /**
  * Factory Manager Production Console (also serves Admin's non-financial Production Overview).
@@ -46,7 +51,7 @@ import { PRODUCTION_STAGES } from '../utils/productionStatus';
  * when used by a Factory Manager account.
  */
 export const FactoryDashboardView: React.FC = () => {
-  const { role, factoryOrders, invoices, showrooms, updateProductionStatus } = useApp();
+  const { role, factoryOrders, invoices, showrooms, updateProductionStatus, showToast } = useApp();
 
   // For Factory Managers, source strictly from non-financial rpc_get_factory_orders().
   // For Admin Production Overview, project existing non-financial fields cleanly.
@@ -136,20 +141,19 @@ export const FactoryDashboardView: React.FC = () => {
   );
 
   const openStatusModal = (order: FactoryOrder) => {
+    const lock = getProductionLockReason(order, role);
+    if (lock) {
+      showToast(lock);
+      return;
+    }
     setUpdateModalOrder(order);
-    setNextStatus(
-      order.productionStatus === 'Not Started'
-        ? 'In Progress'
-        : order.productionStatus === 'In Progress'
-        ? 'Completed'
-        : 'Completed'
-    );
+    setNextStatus(order.productionStatus === 'Not Started' ? 'In Progress' : 'Completed');
     setStatusNote('');
   };
 
   const handleConfirmUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!updateModalOrder || submitting) return;
+    if (!updateModalOrder || submitting || !hasProductionNote(statusNote)) return;
     setSubmitting(true);
     try {
       const ok = await updateProductionStatus(updateModalOrder.id, nextStatus, statusNote);
@@ -294,9 +298,15 @@ export const FactoryDashboardView: React.FC = () => {
                       <Button size="sm" variant="secondary" onClick={() => setSelectedOrder(order)}>
                         Specs &amp; Photos
                       </Button>
-                      <Button size="sm" variant="primary" onClick={() => openStatusModal(order)}>
-                        Update Status
-                      </Button>
+                      {getProductionLockReason(order, role) ? (
+                        <Button size="sm" variant="secondary" disabled title={getProductionLockReason(order, role) || undefined}>
+                          {order.deliveryStatus === 'Delivered' ? 'Delivered · Locked' : 'Completed · Locked'}
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="primary" onClick={() => openStatusModal(order)}>
+                          Update Status
+                        </Button>
+                      )}
                     </div>
                   </div>
 
@@ -351,7 +361,12 @@ export const FactoryDashboardView: React.FC = () => {
           footer={
             <>
               <Button onClick={() => setUpdateModalOrder(null)}>Cancel</Button>
-              <Button type="submit" form="update-prod-form" variant="primary" disabled={submitting}>
+              <Button
+                type="submit"
+                form="update-prod-form"
+                variant="primary"
+                disabled={submitting || !hasProductionNote(statusNote)}
+              >
                 {submitting ? 'Saving...' : 'Save Production Update'}
               </Button>
             </>
@@ -363,7 +378,7 @@ export const FactoryDashboardView: React.FC = () => {
                 value={nextStatus}
                 onChange={(e) => setNextStatus(e.target.value as ProductionStatus)}
               >
-                {PRODUCTION_STAGES.map((st) => (
+                {getSelectableProductionStages(updateModalOrder, role).map((st) => (
                   <option key={st} value={st}>
                     {st}
                   </option>
@@ -371,13 +386,13 @@ export const FactoryDashboardView: React.FC = () => {
               </SelectField>
             </Field>
             <Field
-              label={role === 'admin' ? 'Reason / Note for Manual Correction' : 'Progress / Issue / Factory Note'}
-              required={role === 'admin'}
-              hint="Saved permanently in production status history and sent to Admin & Showroom Staff."
+              label={role === 'admin' ? 'Reason / Note for Manual Correction' : 'Progress Note (what is happening at this stage)'}
+              required
+              hint="Required for every status. Once Completed it cannot go back, and it locks after delivery. Saved in production history and sent to Admin & Showroom Staff."
             >
               <textarea
                 rows={3}
-                required={role === 'admin'}
+                required
                 value={statusNote}
                 onChange={(e) => setStatusNote(e.target.value)}
                 placeholder="e.g. Frame assembly started; headboard fabric verified."
@@ -401,6 +416,7 @@ export const FactoryDashboardView: React.FC = () => {
               <Button onClick={() => setSelectedOrder(null)}>Close</Button>
               <Button
                 variant="primary"
+                disabled={Boolean(getProductionLockReason(liveDetailOrder, role))}
                 onClick={() => {
                   const target = liveDetailOrder;
                   setSelectedOrder(null);
