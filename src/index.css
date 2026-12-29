@@ -580,6 +580,10 @@ tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 4%, transpa
 .cf-art { width: 220px; max-width: 70vw; fill: var(--primary); fill-opacity: 0.18; stroke: var(--primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 @media screen and (prefers-reduced-motion: no-preference) {
+  .cf-toast { transition: scale 0.25s ease, opacity 0.25s ease, translate 0.2s ease; }
+  .cf-toast-out { opacity: 0 !important; translate: 40px 0; }
+  .cf-tick circle, .cf-tick path { stroke-dasharray: 100; stroke-dashoffset: 100; animation: cf-draw 0.45s ease-out forwards; }
+  .cf-tick path { animation-delay: 0.3s; animation-duration: 0.3s; }
   @keyframes cf-rise { from { opacity: 0; transform: translateY(12px); } }
   @keyframes cf-sheet { from { transform: translateY(100%); } }
   @keyframes cf-spin { to { transform: rotate(360deg); } }
