@@ -1,3 +1,4 @@
+import { collapse } from '../components/Motion';
 import { CountUp } from '../components/Motion';
 import { getPlannedAdvance, setPlannedAdvance } from '../components/documents/documentStore';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -265,17 +266,20 @@ export const CreateInvoiceView: React.FC = () => {
     setAuthorizedRemoveReason('');
   };
 
-  const handleConfirmRemoveForm = async (formId: string) => {
+  const handleConfirmRemoveForm = async (formId: string, card: Element | null) => {
     if (isFinalized) {
       if (role !== 'admin') {
         showToast('Only Central Admin can remove items from a finalized invoice.');
         return;
       }
+      const restore = await collapse(card);
+      if (!restore) return;
       const ok = await authorizedRemoveFormFromInvoice(
         editingInvoice.id,
         formId,
         authorizedRemoveReason
       );
+      requestAnimationFrame(restore);
       if (ok) {
         setConfirmRemoveFormId(null);
         setAuthorizedRemoveReason('');
@@ -283,9 +287,10 @@ export const CreateInvoiceView: React.FC = () => {
       return;
     }
 
-    updateDraft({
-      forms: editingInvoice.forms.filter((f) => f.id !== formId),
-    });
+    const restore = await collapse(card);
+    if (!restore) return;
+    setEditingInvoice((prev) => (prev ? { ...prev, forms: prev.forms.filter((f) => f.id !== formId) } : prev));
+    requestAnimationFrame(restore);
     setConfirmRemoveFormId(null);
     showToast('Order form removed from draft invoice.');
   };
@@ -373,17 +378,20 @@ export const CreateInvoiceView: React.FC = () => {
     setAuthorizedRemoveReason('');
   };
 
-  const handleConfirmRemoveOtherItem = async (itemId: string) => {
+  const handleConfirmRemoveOtherItem = async (itemId: string, card: Element | null) => {
     if (isFinalized) {
       if (role !== 'admin') {
         showToast('Only Central Admin can remove items from a finalized invoice.');
         return;
       }
+      const restore = await collapse(card);
+      if (!restore) return;
       const ok = await authorizedRemoveOtherItemFromInvoice(
         editingInvoice.id,
         itemId,
         authorizedRemoveReason
       );
+      requestAnimationFrame(restore);
       if (ok) {
         setConfirmRemoveOtherId(null);
         setAuthorizedRemoveReason('');
@@ -391,9 +399,12 @@ export const CreateInvoiceView: React.FC = () => {
       return;
     }
 
-    updateDraft({
-      otherItems: (editingInvoice.otherItems || []).filter((item) => item.id !== itemId),
-    });
+    const restore = await collapse(card);
+    if (!restore) return;
+    setEditingInvoice((prev) =>
+      prev ? { ...prev, otherItems: (prev.otherItems || []).filter((item) => item.id !== itemId) } : prev
+    );
+    requestAnimationFrame(restore);
     setConfirmRemoveOtherId(null);
     showToast('Other product item removed from draft invoice.');
   };
@@ -1094,6 +1105,7 @@ export const CreateInvoiceView: React.FC = () => {
               return (
                 <article
                   key={form.id}
+                  data-collapse
                   className={`saas-card overflow-hidden ${
                     form.status === 'Unfinished' ? 'ring-1 ring-success-strong/40' : ''
                   }`}
@@ -1246,7 +1258,7 @@ export const CreateInvoiceView: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleConfirmRemoveForm(form.id)}
+                          onClick={(e) => void handleConfirmRemoveForm(form.id, e.currentTarget.closest('[data-collapse]'))}
                           className="px-3 py-1.5 rounded-lg bg-error text-on-solid text-[12px] font-semibold hover:bg-error"
                         >
                           {isFinalized ? 'Confirm Authorized Removal' : 'Confirm Remove'}
@@ -1595,6 +1607,7 @@ export const CreateInvoiceView: React.FC = () => {
                   return (
                     <article
                       key={item.id}
+                      data-collapse
                       id={`other-item-${item.id}`}
                       className="rounded-xl border border-outline-variant bg-surface-container-low/60 p-4 flex flex-col gap-3.5"
                     >
@@ -1670,7 +1683,7 @@ export const CreateInvoiceView: React.FC = () => {
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleConfirmRemoveOtherItem(item.id)}
+                              onClick={(e) => void handleConfirmRemoveOtherItem(item.id, e.currentTarget.closest('[data-collapse]'))}
                               className="px-3 py-1.5 rounded-lg bg-error text-on-solid text-[12px] font-semibold hover:bg-error"
                             >
                               {isFinalized ? 'Confirm Authorized Removal' : 'Confirm Remove'}

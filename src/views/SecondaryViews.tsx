@@ -1,4 +1,5 @@
 import { foldAway } from '../components/Motion';
+import { SwipeRow } from '../components/SwipeRow';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
 import {
@@ -345,6 +346,7 @@ export const InvoicesListView: React.FC = () => {
               const totals = computeInvoiceTotals(inv);
               return (
                 <div key={inv.id} data-invoice-row={inv.id} className="flex flex-col gap-2">
+                <MaybeSwipe onDelete={inv.status === 'Draft' ? () => setDraftToDelete(inv.id) : undefined}>
                 <button
                   type="button"
                   onClick={() => (inv.status === 'Draft' ? openInvoiceDraft(inv.id) : openInvoiceDetail(inv.id))}
@@ -375,6 +377,7 @@ export const InvoicesListView: React.FC = () => {
                     )}
                   </div>
                 </button>
+                </MaybeSwipe>
                 {inv.status === 'Draft' && (
                   <Button size="sm" variant="danger" icon={Trash2} onClick={() => setDraftToDelete(inv.id)}>
                     Delete draft
@@ -557,6 +560,11 @@ export const InvoicesListView: React.FC = () => {
 /* ────────────────────────────────────────────────────────────────────────── */
 /* 2. CUSTOMERS DATABASE VIEW + DETAILS & PREVIOUS ORDER HISTORY              */
 /* ────────────────────────────────────────────────────────────────────────── */
+/** Only rows that can be deleted respond to a swipe. */
+function MaybeSwipe({ onDelete, children }: { onDelete?: () => void; children: React.ReactNode }) {
+  return onDelete ? <SwipeRow onDelete={onDelete}>{children}</SwipeRow> : <>{children}</>;
+}
+
 export const CustomersView: React.FC = () => {
   const {
     customers,
