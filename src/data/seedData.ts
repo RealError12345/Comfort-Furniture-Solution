@@ -1,3 +1,4 @@
+import { roundMoney } from '../utils/paymentEdit';
 import {
   ActivityEvent,
   BedOrderForm,
@@ -1214,10 +1215,10 @@ export function computeInvoiceTotals(
     0
   );
   const subtotal = formsSubtotal + otherItemsSubtotal;
-  const vatAmount = subtotal * ((Number(invoice.vatRate) || 0) / 100);
-  const grandTotal = Math.max(0, subtotal + (Number(invoice.deliveryFee) || 0) + vatAmount - (Number(invoice.discount) || 0));
-  const paidAmount = invoice.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-  const dueAmount = Math.max(0, grandTotal - paidAmount);
+  const vatAmount = roundMoney(subtotal * ((Number(invoice.vatRate) || 0) / 100));
+  const grandTotal = Math.max(0, roundMoney(subtotal + (Number(invoice.deliveryFee) || 0) + vatAmount - (Number(invoice.discount) || 0)));
+  const paidAmount = roundMoney(invoice.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
+  const dueAmount = Math.max(0, roundMoney(grandTotal - paidAmount));
   // More money recorded than the invoice is worth (ignoring paisa rounding).
   const overpaidAmount = paidAmount - grandTotal > 0.01 ? paidAmount - grandTotal : 0;
   const paymentStatus: 'Paid' | 'Partially Paid' | 'Due' =
