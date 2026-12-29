@@ -1,4 +1,5 @@
 import { installNativeBackButton } from '../utils/native';
+import type { Toast } from '../components/ToastStack';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
@@ -447,6 +448,8 @@ interface AppContextValue extends WorkspaceState {
   printModal: PrintModalType;
   setPrintModal: (modal: PrintModalType) => void;
   toastMessage: string | null;
+  toasts: Toast[];
+  dismissToast: (id: number) => void;
   showToast: (msg: string) => void;
   sessionCredentialIds: string[];
 
@@ -721,6 +724,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [pendingLeaveConfirm, setPendingLeaveConfirm] = useState<PendingLeaveConfirmation | null>(null);
   const [printModal, setPrintModal] = useState<PrintModalType>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toastIdRef = useRef(0);
+  const dismissToast = useCallback((id: number) => {
+    setToasts((list) => list.filter((t) => t.id !== id));
+  }, []);
 
   const inMemoryCredentialsRef = useRef<Record<string, EphemeralCredentialDigest>>({});
   const [sessionCredentialIds, setSessionCredentialIds] = useState<string[]>([]);
@@ -765,10 +773,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
+    const id = ++toastIdRef.current;
+    // At most three; a repeated message moves to the front instead of appearing twice.
+    setToasts((list) => [...list.filter((t) => t.message !== msg), { id, message: msg }].slice(-3));
+    setTimeout(() => setToasts((list) => list.map((t) => (t.id === id ? { ...t, leaving: true } : t))), 3400);
+    setTimeout(() => dismissToast(id), 3600);
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 3600);
-  }, []);
+  }, [dismissToast]);
 
   const role: UserRole = authUser?.appRole ?? 'staff';
   const activeStaffId = authUser?.appRole === 'staff' ? authUser.id : '';
@@ -2951,6 +2964,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         printModal,
         setPrintModal,
         toastMessage,
+        toasts,
+        dismissToast,
         showToast,
         sessionCredentialIds,
         activeStaff,
