@@ -1072,6 +1072,7 @@ export const PaymentsView: React.FC = () => {
       date: new Date().toISOString().slice(0, 10),
       amount: amt,
       method: payMethod,
+      stage: amt >= computeInvoiceTotals(paymentModalInv).dueAmount ? 'Final Settlement' : 'Partial',
       note: payNote.trim() || 'Showroom payment collected',
       recordedBy: activeStaff.name,
     });
