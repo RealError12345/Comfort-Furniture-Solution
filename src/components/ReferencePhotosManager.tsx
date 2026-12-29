@@ -7,6 +7,8 @@ import {
   getEffectiveReferencePhotos,
   sanitizeReferencePhotosInput,
 } from '../utils/referencePhotos';
+import { DepthCarousel } from './DepthCarousel';
+import { collapse } from './Motion';
 
 interface ReferencePhotosManagerProps {
   photos?: ReferencePhoto[];
@@ -41,6 +43,10 @@ export const ReferencePhotosManager: React.FC<ReferencePhotosManagerProps> = ({
     referenceImageName: legacyImageName,
     mediaPaths: legacyStoragePath ? { referenceImagePath: legacyStoragePath } : undefined,
   });
+
+  // Read after the collapse animation, so notes typed meanwhile are not lost.
+  const latest = useRef(effective);
+  latest.current = effective;
 
   const handleFilesSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files ? Array.from(e.target.files) : [];
@@ -98,11 +104,14 @@ export const ReferencePhotosManager: React.FC<ReferencePhotosManagerProps> = ({
     onChange(sanitizeReferencePhotosInput(next).photos);
   };
 
-  const handleRemove = (id: string) => {
+  const handleRemove = async (id: string, card: Element | null) => {
     if (!onChange) return;
     setUploadError(null);
-    const next = effective.filter((p) => p.id !== id);
-    onChange(sanitizeReferencePhotosInput(next).photos);
+    const restore = await collapse(card);
+    if (!restore) return;
+    latest.current = latest.current.filter((p) => p.id !== id);
+    onChange(sanitizeReferencePhotosInput(latest.current).photos);
+    requestAnimationFrame(restore);
   };
 
   return (
@@ -157,11 +166,12 @@ export const ReferencePhotosManager: React.FC<ReferencePhotosManagerProps> = ({
             : 'Upload up to 10 reference photos (headboard design, colour combination, leg style, etc.). Each photo gets its own note directly underneath.'}
         </p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <DepthCarousel className="flex overflow-x-auto snap-x snap-mandatory gap-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:overflow-visible">
           {effective.map((photo, idx) => (
             <div
               key={photo.id}
-              className="rounded-xl border border-outline-variant bg-surface overflow-hidden flex flex-col shadow-[var(--shadow-sm)]"
+              data-collapse
+              className="shrink-0 basis-[82%] snap-center sm:basis-auto rounded-xl border border-outline-variant bg-surface overflow-hidden flex flex-col shadow-[var(--shadow-sm)]"
             >
               <div className="relative bg-surface-container-low aspect-[4/3] flex items-center justify-center overflow-hidden border-b border-outline-variant">
                 {photo.dataUrl ? (
@@ -181,7 +191,7 @@ export const ReferencePhotosManager: React.FC<ReferencePhotosManagerProps> = ({
                 {!readOnly && onChange && (
                   <button
                     type="button"
-                    onClick={() => handleRemove(photo.id)}
+                    onClick={(e) => void handleRemove(photo.id, e.currentTarget.closest('[data-collapse]'))}
                     aria-label={`Remove Photo ${idx + 1}`}
                     title={`Remove Photo ${idx + 1}`}
                     className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-surface/90 border border-outline-variant text-error hover:bg-error-container flex items-center justify-center transition-colors"
@@ -212,7 +222,7 @@ export const ReferencePhotosManager: React.FC<ReferencePhotosManagerProps> = ({
               </div>
             </div>
           ))}
-        </div>
+        </DepthCarousel>
       )}
     </div>
   );

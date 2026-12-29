@@ -118,6 +118,7 @@ interface AppNotification {
 
 // Messages that report a problem get a warning icon instead of the green tick.
 import { NavGlide, Celebration, FlyToInvoice, CardGrow } from './Motion';
+import { ToastStack } from './ToastStack';
 const TOAST_ERROR_RE =
   /^(please|permission denied|could not|couldn't|cannot|can't|unable|failed|error|invalid|no |not |you can only|only |enter |select |choose |.*\b(is required|are required|required before|must be|not allowed|denied|failed|wrong|incorrect|already exists|too many)\b)/i;
 
@@ -139,6 +140,8 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     warranties,
     settings,
     toastMessage,
+    toasts,
+    dismissToast,
     isRefreshing,
     dataError,
     refreshWorkspaceData,
@@ -728,19 +731,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         <Celebration message={toastMessage} />
         <FlyToInvoice />
         <CardGrow />
-        {toastMessage && (
-          <div
-            role="status"
-            className="cf-pop fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl bg-inverse-surface text-on-solid text-[13px] font-medium shadow-[var(--shadow-lg)] border border-inverse-border flex items-center gap-2.5 no-print max-w-[calc(100vw-2rem)]"
-          >
-            {TOAST_ERROR_RE.test(toastMessage) ? (
-              <AlertTriangle className="w-4 h-4 text-error shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-            )}
-            <span>{toastMessage}</span>
-          </div>
-        )}
+        <ToastStack toasts={toasts} isError={(m) => TOAST_ERROR_RE.test(m)} onDismiss={dismissToast} />
 
         <main className="flex-1">
           {dataError && (

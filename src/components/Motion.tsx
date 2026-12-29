@@ -101,6 +101,46 @@ export const Celebration: React.FC<{ message: string | null }> = ({ message }) =
   return null;
 };
 
+/**
+ * Closes the space a removed item leaves behind. Returns a restore function (call it after the
+ * removal, or if the removal fails), or null if this item is already being removed.
+ */
+export async function collapse(el: Element | null): Promise<(() => void) | null> {
+  const none = () => undefined;
+  if (!(el instanceof HTMLElement) || stillPreferred()) return none;
+  if (el.dataset.collapsing) return null;
+  el.dataset.collapsing = '1';
+  const flights: Animation[] = [];
+  const timing: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' };
+  if (el.tagName === 'TR') {
+    // Table rows cannot shrink, so the rows underneath slide up over the gap.
+    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
+      flights.push(next.animate([{ translate: '0 0' }, { translate: `0 ${-el.offsetHeight}px` }], timing));
+    }
+  } else {
+    const own = getComputedStyle(el);
+    const parent = el.parentElement ? getComputedStyle(el.parentElement) : null;
+    let from: Keyframe;
+    let to: Keyframe;
+    if (parent?.display === 'grid' && parent.gridTemplateColumns.split(' ').length > 1) {
+      from = { scale: '1', opacity: 1 };
+      to = { scale: '0.6', opacity: 0 };
+    } else if (parent?.display === 'flex' && parent.flexDirection === 'row') {
+      from = { flexBasis: `${el.offsetWidth}px`, minWidth: `${el.offsetWidth}px`, opacity: 1, overflow: 'hidden', marginRight: own.marginRight };
+      to = { flexBasis: '0px', minWidth: '0px', opacity: 0, overflow: 'hidden', borderLeftWidth: '0px', borderRightWidth: '0px', marginRight: `${-(parseFloat(parent.columnGap) || 0)}px` };
+    } else {
+      from = { height: `${el.offsetHeight}px`, opacity: 1, overflow: 'hidden', paddingTop: own.paddingTop, paddingBottom: own.paddingBottom, marginBottom: own.marginBottom };
+      to = { height: '0px', opacity: 0, overflow: 'hidden', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginBottom: `${-(parseFloat(parent?.rowGap || '') || 0)}px` };
+    }
+    flights.push(el.animate([from, to], timing));
+  }
+  await new Promise((done) => window.setTimeout(done, 280));
+  return () => {
+    flights.forEach((flight) => flight.cancel());
+    delete el.dataset.collapsing;
+  };
+}
+
 /** Folds a deleted draft's card or row away. Call the returned function once the delete has finished. */
 export async function foldAway(invoiceId: string): Promise<() => void> {
   if (stillPreferred()) return () => undefined;
@@ -116,7 +156,12 @@ export async function foldAway(invoiceId: string): Promise<() => void> {
   );
   // A hidden copy (phone or computer layout) may never finish, so do not wait longer than the animation.
   await new Promise((done) => window.setTimeout(done, 500));
-  return () => flights.forEach((flight) => flight.cancel());
+  const rows = Array.from(document.querySelectorAll(`[data-invoice-row="${invoiceId}"]`));
+  const restores = await Promise.all(rows.map((row) => collapse(row)));
+  return () => {
+    restores.forEach((restore) => restore?.());
+    flights.forEach((flight) => flight.cancel());
+  };
 }
 
 /** Tapping an invoice makes its card grow into the invoice page. Decoration only. */
