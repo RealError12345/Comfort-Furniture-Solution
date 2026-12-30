@@ -1,3 +1,4 @@
+import { WHOLE_TAKA_MESSAGE } from '../utils/paymentEdit';
 import { DeliveryTime } from '../components/DeliveryTime';
 import { CountUp } from '../components/Motion';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -235,7 +236,7 @@ export const InvoiceDetailView: React.FC = () => {
   const handleStageChange = (stage: PaymentStage) => {
     setPayStage(stage);
     if (stage === 'Final Settlement' && totals.dueAmount > 0) {
-      setPayAmount(String(Math.round(totals.dueAmount)));
+      setPayAmount(String(totals.dueAmount));
     }
   };
 
@@ -248,6 +249,10 @@ export const InvoiceDetailView: React.FC = () => {
     const amt = parseFloat(payAmount);
     if (!amt || amt <= 0) {
       showToast('Enter a valid payment amount greater than zero.');
+      return;
+    }
+    if (!Number.isInteger(amt)) {
+      showToast(WHOLE_TAKA_MESSAGE);
       return;
     }
     if (amt > totals.dueAmount && totals.dueAmount > 0) {
@@ -305,8 +310,8 @@ export const InvoiceDetailView: React.FC = () => {
         expectedDeliveryDate: revExpectedDate,
         customerPhone: revCustomerPhone.trim(),
         customerAddress: revCustomerAddress.trim(),
-        deliveryFee: Math.max(0, parseFloat(revDeliveryFee) || 0),
-        discount: Math.max(0, parseFloat(revDiscount) || 0),
+        deliveryFee: Math.max(0, Math.round(parseFloat(revDeliveryFee) || 0)),
+        discount: Math.max(0, Math.round(parseFloat(revDiscount) || 0)),
         paymentNotes: revPaymentNotes.trim(),
       },
       revReason
@@ -795,7 +800,7 @@ export const InvoiceDetailView: React.FC = () => {
                         e.preventDefault();
                         if (!canEditThisInvoice || savingDraftAdv) return;
                         const parsed = parseFloat(draftAdvAmount);
-                        const nextAmount = Number.isNaN(parsed) || parsed <= 0 ? 0 : parsed;
+                        const nextAmount = Number.isNaN(parsed) || parsed <= 0 ? 0 : Math.round(parsed);
                         if (totals.grandTotal > 0 && nextAmount > totals.grandTotal) {
                           showToast(`Advance payment cannot exceed Grand Total (${formatBDT(totals.grandTotal)}).`);
                           return;
@@ -905,11 +910,11 @@ export const InvoiceDetailView: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setPayStage('Final Settlement');
-                            setPayAmount(String(Math.round(totals.dueAmount)));
+                            setPayAmount(String(totals.dueAmount));
                           }}
                           className="text-[11.5px] font-semibold text-primary hover:underline"
                         >
-                          Fill Full Balance ({formatBDT(totals.dueAmount, 0)})
+                          Fill Full Balance ({formatBDT(totals.dueAmount)})
                         </button>
                       </div>
 
@@ -953,7 +958,7 @@ export const InvoiceDetailView: React.FC = () => {
                             step="1"
                             value={payAmount}
                             onChange={(e) => setPayAmount(e.target.value)}
-                            placeholder={String(Math.round(totals.dueAmount))}
+                            placeholder={String(totals.dueAmount)}
                             required
                             className="rounded-xl border border-outline bg-surface px-3 py-2 font-mono text-[13px] focus:border-primary focus:outline-none"
                           />

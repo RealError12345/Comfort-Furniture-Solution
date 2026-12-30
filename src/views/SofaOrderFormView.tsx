@@ -204,7 +204,7 @@ export const SofaOrderFormView: React.FC = () => {
               <NumberInput
                 value={sofaForm.unitPrice === 0 ? '' : sofaForm.unitPrice}
                 placeholder="0"
-                onChange={(e) => updateForm({ unitPrice: parseFloat(e.target.value) || 0 })}
+                onChange={(e) => updateForm({ unitPrice: Math.round(parseFloat(e.target.value) || 0) })}
                 className="w-full border-0 border-b-2 border-[var(--so-border)] bg-transparent px-2 py-1.5 font-mono text-mono-md text-secondary tabular-nums focus:border-primary focus:outline-none"
               />
             </label>

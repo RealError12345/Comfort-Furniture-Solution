@@ -1169,7 +1169,7 @@ export const CreateInvoiceView: React.FC = () => {
                           value={form.unitPrice}
                           onChange={(e) =>
                             updateFormFields(form.id, {
-                              unitPrice: Math.max(0, parseFloat(e.target.value) || 0),
+                              unitPrice: Math.max(0, Math.round(parseFloat(e.target.value) || 0)),
                             })
                           }
                           aria-label={`Unit price for form ${idx + 1}`}
@@ -1765,7 +1765,7 @@ export const CreateInvoiceView: React.FC = () => {
                             onChange={(e) => {
                               const parsed = parseFloat(e.target.value);
                               updateOtherItemFields(item.id, {
-                                unitPrice: Number.isNaN(parsed) ? 0 : Math.max(0, parsed),
+                                unitPrice: Number.isNaN(parsed) ? 0 : Math.max(0, Math.round(parsed)),
                               });
                             }}
                             className="w-full min-w-0 rounded-xl border border-outline bg-surface px-3 py-2 text-right font-mono text-[13px] font-semibold text-on-surface tabular-nums focus:border-primary focus:outline-none"
@@ -2078,7 +2078,7 @@ export const CreateInvoiceView: React.FC = () => {
                   placeholder="0"
                   onChange={(e) => {
                     const val = parseFloat(e.target.value);
-                    updateDraft({ discount: Number.isNaN(val) ? 0 : Math.max(0, val) });
+                    updateDraft({ discount: Number.isNaN(val) ? 0 : Math.max(0, Math.round(val)) });
                   }}
                   className={`${inputCls} !w-32 text-right font-mono font-semibold text-success-strong tabular-nums`}
                 />
@@ -2097,7 +2097,7 @@ export const CreateInvoiceView: React.FC = () => {
                   placeholder="0"
                   onChange={(e) => {
                     const val = parseFloat(e.target.value);
-                    updateDraft({ deliveryFee: Number.isNaN(val) ? 0 : Math.max(0, val) });
+                    updateDraft({ deliveryFee: Number.isNaN(val) ? 0 : Math.max(0, Math.round(val)) });
                   }}
                   className={`${inputCls} !w-32 text-right font-mono font-semibold tabular-nums`}
                 />
@@ -2209,7 +2209,7 @@ export const CreateInvoiceView: React.FC = () => {
                       placeholder="0 (zero advance permitted)"
                       onChange={(e) => {
                         const val = parseFloat(e.target.value);
-                        setDraftAdvance(Number.isNaN(val) ? 0 : val);
+                        setDraftAdvance(Number.isNaN(val) ? 0 : Math.round(val));
                       }}
                       className={`${inputCls} font-mono font-semibold tabular-nums ${isAdvancePaymentExceeded ? '!border-error' : ''}`}
                     />

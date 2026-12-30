@@ -1,5 +1,6 @@
 import { AssignInvoices } from '../components/AssignInvoices';
 import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
+import { WHOLE_TAKA_MESSAGE } from '../utils/paymentEdit';
 import { foldAway } from '../components/Motion';
 import { SwipeRow } from '../components/SwipeRow';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1017,6 +1018,7 @@ export const PaymentsView: React.FC = () => {
     openInvoiceDetail,
     openCustomerProfile,
     setPrintModal,
+    showToast,
   } = useApp();
 
   const [paymentModalInv, setPaymentModalInv] = useState<Invoice | null>(null);
@@ -1071,6 +1073,10 @@ export const PaymentsView: React.FC = () => {
     e.preventDefault();
     if (!paymentModalInv) return;
     const amt = Number(payAmount);
+    if (!Number.isInteger(amt)) {
+      showToast(WHOLE_TAKA_MESSAGE);
+      return;
+    }
     if (!amt || amt <= 0) return;
     const ok = await addPaymentToInvoice(paymentModalInv.id, {
       date: new Date().toISOString().slice(0, 10),
@@ -1218,7 +1224,7 @@ export const PaymentsView: React.FC = () => {
                         variant="soft"
                         onClick={() => {
                           setPaymentModalInv(inv);
-                          setPayAmount(String(Math.round(t.dueAmount)));
+                          setPayAmount(String(t.dueAmount));
                         }}
                       >
                         Collect
