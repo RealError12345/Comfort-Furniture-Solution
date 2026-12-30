@@ -1,3 +1,5 @@
+import { useClosedThrough } from '../utils/useClosedThrough';
+import { YearClosing } from '../components/YearClosing';
 import { AssignInvoices } from '../components/AssignInvoices';
 import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
 import { WHOLE_TAKA_MESSAGE } from '../utils/paymentEdit';
@@ -126,6 +128,8 @@ export const InvoicesListView: React.FC = () => {
 
   useOutsideClick(invoiceSearchContainerRef, showInvoiceDropdown, closeInvoiceDropdown);
 
+  const closedThrough = useClosedThrough();
+  const [showPast, setShowPast] = useState(false);
   const scopedInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       if (role === 'staff' && inv.showroomCode !== activeShowroom.code) return false;
@@ -142,9 +146,12 @@ export const InvoicesListView: React.FC = () => {
           extra: `${inv.invoiceNo} ${inv.staffName}`,
         });
       }
+      // Finished invoices of a closed year are hidden unless asked for (search still finds them).
+      const finished = inv.status === 'Finalized' && totals.dueAmount <= 0 && inv.deliveryStatus === 'Delivered';
+      if (!showPast && finished && inv.invoiceDate <= closedThrough) return false;
       return true;
     });
-  }, [invoices, role, activeShowroom.code, showroomFilter, statusFilter, paymentFilter, searchQuery]);
+  }, [invoices, role, activeShowroom.code, showroomFilter, statusFilter, paymentFilter, searchQuery, showPast, closedThrough]);
 
   const summary = useMemo(() => {
     let totalBilled = 0;
@@ -166,7 +173,7 @@ export const InvoicesListView: React.FC = () => {
   const PAGE_SIZE = 12;
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, showroomFilter, paymentFilter, statusFilter]);
+  }, [searchQuery, showroomFilter, paymentFilter, statusFilter, showPast]);
   const pageCount = Math.max(1, Math.ceil(scopedInvoices.length / PAGE_SIZE));
   const pageRows = scopedInvoices.slice((Math.min(page, pageCount) - 1) * PAGE_SIZE, Math.min(page, pageCount) * PAGE_SIZE);
 
@@ -307,6 +314,12 @@ export const InvoicesListView: React.FC = () => {
                 </option>
               ))}
             </SelectField>
+          )}
+          {closedThrough && (
+            <label className="flex items-center gap-2 text-[13px]">
+              <input type="checkbox" checked={showPast} onChange={(e) => setShowPast(e.target.checked)} />
+              Show past years
+            </label>
           )}
           <SelectField
             wrapperClassName="w-full sm:w-40"
@@ -1872,6 +1885,8 @@ export const CompanySettingsView: React.FC = () => {
                 </Button>
               </div>
             </form>
+
+            <YearClosing />
           </div>
         </div>
       </PageContainer>

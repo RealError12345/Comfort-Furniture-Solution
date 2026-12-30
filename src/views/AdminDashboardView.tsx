@@ -1,3 +1,4 @@
+import { useClosedThrough } from '../utils/useClosedThrough';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -50,6 +51,7 @@ export const AdminDashboardView: React.FC = () => {
     authUser,
     serviceCharges,
   } = useApp();
+  const closedThrough = useClosedThrough();
 
   const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('daily');
   const [selectedBucketKey, setSelectedBucketKey] = useState<string | null>(null);
@@ -93,20 +95,20 @@ export const AdminDashboardView: React.FC = () => {
         return;
       }
       const c = computeInvoiceTotals(inv);
+      due += c.dueAmount; // unpaid dues carry over into the new year
+      if (c.dueAmount > 0) openBalances += 1;
+      if (inv.deliveryStatus !== 'Delivered') {
+        pendingDeliveries += 1;
+        if (inv.deliveryStatus === 'Overdue') overdueDeliveries += 1;
+      }
+      if (inv.invoiceDate <= closedThrough) return; // closed year
       totalSales += c.grandTotal;
       collected += c.paidAmount;
-      due += c.dueAmount;
-      if (c.dueAmount > 0) openBalances += 1;
       finalizedCount += 1;
 
       if (inv.invoiceDate === todayIso) {
         todaySales += c.grandTotal;
         todayCount += 1;
-      }
-
-      if (inv.deliveryStatus !== 'Delivered') {
-        pendingDeliveries += 1;
-        if (inv.deliveryStatus === 'Overdue') overdueDeliveries += 1;
       }
     });
 
@@ -134,7 +136,7 @@ export const AdminDashboardView: React.FC = () => {
       pendingWarrantyActivation,
       collectionRate,
     };
-  }, [invoices, warranties, todayIso]);
+  }, [invoices, warranties, todayIso, closedThrough]);
 
   const analyticsSeries = useMemo(() => {
     const filtered =

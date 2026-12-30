@@ -1,3 +1,4 @@
+import { useClosedThrough } from '../utils/useClosedThrough';
 import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -40,6 +41,7 @@ export const StaffDashboardView: React.FC = () => {
     setActiveSection,
     formatInvoiceNo,
   } = useApp();
+  const closedThrough = useClosedThrough();
   const mine = useMyInvoicesOnly();
 
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
@@ -83,8 +85,10 @@ export const StaffDashboardView: React.FC = () => {
 
     showroomInvoices.filter(isSale).forEach((inv) => {
       const c = computeInvoiceTotals(inv);
-      totalValue += c.grandTotal;
-      collected += c.paidAmount;
+      if (inv.invoiceDate > closedThrough) {
+        totalValue += c.grandTotal;
+        collected += c.paidAmount;
+      }
       due += c.dueAmount;
       if (c.dueAmount > 0) dueCount += 1;
       if (inv.invoiceDate === todayIso) {
@@ -112,7 +116,7 @@ export const StaffDashboardView: React.FC = () => {
       pendingDeliveries,
       warrantyTasks,
     };
-  }, [showroomInvoices, showroomWarranties, todayIso]);
+  }, [showroomInvoices, showroomWarranties, todayIso, closedThrough]);
 
   const nextInvoiceNo = formatInvoiceNo(activeShowroom.code, activeShowroom.nextSequence);
 
@@ -282,7 +286,7 @@ export const StaffDashboardView: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="font-display text-[clamp(1rem,1.25vw,1.25rem)] leading-snug font-semibold text-on-surface tabular-nums break-words">
-                {showroomInvoices.filter(isSale).length}
+                {showroomInvoices.filter((i) => isSale(i) && i.invoiceDate > closedThrough).length}
               </p>
               <p className="text-[11.5px] text-on-surface-variant mt-1 break-words">
                 Total {formatBDT(metrics.totalValue, 0)}
