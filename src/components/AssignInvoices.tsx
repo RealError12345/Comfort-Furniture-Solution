@@ -64,6 +64,11 @@ export const AssignInvoices: React.FC = () => {
       </select>
       {person && (
         <>
+          <p role="status" className={person.invoiceScope === 'assigned' ? 'text-success-strong' : 'text-error font-semibold'}>
+            {person.invoiceScope === 'assigned'
+              ? 'This account is limited to its saved invoices and ones it creates.'
+              : 'This account still sees every invoice in its showroom. Press Save to limit it.'}
+          </p>
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />
             This account works only with ticked invoices and ones it creates
@@ -90,7 +95,9 @@ export const AssignInvoices: React.FC = () => {
         </>
       )}
       <div className="flex gap-2">
-        <Button variant="primary" disabled={!person || busy} onClick={() => void save()}>Save</Button>
+        <Button variant="primary" disabled={!person || busy} onClick={() => void save()}>
+          {only ? `Save ${list.filter((i) => picked.has(i.id)).length} selected` : 'Save (show all)'}
+        </Button>
         <Button onClick={() => setOpen(false)}>Cancel</Button>
       </div>
     </div>
