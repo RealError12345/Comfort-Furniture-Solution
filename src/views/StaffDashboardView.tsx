@@ -1,3 +1,4 @@
+import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -39,6 +40,7 @@ export const StaffDashboardView: React.FC = () => {
     setActiveSection,
     formatInvoiceNo,
   } = useApp();
+  const mine = useMyInvoicesOnly();
 
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
   const [isCustomerSearchOpen, setIsCustomerSearchOpen] = useState(false);
@@ -253,7 +255,7 @@ export const StaffDashboardView: React.FC = () => {
         >
           <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Today&apos;s Sales</span>
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">{mine ? 'My sales today' : 'Today’s Sales'}</span>
               <span className="w-8 h-8 rounded-lg bg-primary-container text-primary flex items-center justify-center shrink-0">
                 <TrendingUp className="w-4 h-4" />
               </span>
@@ -273,7 +275,7 @@ export const StaffDashboardView: React.FC = () => {
 
           <article className="saas-card saas-card-float p-4 flex flex-col justify-between gap-3 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-semibold text-on-surface-variant truncate">Showroom Invoices</span>
+              <span className="text-[12px] font-semibold text-on-surface-variant truncate">{mine ? 'My sales' : 'Showroom Invoices'}</span>
               <span className="w-8 h-8 rounded-lg bg-success-container text-success-strong flex items-center justify-center shrink-0">
                 <FileText className="w-4 h-4" />
               </span>
@@ -349,7 +351,7 @@ export const StaffDashboardView: React.FC = () => {
             <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-[15.5px] font-semibold text-on-surface">
-                  Showroom Invoices
+                  {mine ? 'My Invoices' : 'Showroom Invoices'}
                 </h2>
                 <p className="text-[12px] text-on-surface-variant">
                   {activeShowroom.name} ({activeShowroom.code}) orders only
@@ -520,7 +522,7 @@ export const StaffDashboardView: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Truck className="w-4 h-4 text-primary" />
                   <h2 className="font-display text-[14.5px] font-semibold text-on-surface">
-                    Showroom Deliveries
+                    {mine ? 'My Deliveries' : 'Showroom Deliveries'}
                   </h2>
                 </div>
                 <button

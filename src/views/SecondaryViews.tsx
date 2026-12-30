@@ -1,3 +1,5 @@
+import { AssignInvoices } from '../components/AssignInvoices';
+import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
 import { foldAway } from '../components/Motion';
 import { SwipeRow } from '../components/SwipeRow';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -104,6 +106,7 @@ export const InvoicesListView: React.FC = () => {
     deleteDraftInvoice,
     setPrintModal,
   } = useApp();
+  const mine = useMyInvoicesOnly();
 
   const [draftToDelete, setDraftToDelete] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -172,7 +175,7 @@ export const InvoicesListView: React.FC = () => {
     <AppShell
       headerContent={
         <HeaderBar
-          title={role === 'admin' ? 'Invoices' : `${activeShowroom.name} invoices`}
+          title={role === 'admin' ? 'Invoices' : mine ? 'My invoices' : `${activeShowroom.name} invoices`}
           subtitle={
             role === 'admin'
               ? 'Every showroom invoice with its attached order forms'
@@ -187,6 +190,7 @@ export const InvoicesListView: React.FC = () => {
       }
     >
       <PageContainer>
+        <AssignInvoices />
         <StatGrid cols={4}>
           <StatCard label="Invoices" value={scopedInvoices.length} hint="Matching current filters" icon={FileText} />
           <StatCard label="Billed" value={formatBDT(summary.totalBilled, 0)} hint="Grand total" icon={CreditCard} tone="gold" />
