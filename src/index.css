@@ -649,3 +649,25 @@ tbody tr:hover { background-color: color-mix(in srgb, var(--primary) 4%, transpa
   @keyframes cf-glow { 50% { scale: 1.45; } }
   @keyframes cf-print { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
 }
+
+/* Daily notice boxes: colour and movement show the condition at a glance. */
+.cf-notice { border-color: var(--outline); background: var(--surface); }
+.cf-late { border-color: var(--error); }
+.cf-wait { border-color: var(--warning); border-style: dashed; }
+.cf-ready { border-color: var(--success); }
+.cf-done { border-color: var(--success); opacity: 0.75; }
+.cf-measure { border-color: var(--primary); }
+.cf-complaint { border-color: var(--error); }
+.cf-tag { font-weight: 700; font-size: 11.5px; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes cf-alarm { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--error) 28%, transparent); } }
+  @keyframes cf-ready-glow { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 25%, transparent); } }
+  @keyframes cf-shake { 0%, 84%, 100% { translate: 0; } 87%, 93% { translate: -4px; } 90%, 96% { translate: 4px; } }
+  @keyframes cf-nudge { 50% { translate: 6px; } }
+  .cf-late { animation: cf-alarm 1.3s ease-in-out infinite; }
+  .cf-ready { animation: cf-ready-glow 2.4s ease-in-out infinite; }
+  .cf-complaint { animation: cf-shake 3.5s infinite; }
+  .cf-ready > .cf-tag { animation: cf-nudge 1.6s ease-in-out infinite; }
+  .cf-wait > .cf-tag { animation: cf-alarm 2s ease-in-out infinite; border-radius: 6px; }
+  .cf-measure { animation: cf-rise 0.4s backwards; }
+}

@@ -328,6 +328,7 @@ export interface Invoice {
   id: string;
   invoiceNo: string;
   showroomCode: string;
+  salespersonId?: string;
   staffName: string;
   createdBy?: string;
   lastEditedBy?: string;
@@ -632,6 +633,7 @@ export interface DailyDeliveryNoticeItem {
   deliveryStatus: DeliveryStatus;
   productionStatus: ProductionStatus;
   expectedDeliveryDate: string;
+  salespersonName?: string;
   customerName: string;
   customerPhone: string;
   customerAddress: string;
