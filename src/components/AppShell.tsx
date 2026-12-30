@@ -398,7 +398,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
       )}
 
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen bg-sidebar border-r border-outline-variant flex flex-col shrink-0 transition-[width,transform] duration-200 ease-out no-print ${
+        className={`fixed lg:sticky top-0 left-0 z-40 h-dvh bg-sidebar border-r border-outline-variant flex flex-col shrink-0 transition-[width,transform] duration-200 ease-out no-print ${
           sidebarCollapsed ? 'w-[272px] lg:w-[76px]' : 'w-[272px]'
         } ${mobileOpen ? 'translate-x-0 shadow-[var(--shadow-lg)]' : '-translate-x-full lg:translate-x-0'}`}
       >
@@ -542,7 +542,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         </nav>
 
         {/* Profile */}
-        <div className="shrink-0 border-t border-outline-variant p-3">
+        <div className="shrink-0 border-t border-outline-variant p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
           {!sidebarCollapsed ? (
             <div className="flex items-center gap-2.5">
               <span className="w-9 h-9 rounded-full saas-gradient-accent text-on-solid flex items-center justify-center text-[12px] font-semibold shrink-0">

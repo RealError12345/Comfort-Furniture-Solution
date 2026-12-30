@@ -14,6 +14,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
 import { getLocalTodayIso } from '../data/seedData';
 import { buildNoticeText, formatDeliveryTime, formatNoticeDateHeading, formatNoticePaymentSummary } from '../utils/dailyNotices';
 import { DeliveryStatusPill, ProductionStatusPill } from './ProductionTracker';
@@ -48,6 +49,7 @@ export const DailyNoticesPanel: React.FC = () => {
     isDemoMode,
     showToast,
   } = useApp();
+  const mine = useMyInvoicesOnly();
 
   const [msrOpen, setMsrOpen] = useState(false);
   const [msrShowroomId, setMsrShowroomId] = useState(activeShowroom.id || '');
@@ -117,7 +119,7 @@ export const DailyNoticesPanel: React.FC = () => {
                 Daily Notices / Operations Updates
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[11px] font-semibold">
-                {isDemoMode ? `${activeShowroom.code} Branch Only` : 'All Showrooms'}
+                {isDemoMode || mine ? `${activeShowroom.code} Branch Only` : 'All Showrooms'}
               </span>
             </div>
             <p className="text-[12.5px] font-medium text-primary mt-0.5 flex items-center gap-1.5">
