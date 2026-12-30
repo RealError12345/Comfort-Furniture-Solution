@@ -62,6 +62,8 @@ export interface StaffMember {
   invoicesCreated: number;
   createdAt: string;
   /** Account creation day (YYYY-MM-DD); attendance is only expected from this day. */
+  /** 'assigned' limits the account to assigned invoices and its own. */
+  invoiceScope?: 'showroom' | 'assigned';
   createdAtIso?: string;
   /** Weekly off rules, oldest first. Empty means Friday. 0 = Sunday … 6 = Saturday. */
   weeklyOff?: { from: string; days: number[] }[];
