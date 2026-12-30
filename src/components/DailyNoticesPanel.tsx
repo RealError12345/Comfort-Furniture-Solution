@@ -15,9 +15,22 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getLocalTodayIso } from '../data/seedData';
-import { formatNoticeDateHeading, formatNoticePaymentSummary } from '../utils/dailyNotices';
+import { buildNoticeText, formatDeliveryTime, formatNoticeDateHeading, formatNoticePaymentSummary } from '../utils/dailyNotices';
 import { DeliveryStatusPill, ProductionStatusPill } from './ProductionTracker';
 import { Button, CodeChip, Field, Modal, SelectField, inputCls, textareaCls } from './ui';
+
+const NOTICE_LABEL: Record<string, string> = {
+  'cf-late': '‼️ Overdue',
+  'cf-wait': '⏳ Waiting for factory',
+  'cf-ready': '🚚 Ready for delivery',
+  'cf-done': '✅ Delivered',
+};
+
+const noticeTone = (x: { deliveryStatus: string; productionStatus: string }) =>
+  x.deliveryStatus === 'Delivered' ? 'cf-done'
+    : x.deliveryStatus === 'Overdue' ? 'cf-late'
+    : x.productionStatus !== 'Completed' ? 'cf-wait'
+    : 'cf-ready';
 
 export const DailyNoticesPanel: React.FC = () => {
   const {
@@ -33,6 +46,7 @@ export const DailyNoticesPanel: React.FC = () => {
     openInvoiceDetail,
     openWarrantyClaim,
     isDemoMode,
+    showToast,
   } = useApp();
 
   const [msrOpen, setMsrOpen] = useState(false);
@@ -103,7 +117,7 @@ export const DailyNoticesPanel: React.FC = () => {
                 Daily Notices / Operations Updates
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[11px] font-semibold">
-                {role === 'admin' ? 'All Branches' : `${activeShowroom.code} Branch Only`}
+                {isDemoMode ? `${activeShowroom.code} Branch Only` : 'All Showrooms'}
               </span>
             </div>
             <p className="text-[12.5px] font-medium text-primary mt-0.5 flex items-center gap-1.5">
@@ -121,6 +135,21 @@ export const DailyNoticesPanel: React.FC = () => {
             onChange={(e) => void loadDailyNotices(e.target.value)}
             className={`${inputCls} !h-9 !w-[155px] !px-2.5 font-mono !text-[12.5px]`}
           />
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!dailyNotices || dailyNoticesLoading}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(buildNoticeText(dailyNotices!));
+                showToast('Notice copied. Paste it into WhatsApp.');
+              } catch {
+                showToast('Could not copy. Please allow clipboard access.');
+              }
+            }}
+          >
+            Copy message
+          </Button>
           <Button
             size="sm"
             variant="secondary"
@@ -151,7 +180,7 @@ export const DailyNoticesPanel: React.FC = () => {
           {branches.length === 0 || totalDeliveries === 0 ? (
             <div className="rounded-xl border border-dashed border-outline bg-surface-container-low/60 px-4 py-5 text-[13px] text-on-surface-variant">
               No scheduled deliveries found for {dateHeading}
-              {role === 'admin' ? ' across branches.' : ` in ${activeShowroom.name}.`}
+              {' across showrooms.'}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -187,10 +216,10 @@ export const DailyNoticesPanel: React.FC = () => {
                         return (
                           <li
                             key={item.invoiceId}
-                            className={`p-3.5 flex flex-col gap-2 text-[12.5px] ${
-                              urgent ? 'bg-warning-container/20' : ''
-                            }`}
+                            className={`cf-notice m-2 rounded-xl border-2 p-3.5 flex flex-col gap-2 text-[12.5px] ${noticeTone(item)}`}
+                            data-urgent={urgent || undefined}
                           >
+                            <span className="cf-tag self-start">{NOTICE_LABEL[noticeTone(item)]}</span>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-mono text-[12px] font-semibold text-on-surface-variant">
@@ -212,7 +241,7 @@ export const DailyNoticesPanel: React.FC = () => {
 
                             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-on-surface-variant pl-4">
                               <li>
-                                <strong className="text-on-surface">Delivery time:</strong> {item.deliveryTime}
+                                <strong className="text-on-surface">Delivery time:</strong> {formatDeliveryTime(item.deliveryTime)}
                               </li>
                               <li>
                                 <strong className="text-on-surface">Customer:</strong> {item.customerName}
@@ -266,7 +295,7 @@ export const DailyNoticesPanel: React.FC = () => {
             ) : (
               <ul className="divide-y divide-outline-variant">
                 {measurements.map((mr) => (
-                  <li key={mr.id} className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-[12.5px]">
+                  <li key={mr.id} className="cf-notice cf-measure my-2 rounded-xl border-2 p-3 flex flex-wrap items-start justify-between gap-2 text-[12.5px]">
                     <div className="min-w-0">
                       <p className="font-semibold text-on-surface">
                         <span className="font-mono text-primary mr-1.5">{mr.requestCode}</span>
@@ -308,7 +337,7 @@ export const DailyNoticesPanel: React.FC = () => {
             ) : (
               <ul className="divide-y divide-outline-variant">
                 {complaints.map((c) => (
-                  <li key={c.complaintId} className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-[12.5px]">
+                  <li key={c.complaintId} className="cf-notice cf-complaint my-2 rounded-xl border-2 p-3 flex flex-wrap items-start justify-between gap-2 text-[12.5px]">
                     <div className="min-w-0">
                       <button
                         type="button"
