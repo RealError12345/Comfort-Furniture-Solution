@@ -1,3 +1,4 @@
+import { useMyInvoicesOnly } from '../utils/useMyInvoicesOnly';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // Preserves sidebar scroll across view switches because each page mounts <AppShell>.
@@ -151,6 +152,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
     isDemoMode,
     resetDemoSandbox,
   } = useApp();
+  const mine = useMyInvoicesOnly();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -220,7 +222,7 @@ export const AppShell: React.FC<AppShellProps> = ({ headerContent, children }) =
         .filter((i) => !(role === 'demo' && (i.id === 'documents' || i.id === 'attendance')))
         .map((i) =>
           i.id === 'invoices' && (role === 'staff' || role === 'demo')
-            ? { ...i, label: role === 'demo' ? 'Practice Invoices' : 'Showroom Invoices' }
+            ? { ...i, label: role === 'demo' ? 'Practice Invoices' : mine ? 'My Invoices' : 'Showroom Invoices' }
             : i
         ),
     }));
