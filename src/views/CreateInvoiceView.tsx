@@ -1,3 +1,4 @@
+import { RepresentativeField } from '../components/RepresentativeField';
 import { collapse } from '../components/Motion';
 import { CountUp } from '../components/Motion';
 import { getPlannedAdvance, setPlannedAdvance } from '../components/documents/documentStore';
@@ -734,6 +735,10 @@ export const CreateInvoiceView: React.FC = () => {
               <p className="text-[13.5px] font-semibold text-on-surface mt-0.5 truncate">
                 {assignedShowroom.name} ({assignedShowroom.code})
               </p>
+            </div>
+            <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant">
+              <p className="text-[11px] font-semibold text-on-surface-variant">Representative</p>
+              <RepresentativeField invoice={editingInvoice} onChange={(id, name) => setEditingInvoice((prev) => (prev ? { ...prev, salespersonId: id, staffName: name } : prev))} />
             </div>
             <div className="p-3 rounded-lg bg-surface-container-low border border-outline-variant">
               <p className="text-[11px] font-semibold text-on-surface-variant">

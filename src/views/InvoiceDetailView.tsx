@@ -1,3 +1,4 @@
+import { DeliveryTime } from '../components/DeliveryTime';
 import { CountUp } from '../components/Motion';
 import React, { useEffect, useMemo, useState } from 'react';
 import { NumberInput } from '../components/NumberInput';
@@ -1004,6 +1005,7 @@ export const InvoiceDetailView: React.FC = () => {
             {/* TAB B: DELIVERY */}
             {activeTab === 'delivery' && (
               <div className="flex flex-col gap-5">
+                <DeliveryTime key={invoice.id} invoice={invoice} />
                 <div className="rounded-xl bg-primary-container border border-primary-border px-4 py-3 flex items-start gap-3">
                   <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <p className="text-[12.5px] text-on-primary-container">
