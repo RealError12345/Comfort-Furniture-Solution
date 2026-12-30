@@ -770,7 +770,7 @@ export async function saveInvoiceDb(params: {
     const headerPayload = {
       showroom_id: showroomId,
       customer_id: invoice.customerId,
-      salesperson_id: actorId,
+      salesperson_id: invoice.salespersonId || actorId,
       salesperson_name: invoice.staffName,
       invoice_date: nullableDate(invoice.invoiceDate) || new Date().toISOString().slice(0, 10),
       expected_delivery_date: nullableDate(invoice.expectedDeliveryDate) || new Date().toISOString().slice(0, 10),
@@ -785,6 +785,10 @@ export async function saveInvoiceDb(params: {
       vat_rate: Math.max(0, Number(invoice.vatRate) || 0),
       discount: Math.max(0, Number(invoice.discount) || 0),
       payment_notes: invoice.paymentNotes || '',
+      // The representative can be changed while the invoice is still a draft.
+      ...(existing && existing.status !== 'Finalized' && invoice.salespersonId
+        ? { salesperson_id: invoice.salespersonId, salesperson_name: invoice.staffName }
+        : {}),
     };
 
     let realInvoiceId = invoice.id;
@@ -1578,6 +1582,7 @@ export async function getDailyOperationsNoticesDb(dateIso?: string): Promise<Dai
         dueAmount: Number(d.due_amount) || 0,
         deliveryNotes: String(d.delivery_notes || ''),
         deliveryInstructions: String(d.delivery_instructions || ''),
+        salespersonName: String(d.salesperson_name || ''),
         customerRequests: String(d.customer_requests || ''),
       })),
     })),
@@ -1664,5 +1669,10 @@ export async function updateMeasurementStatusDb(
     p_id: id,
     p_status: status,
   });
+  if (error) throw new Error(error.message);
+}
+
+export async function setDeliveryTimeDb(invoiceId: string, time: string): Promise<void> {
+  const { error } = await supabase.rpc('rpc_set_delivery_time', { p_invoice_id: invoiceId, p_time: time });
   if (error) throw new Error(error.message);
 }
