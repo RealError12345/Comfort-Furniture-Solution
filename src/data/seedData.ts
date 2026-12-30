@@ -1215,10 +1215,10 @@ export function computeInvoiceTotals(
     0
   );
   const subtotal = formsSubtotal + otherItemsSubtotal;
-  const vatAmount = roundMoney(subtotal * ((Number(invoice.vatRate) || 0) / 100));
-  const grandTotal = Math.max(0, roundMoney(subtotal + (Number(invoice.deliveryFee) || 0) + vatAmount - (Number(invoice.discount) || 0)));
+  const vatAmount = Math.round(subtotal * ((Number(invoice.vatRate) || 0) / 100));
+  const grandTotal = Math.max(0, Math.round(subtotal + (Number(invoice.deliveryFee) || 0) + vatAmount - (Number(invoice.discount) || 0)));
   const paidAmount = roundMoney(invoice.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
-  const dueAmount = Math.max(0, roundMoney(grandTotal - paidAmount));
+  const dueAmount = Math.max(0, Math.round(grandTotal - paidAmount));
   // More money recorded than the invoice is worth (ignoring paisa rounding).
   const overpaidAmount = paidAmount - grandTotal > 0.01 ? paidAmount - grandTotal : 0;
   const paymentStatus: 'Paid' | 'Partially Paid' | 'Due' =
@@ -1235,7 +1235,7 @@ export function computeInvoiceTotals(
   };
 }
 
-export function formatBDT(amount: number, decimals = 2): string {
+export function formatBDT(amount: number, decimals = 0): string {
   return (
     'BDT ' +
     Number(amount || 0).toLocaleString('en-US', {
