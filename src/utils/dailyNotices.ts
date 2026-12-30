@@ -74,6 +74,7 @@ export function buildDailyNoticesFromState(params: {
           deliveryStatus: inv.deliveryStatus,
           productionStatus: inv.productionStatus || 'Not Started',
           expectedDeliveryDate: inv.expectedDeliveryDate,
+          salespersonName: inv.staffName,
           customerName: inv.customerName,
           customerPhone: inv.customerPhone,
           customerAddress: inv.customerAddress,
@@ -128,4 +129,44 @@ export function buildDailyNoticesFromState(params: {
     measurementRequests,
     customerComplaints,
   };
+}
+
+/** "14:30" becomes "2:30 PM"; other text is returned unchanged. */
+export function formatDeliveryTime(value?: string): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(value || '');
+  if (!m) return value || '';
+  const h = Number(m[1]);
+  return `${h % 12 || 12}:${m[2]} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+
+/** The WhatsApp message staff copy and share. "Nai" means there is nothing. */
+export function buildNoticeText(notice: DailyOperationsNotice): string {
+  const [y, mo, d] = notice.date.split('-');
+  const weekday = new Date(`${notice.date}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long' });
+  const lines = [`${d}.${mo}.${y.slice(2)}`, `${weekday} delivery:`, ''];
+  const busy = notice.branches.filter((b) => b.deliveries.length);
+  if (!busy.length) lines.push('Nai❌❌', '');
+  for (const branch of busy) {
+    lines.push(`${branch.showroomName} :`);
+    branch.deliveries.forEach((x, i) => {
+      const pay = x.paymentNote.trim() || (x.dueAmount > 0 ? `due BDT ${Math.round(x.dueAmount).toLocaleString('en-US')}` : 'due full paid');
+      const when = x.deliveryStatus === 'Delivered' ? 'delivery hoye geche ✅'
+        : x.deliveryTime && x.deliveryTime !== 'Flexible' ? `${formatDeliveryTime(x.deliveryTime)} e delivery hobe`
+        : 'delivery time fix hoyni';
+      const notes = [x.deliveryInstructions, x.deliveryNotes, x.customerRequests].map((n) => n.trim()).filter(Boolean).join(', ');
+      const flags = [
+        x.deliveryStatus === 'Overdue' ? 'OVERDUE‼️' : '',
+        x.productionStatus !== 'Completed' && x.deliveryStatus !== 'Delivered' ? 'factory te ready hoyni⏳' : '',
+      ].filter(Boolean).join(' ');
+      lines.push(` ${i + 1}.${x.invoiceNo}(${pay})(address: ${x.customerAddress || 'nai'})- ${when}${notes ? `, ${notes}` : ''}${flags ? ` ${flags}` : ''} -mob: ${x.customerPhone} | ${x.salespersonName || '-'}`);
+    });
+    lines.push('');
+  }
+  lines.push('Measurement request :');
+  if (!notice.measurementRequests.length) lines.push('Nai❌❌');
+  notice.measurementRequests.forEach((m, i) => lines.push(` ${i + 1}.${m.showroomName}: ${m.customerName} (address: ${m.address}) - ${m.preferredDate}${m.preferredTime ? ` ${formatDeliveryTime(m.preferredTime)}` : ''}${m.productSummary ? `, ${m.productSummary}` : ''} -mob: ${m.customerPhone} | ${m.createdByName || '-'}`));
+  lines.push('', 'Customer complain :');
+  if (!notice.customerComplaints.length) lines.push(' Nai❌❌');
+  notice.customerComplaints.forEach((c, i) => lines.push(` ${i + 1}.${c.showroomName}: ${c.invoiceNo} ${c.productName} - ${c.problemDesc} -mob: ${c.customerPhone} (${c.customerName})`));
+  return lines.join('\n');
 }
