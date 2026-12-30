@@ -553,6 +553,7 @@ export function mapDbStaffMember(
     invoicesCreated: invoiceCountByStaffId.get(row.id) || 0,
     createdAt: row.created_at ? formatShortDate(row.created_at) : formatShortDate(new Date().toISOString()),
     createdAtIso: row.created_at ? row.created_at.slice(0, 10) : undefined,
+    invoiceScope: (row as { invoice_scope?: 'showroom' | 'assigned' }).invoice_scope || 'showroom',
     weeklyOff: (row as { weekly_off?: StaffMember['weeklyOff'] }).weekly_off || [],
     lastLoginAt: row.last_login_at ? formatDbTimestamp(row.last_login_at) : undefined,
     passwordUpdatedAt: row.password_updated_at ? formatShortDate(row.password_updated_at) : undefined,
