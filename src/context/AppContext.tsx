@@ -2671,8 +2671,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const parsedAmount = Number(chargeAmount || 0);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
-      return { ok: false, error: 'Enter a valid service charge amount.' };
+    if (!Number.isInteger(parsedAmount) || parsedAmount < 0) {
+      return { ok: false, error: 'Enter a valid service charge amount in whole taka.' };
     }
 
     try {
@@ -2713,8 +2713,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         error: `Permission denied: You can only edit service charges for ${activeShowroom.code} showroom.`,
       };
     }
-    if (!Number.isFinite(Number(chargeAmount)) || Number(chargeAmount) <= 0) {
-      return { ok: false, error: 'Service charge amount must be greater than 0.' };
+    if (!Number.isInteger(Number(chargeAmount)) || Number(chargeAmount) <= 0) {
+      return { ok: false, error: 'Service charge amount must be a whole taka amount above 0.' };
     }
 
     try {
@@ -2742,6 +2742,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     serviceChargeIdOrComplaintId: string,
     input: { amount: number; method: string; date: string; note?: string }
   ): Promise<{ ok: true; record: ServiceChargeRecord } | { ok: false; error: string }> => {
+    if (!Number.isInteger(Number(input.amount))) {
+      return { ok: false, error: 'Enter a whole taka amount, without paisa.' };
+    }
     const existing = state.serviceCharges.find(
       (r) =>
         r.id === serviceChargeIdOrComplaintId ||
