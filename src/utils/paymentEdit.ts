@@ -18,6 +18,8 @@ export interface ValidateEditedPaymentResult {
   resultingDue: number;
 }
 
+export const WHOLE_TAKA_MESSAGE = 'Enter a whole taka amount, without paisa.';
+
 export function roundMoney(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.round(value * 100) / 100;
@@ -80,6 +82,17 @@ export function validateEditedPaymentAmount(
       otherPaidTotal,
       resultingTotalPaid: otherPaidTotal,
       resultingDue: Math.max(0, roundMoney(grandTotal - otherPaidTotal)),
+    };
+  }
+
+  if (!Number.isInteger(input.newAmount)) {
+    return {
+      valid: false,
+      error: WHOLE_TAKA_MESSAGE,
+      roundedAmount,
+      otherPaidTotal,
+      resultingTotalPaid: roundMoney(otherPaidTotal + target.amount),
+      resultingDue: Math.max(0, roundMoney(grandTotal - (otherPaidTotal + target.amount))),
     };
   }
 

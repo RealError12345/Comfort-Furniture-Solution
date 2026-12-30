@@ -2,16 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeInvoiceTotals } from '../data/seedData';
 
-test('an invoice paid in full in parts shows Paid, even with decimal amounts', () => {
-  for (let c = 1; c < 3000; c++) {
-    const total = (100000 + c) / 100;
-    const first = Math.round(total * 37) / 100;
-    const second = Math.round((total - first) * 100) / 100;
-    const result = computeInvoiceTotals({
-      forms: [], otherItems: [{ unitPrice: total, quantity: 1 }], vatRate: 0, deliveryFee: 0, discount: 0,
-      payments: [{ amount: first }, { amount: second }],
-    } as any);
-    assert.equal(result.paymentStatus, 'Paid', String(total));
-    assert.equal(result.dueAmount, 0);
+const invoice = (price: number, vatRate: number, pays: number[]) =>
+  ({
+    forms: [], otherItems: [{ unitPrice: price, quantity: 1 }], vatRate, deliveryFee: 0, discount: 0,
+    payments: pays.map((amount) => ({ amount })),
+  }) as any;
+
+test('totals are whole taka and can be paid off exactly', () => {
+  for (let price = 1000; price < 3000; price++) {
+    const { grandTotal } = computeInvoiceTotals(invoice(price, 7.5, []));
+    assert.ok(Number.isInteger(grandTotal));
+    const done = computeInvoiceTotals(invoice(price, 7.5, [400, grandTotal - 400]));
+    assert.equal(done.dueAmount, 0);
+    assert.equal(done.paymentStatus, 'Paid');
   }
+});
+
+test('an older invoice paid with paisa still shows Paid', () => {
+  assert.equal(computeInvoiceTotals(invoice(79963, 7.5, [85960.23])).paymentStatus, 'Paid');
 });

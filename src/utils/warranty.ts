@@ -430,7 +430,7 @@ export function recordComplaintServicePayment(
   }
 
   const amount = Number(options.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!Number.isInteger(amount) || amount <= 0) {
     return { ok: false, error: 'Enter a payment amount greater than 0.' };
   }
   if (amount > summary.remainingAmount) {
