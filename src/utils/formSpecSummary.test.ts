@@ -124,7 +124,7 @@ test('Sofa spec summary and PDF document omit extra fields not on SO form (Filli
 
   assert.equal(hasOtherItemSoAttachments(invoice.otherItems![0]), true);
   assert.equal(hasOtherItemSoAttachments(invoice.otherItems![1]), false);
-  assert.deepEqual(getOtherItemSpecLines(invoice.otherItems![0]), ['Top: Italian White · Frame: Teak']);
+  assert.deepEqual(getOtherItemSpecLines(invoice.otherItems![0]), ['Description: Top: Italian White · Frame: Teak']);
 
   const shown = withPlannedAdvance(invoice);
   assert.equal(shown.payments.length, 1);

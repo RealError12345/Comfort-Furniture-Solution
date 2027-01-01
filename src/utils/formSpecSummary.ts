@@ -20,7 +20,7 @@ export function getBedSpecLines(form: BedOrderForm): string[] {
   if (form.customised) stockFlags.push('Customised');
   if (stockFlags.length > 0) lines.push(`Order Type: ${stockFlags.join(', ')}`);
 
-  if (clean(form.description)) lines.push(clean(form.description));
+  if (clean(form.description)) lines.push(`Description: ${clean(form.description)}`);
   if (clean(form.additionalSpecs)) lines.push(`Additional Specs: ${clean(form.additionalSpecs)}`);
   if (clean(form.productNotes)) lines.push(`Product Notes: ${clean(form.productNotes)}`);
 
@@ -85,7 +85,7 @@ export function getSofaSpecLines(form: SofaOrderForm): string[] {
   if (form.customised) stockFlags.push('Customized');
   if (stockFlags.length > 0) lines.push(`Order Type: ${stockFlags.join(', ')}`);
 
-  if (clean(form.description)) lines.push(clean(form.description));
+  if (clean(form.description)) lines.push(`Description: ${clean(form.description)}`);
   if (clean(form.additionalSpecs)) lines.push(`Additional Specs: ${clean(form.additionalSpecs)}`);
   if (clean(form.productNotes)) lines.push(`Product Notes: ${clean(form.productNotes)}`);
 
@@ -183,7 +183,7 @@ export function hasOtherItemSoAttachments(item: OtherProductItem): boolean {
 
 export function getOtherItemSpecLines(item: OtherProductItem): string[] {
   const lines: string[] = [];
-  if (clean(item.description)) lines.push(clean(item.description));
+  if (clean(item.description)) lines.push(`Description: ${clean(item.description)}`);
   const ref = formatOtherItemStaffReference(item);
   if (ref) lines.push(`Referred By: ${ref}`);
   return lines;
