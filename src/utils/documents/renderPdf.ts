@@ -1,3 +1,4 @@
+import { parseSpecLine } from '../specLine';
 import { PdfBuilder, RGB, measureText, wrapText } from '../pdf/pdfWriter';
 import { DocCell, DocSection, DocTone, PaperDocument, cellOf } from './model';
 
@@ -159,11 +160,19 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
       const laid = cells.map((c, i) => {
         const inner = widths[i] - pad * 2;
         const main = wrapText(c.text, base, !!c.bold, inner);
-        const subs = (c.sub ?? []).flatMap((t) => wrapText(t, base - 1, false, inner));
+        const subs = (c.sub ?? []).flatMap((t) => {
+          const spec = parseSpecLine(t);
+          if (!spec) return wrapText(t, base - 1, false, inner).map((text) => ({ text, head: false, key: false, gap: 0 }));
+          // A gap, a bold heading, then the value on its own lines.
+          return [
+            { text: spec.label.toUpperCase(), head: true, key: spec.key, gap: 5 },
+            ...wrapText(spec.value, base - 1, spec.key, inner - 4).map((text) => ({ text, head: false, key: spec.key, gap: 0 })),
+          ];
+        });
         return { main, subs, cell: c };
       });
-      const lines = Math.max(...laid.map((l) => l.main.length + l.subs.length * 0.93), 1);
-      const rowH = lines * (base + 3.2) + 9;
+      const heights = laid.map((l) => l.main.length * (base + 3.2) + l.subs.reduce((n, x) => n + base + 2.2 + x.gap, 0));
+      const rowH = Math.max(...heights, base + 3.2) + 9;
       ensure(rowH, drawHead);
       let x = M;
       laid.forEach((l, i) => {
@@ -176,7 +185,13 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
           ty += base + 3.2;
         });
         l.subs.forEach((ln) => {
-          pdf.text(tx, ty - 0.6, ln, { size: base - 1, color: MUTED }, align);
+          ty += ln.gap;
+          if (ln.key) {
+            pdf.rect(x + 2, ty - base + 0.4, widths[i] - 4, base + 2.2, { fill: [245, 239, 227] });
+            pdf.rect(x + 2, ty - base + 0.4, 2, base + 2.2, { fill: BRONZE });
+          }
+          const style = ln.head ? { size: base - 1.5, bold: true, color: BRONZE } : { size: base - 1, bold: ln.key, color: INK };
+          pdf.text(ln.key ? tx + 4 : tx, ty - 0.6, ln.text, style, align);
           ty += base + 2.2;
         });
         x += widths[i];
