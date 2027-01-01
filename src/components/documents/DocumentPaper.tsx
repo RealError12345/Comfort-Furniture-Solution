@@ -1,3 +1,4 @@
+import { parseSpecLine } from '../../utils/specLine';
 import React from 'react';
 import { DocTone, PaperDocument, cellOf } from '../../utils/documents/model';
 
@@ -229,11 +230,26 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
                               }}
                             >
                               <span style={{ fontWeight: cell.bold ? 700 : 400, color: C.tone[cell.tone ?? 'neutral'] }}>{cell.text}</span>
-                              {cell.sub?.map((t, k) => (
-                                <span key={k} style={{ display: 'block', fontSize: `${base - 1}pt`, color: C.muted }}>
-                                  {t}
-                                </span>
-                              ))}
+                              {cell.sub?.map((t, k) => {
+                                const spec = parseSpecLine(t);
+                                return (
+                                  <span
+                                    key={k}
+                                    style={{
+                                      display: 'block',
+                                      fontSize: `${base - 1}pt`,
+                                      color: spec ? undefined : C.muted,
+                                      marginTop: spec ? '4pt' : 0,
+                                      padding: spec?.key ? '2pt 4pt' : 0,
+                                      borderLeft: spec?.key ? `2.5pt solid ${C.bronze}` : undefined,
+                                      background: spec?.key ? '#f5efe3' : undefined,
+                                      WebkitPrintColorAdjust: 'exact',
+                                    }}
+                                  >
+                                    {spec ? <><b style={{ display: 'block', color: C.bronze }}>{spec.label.toUpperCase()}</b>{spec.value}</> : t}
+                                  </span>
+                                );
+                              })}
                             </td>
                           );
                         })}
