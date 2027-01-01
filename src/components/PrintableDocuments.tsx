@@ -1,3 +1,4 @@
+import { SpecText } from './SpecText';
 import { Armchair, SquareCheckBig } from 'lucide-react';
 import React from 'react';
 import { useApp } from '../context/AppContext';
@@ -384,9 +385,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                             </p>
                           )}
                           {specLines.map((line, lIdx) => (
-                            <p key={lIdx} className="font-body text-[11.5px] text-on-surface-variant mt-0.5">
-                              {line}
-                            </p>
+                            <SpecText key={lIdx} line={line} />
                           ))}
                           <p className="font-body text-[11px] text-on-surface-variant mt-0.5">
                             Warranty: {formatWarrantyLabel(getEffectiveWarrantyMonths(form))}
@@ -432,11 +431,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                           <p className="font-body font-semibold text-body-md text-on-surface">
                             {item.productName}
                           </p>
-                          {item.description?.trim() && (
-                            <p className="font-body text-body-sm text-on-surface-variant mt-0.5">
-                              {item.description.trim()}
-                            </p>
-                          )}
+                          {item.description?.trim() && <SpecText line={`Description: ${item.description.trim()}`} />}
                           {referredByName && (
                             <p className="font-body text-[11.5px] text-secondary mt-0.5">
                               Referred By: {referredByName}
