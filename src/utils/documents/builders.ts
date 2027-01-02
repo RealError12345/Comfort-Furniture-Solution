@@ -442,11 +442,11 @@ function itemsTable(lines: InvoiceItemLine[], title: string): DocSection {
     type: 'table',
     title,
     columns: [
-      { header: '#', align: 'center', weight: 0.5 },
-      { header: 'Item', weight: 5 },
-      { header: 'Qty', align: 'center', weight: 0.8 },
-      { header: 'Unit price', align: 'right', weight: 1.7 },
-      { header: 'Amount (BDT)', align: 'right', weight: 1.9 },
+      { header: '#', align: 'center', weight: 0.4 },
+      { header: 'Item', weight: 8 },
+      { header: 'Qty', align: 'center', weight: 0.55 },
+      { header: 'Unit price', align: 'right', weight: 1.25 },
+      { header: 'Amount (BDT)', align: 'right', weight: 1.4 },
     ],
     rows: lines.map((l, i) => [
       String(i + 1),

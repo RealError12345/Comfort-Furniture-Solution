@@ -1,5 +1,6 @@
 import { parseSpecLine } from '../specLine';
 import { PdfBuilder, RGB, measureText, wrapText } from '../pdf/pdfWriter';
+import { LOGO_BED, LOGO_BED_RATIO, LOGO_WATERMARK, LOGO_WATERMARK_RATIO } from '../../components/logoData';
 import { DocCell, DocSection, DocTone, PaperDocument, cellOf } from './model';
 
 const BRONZE: RGB = [138, 90, 43];
@@ -21,14 +22,12 @@ const TONE_BG: Record<DocTone, RGB> = {
   error: [253, 240, 239],
 };
 
-/** Draws the bronze brand tile with a line-drawn armchair (matches the in-app BrandMark). */
+/** The official logo mark on a cream tile. */
 function drawLogo(pdf: PdfBuilder, x: number, y: number, s: number) {
-  pdf.rect(x, y, s, s, { fill: BRONZE, radius: s * 0.24 });
-  const u = s / 34;
-  pdf.rect(x + 9 * u, y + 7 * u, 16 * u, 11 * u, { stroke: WHITE, lineWidth: 1.4 * u, radius: 3 * u });
-  pdf.rect(x + 6 * u, y + 16 * u, 22 * u, 8 * u, { stroke: WHITE, lineWidth: 1.4 * u, radius: 2.5 * u });
-  pdf.line(x + 10 * u, y + 24 * u, x + 10 * u, y + 28 * u, WHITE, 1.4 * u);
-  pdf.line(x + 24 * u, y + 24 * u, x + 24 * u, y + 28 * u, WHITE, 1.4 * u);
+  pdf.rect(x, y, s, s, { fill: [245, 236, 217], stroke: [59, 42, 79], lineWidth: 1.2, radius: s * 0.16 });
+  const w = s * 0.72;
+  const h = w / LOGO_BED_RATIO;
+  pdf.image(x + (s - w) / 2, y + (s - h) / 2, w, h, LOGO_BED);
 }
 
 /** Lays a PaperDocument out as a PDF. */
@@ -74,7 +73,7 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
   const brandW = contentW - metaW - logo - 22;
   const nameSize = a5 ? 11 : 14;
   const nameLines = wrapText(doc.brand.name, nameSize, true, brandW);
-  nameLines.forEach((ln, i) => pdf.text(brandX, y + 13 + i * (nameSize + 2), ln, { size: nameSize, bold: true, color: INK }));
+  nameLines.forEach((ln, i) => pdf.text(brandX, y + 13 + i * (nameSize + 2), ln, { size: nameSize, bold: true, serif: true, color: INK }));
   let by = y + 25 + (nameLines.length - 1) * (nameSize + 2);
   if (doc.brand.tagline) {
     pdf.text(brandX, by, doc.brand.tagline, { size: 8, color: BRONZE });
@@ -87,7 +86,7 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
     }
   }
 
-  titleLines.forEach((ln, i) => pdf.text(right, y + 14 + i * (titleSize + 3), ln, { size: titleSize, bold: true, color: BRONZE }, 'right'));
+  titleLines.forEach((ln, i) => pdf.text(right, y + 14 + i * (titleSize + 3), ln, { size: titleSize, bold: true, serif: true, color: BRONZE }, 'right'));
   let my = y + 30 + (titleLines.length - 1) * (titleSize + 3);
   if (doc.badge) {
     const bw = measureText(doc.badge.text, 8, true) + 14;
@@ -160,18 +159,36 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
       const laid = cells.map((c, i) => {
         const inner = widths[i] - pad * 2;
         const main = wrapText(c.text, base, !!c.bold, inner);
-        const subs = (c.sub ?? []).flatMap((t) => {
+        const half = (inner - 10) / 2;
+        const subs: { text: string; head: boolean; key: boolean; gap: number; dx: number; dy: number; w: number }[] = [];
+        let used = 0;
+        let pending: number | null = null; // height of a lone left-hand block waiting for a neighbour
+        for (const t of c.sub ?? []) {
           const spec = parseSpecLine(t);
-          if (!spec) return wrapText(t, base - 1, false, inner).map((text) => ({ text, head: false, key: false, gap: 0 }));
-          // A gap, a bold heading, then the value on its own lines.
-          return [
-            { text: spec.label.toUpperCase(), head: true, key: spec.key, gap: 5 },
-            ...wrapText(spec.value, base - 1, spec.key, inner - 4).map((text) => ({ text, head: false, key: spec.key, gap: 0 })),
-          ];
-        });
-        return { main, subs, cell: c };
+          const pair = !!spec && !spec.key && inner > 250 && wrapText(spec.value, base - 1, false, half).length <= 3;
+          const w = pair ? half : inner;
+          const lines = spec
+            ? [
+                { text: spec.label.toUpperCase(), head: true, key: spec.key },
+                ...wrapText(spec.value, base - 1, spec.key, w - 4).map((text) => ({ text, head: false, key: spec.key })),
+              ]
+            : wrapText(t, base - 1, false, inner).map((text) => ({ text, head: false, key: false }));
+          const gap = spec ? 4 : 0;
+          const right = pair && pending !== null;
+          const top = right ? used - (pending as number) : used + gap;
+          lines.forEach((ln, i) => subs.push({ ...ln, gap: 0, dx: right ? half + 10 : 0, dy: top + i * (base + 2.2), w }));
+          const height = lines.length * (base + 2.2);
+          if (right) {
+            used = Math.max(used, top + height);
+            pending = null;
+          } else {
+            used += gap + height;
+            pending = pair ? height : null;
+          }
+        }
+        return { main, subs, subsH: used, cell: c };
       });
-      const heights = laid.map((l) => l.main.length * (base + 3.2) + l.subs.reduce((n, x) => n + base + 2.2 + x.gap, 0));
+      const heights = laid.map((l) => l.main.length * (base + 3.2) + l.subsH);
       const rowH = Math.max(...heights, base + 3.2) + 9;
       ensure(rowH, drawHead);
       let x = M;
@@ -184,15 +201,15 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
           pdf.text(tx, ty, ln, { size: base, bold: l.cell.bold, color }, align);
           ty += base + 3.2;
         });
+        const subTop = ty;
         l.subs.forEach((ln) => {
-          ty += ln.gap;
+          const sy = subTop + ln.dy;
           if (ln.key) {
-            pdf.rect(x + 2, ty - base + 0.4, widths[i] - 4, base + 2.2, { fill: [245, 239, 227] });
-            pdf.rect(x + 2, ty - base + 0.4, 2, base + 2.2, { fill: BRONZE });
+            pdf.rect(x + 2, sy - base + 0.4, widths[i] - 4, base + 2.2, { fill: [245, 239, 227] });
+            pdf.rect(x + 2, sy - base + 0.4, 2, base + 2.2, { fill: BRONZE });
           }
           const style = ln.head ? { size: base - 1.5, bold: true, color: BRONZE } : { size: base - 1, bold: ln.key, color: INK };
-          pdf.text(ln.key ? tx + 4 : tx, ty - 0.6, ln.text, style, align);
-          ty += base + 2.2;
+          pdf.text((ln.key ? tx + 4 : tx) + ln.dx, sy - 0.6, ln.text, style, align);
         });
         x += widths[i];
       });
@@ -346,6 +363,9 @@ export async function renderDocumentPdf(doc: PaperDocument): Promise<Blob> {
   const total = pdf.pageCount;
   for (let p = 0; p < total; p++) {
     pdf.setPage(p);
+    const markW = W * 0.72;
+    const markH = markW / LOGO_WATERMARK_RATIO;
+    pdf.backdrop((W - markW) / 2, (H - markH) / 2, markW, markH, LOGO_WATERMARK);
     if (doc.watermark) {
       pdf.stampWatermark(doc.watermark, 'PRACTICE COPY');
     }

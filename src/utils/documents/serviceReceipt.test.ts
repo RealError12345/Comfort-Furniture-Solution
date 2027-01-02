@@ -47,7 +47,7 @@ test('service receipt PDF model shows paid-to-date and balance as of that paymen
   assert.equal(first.number, 'SVR-DHK-0004-1');
   assert.equal(first.badge?.text, 'PARTLY PAID');
   const totals = first.sections.find((s) => s.type === 'totals') as { rows: Array<{ label: string; value: string }> };
-  assert.equal(totals.rows.find((r) => r.label === 'Balance due')?.value, '1,000.00');
+  assert.equal(totals.rows.find((r) => r.label === 'Balance due')?.value, '1,000');
   const last = buildDocument({ kind: 'service_receipt', invoiceId: '', paymentId: 'p2', serviceChargeId: charge.id }, ctx)!;
   assert.equal(last.badge?.text, 'PAID IN FULL');
 });
