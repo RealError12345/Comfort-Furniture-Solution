@@ -226,7 +226,7 @@ export interface SofaOrderForm {
     legHeight: string;
   };
   foamSpec: {
-    foamType: 'Foam' | 'Mixed/padding' | '';
+    foamType: 'Foam' | 'Mixed/padding' | 'Pocket Spring' | '';
     note: string;
   };
   cushionSpec: {
