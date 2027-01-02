@@ -3,10 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { WorkspaceSkeleton } from './components/Skeletons';
 import { FurnitureArt } from './components/Motion';
 import React, { Suspense, lazy, useEffect } from 'react';
 import { isNativeApp } from './utils/native';
-import { FileText, Loader2, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react';
+import { FileText, Pencil, Printer, ReceiptText, Share2, X } from 'lucide-react';
 import { LoginPreviewScreen } from './components/LoginPreviewScreen';
 import { openDocumentPreview, withPlannedAdvance } from './components/documents/documentStore';
 import { AppProvider, canAccessShowroomInvoice, useApp } from './context/AppContext';
@@ -389,16 +390,7 @@ const AppRouter: React.FC = () => {
   }
 
   if (dataLoading && invoices.length === 0 && factoryOrders.length === 0) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-tertiary"
-      >
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        <p className="text-[13px] font-medium">Loading showroom records from Supabase...</p>
-      </div>
-    );
+    return <WorkspaceSkeleton role={role} />;
   }
 
   if (dataError && invoices.length === 0 && factoryOrders.length === 0) {
