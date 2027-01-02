@@ -17,7 +17,7 @@ import {
   supportsNativeFileShare,
 } from '../../utils/documents/share';
 import { PaperDocument } from '../../utils/documents/model';
-import { Button, EmptyState, Modal, Notice, Spinner } from '../ui';
+import { Button, EmptyState, Modal, Notice } from '../ui';
 import { DocumentPaper, PAPER_WIDTH_PX } from './DocumentPaper';
 import { closeDocumentPreview, useDocumentPreviewRequest, withPlannedAdvance } from './documentStore';
 
@@ -299,7 +299,7 @@ export const DocumentPreviewHost: React.FC = () => {
             {buildError && <Notice tone="error">{buildError}</Notice>}
             {!bundle && !buildError && (
               <p className="flex items-center gap-2 text-[12.5px] text-on-surface-variant">
-                <Spinner /> Preparing PDF…
+                <span className="cf-bone inline-block h-3 w-16" aria-hidden="true" /> Preparing PDF…
               </p>
             )}
             <PaperViewport doc={doc} />

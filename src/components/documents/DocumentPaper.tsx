@@ -1,5 +1,6 @@
 import { parseSpecLine } from '../../utils/specLine';
 import React from 'react';
+import { LOGO_BED, LOGO_WATERMARK } from '../logoData';
 import { DocTone, PaperDocument, cellOf } from '../../utils/documents/model';
 
 /* The sheet is physical paper, so it uses fixed light colours (identical to the PDF)
@@ -19,22 +20,9 @@ export const PAPER_WIDTH_PX = { a4: 793.7, a5: 559.4 } as const;
 const Logo: React.FC<{ size: number }> = ({ size }) => (
   <span
     aria-hidden="true"
-    style={{
-      width: size,
-      height: size,
-      borderRadius: size * 0.24,
-      background: C.bronze,
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    }}
+    style={{ width: size, height: size, borderRadius: size * 0.16, background: '#F5ECD9', border: '1.2pt solid #3B2A4F', boxSizing: 'border-box', display: 'inline-flex', flexShrink: 0 }}
   >
-    <svg viewBox="0 0 24 24" width={size * 0.58} height={size * 0.58} fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 11V8.5A3.5 3.5 0 0 1 8.5 5h7A3.5 3.5 0 0 1 19 8.5V11" />
-      <path d="M3 13.5a2 2 0 0 1 4 0V16h10v-2.5a2 2 0 0 1 4 0V19H3z" />
-      <path d="M6 19v2M18 19v2" />
-    </svg>
+    <img src={LOGO_BED} alt="" style={{ width: '74%', height: 'auto', margin: 'auto' }} />
   </span>
 );
 
@@ -69,6 +57,12 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
         flexDirection: 'column',
       }}
     >
+      <img
+        src={LOGO_WATERMARK}
+        alt=""
+        aria-hidden="true"
+        style={{ position: 'absolute', left: '14%', top: '50%', width: '72%', transform: 'translateY(-50%)', pointerEvents: 'none', printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}
+      />
       {/* Anti-fraud Practice / Training Stamp */}
       {doc.watermark && (
         <>
@@ -126,7 +120,7 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
         <div style={{ display: 'flex', gap: '10pt', minWidth: 0, flex: 1 }}>
           <Logo size={a5 ? 40 : 48} />
           <div style={{ minWidth: 0 }}>
-            <p style={{ margin: 0, fontWeight: 700, fontSize: a5 ? '11pt' : '14pt', color: C.ink, lineHeight: 1.2 }}>{doc.brand.name}</p>
+            <p style={{ margin: 0, fontWeight: 700, fontFamily: '"Times New Roman", Times, serif', fontSize: a5 ? '11pt' : '14pt', color: C.ink, lineHeight: 1.2 }}>{doc.brand.name}</p>
             {doc.brand.tagline && <p style={{ margin: '2pt 0 0', fontSize: '8pt', color: C.bronze }}>{doc.brand.tagline}</p>}
             {doc.brand.lines.map((l, i) => (
               <p key={i} style={{ margin: 0, fontSize: '8pt', color: C.muted }}>
@@ -136,7 +130,7 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
           </div>
         </div>
         <div style={{ textAlign: 'right', width: a5 ? '150pt' : '190pt', flexShrink: 0 }}>
-          <p style={{ margin: 0, fontWeight: 700, fontSize: a5 ? '13pt' : '16pt', color: C.bronze, textTransform: 'uppercase', lineHeight: 1.15 }}>
+          <p style={{ margin: 0, fontWeight: 700, fontFamily: '"Times New Roman", Times, serif', fontSize: a5 ? '13pt' : '16pt', color: C.bronze, textTransform: 'uppercase', lineHeight: 1.15 }}>
             {doc.title}
           </p>
           {doc.badge && (
@@ -230,6 +224,7 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
                               }}
                             >
                               <span style={{ fontWeight: cell.bold ? 700 : 400, color: C.tone[cell.tone ?? 'neutral'] }}>{cell.text}</span>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: '10pt' }}>
                               {cell.sub?.map((t, k) => {
                                 const spec = parseSpecLine(t);
                                 return (
@@ -237,6 +232,7 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
                                     key={k}
                                     style={{
                                       display: 'block',
+                                      flex: spec && !spec.key && spec.value.length < 110 ? '1 1 40%' : '1 1 100%',
                                       fontSize: `${base - 1}pt`,
                                       color: spec ? undefined : C.muted,
                                       marginTop: spec ? '4pt' : 0,
@@ -250,6 +246,7 @@ export const DocumentPaper: React.FC<{ doc: PaperDocument }> = ({ doc }) => {
                                   </span>
                                 );
                               })}
+                              </div>
                             </td>
                           );
                         })}
