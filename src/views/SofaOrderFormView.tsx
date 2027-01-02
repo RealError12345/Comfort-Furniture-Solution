@@ -642,7 +642,7 @@ export const SofaOrderFormView: React.FC = () => {
                     Foam type
                   </span>
                   <div className="so-cell col-span-8 px-3 py-2 flex flex-wrap items-center gap-3">
-                    {(['Foam', 'Mixed/padding'] as const).map((ft) => (
+                    {(['Foam', 'Mixed/padding', 'Pocket Spring'] as const).map((ft) => (
                       <label key={ft} className="inline-flex items-center gap-1.5 cursor-pointer">
                         <span className="font-body text-body-sm text-on-surface">{ft}</span>
                         <input
