@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, BedDouble, Plus, Sofa } from 'lucide-react';
+import { BrandMark } from '../components/BrandMark';
+import { ArrowLeft, ArrowRight, Plus, Sofa } from 'lucide-react';
 import React from 'react';
 import { NumberInput } from '../components/NumberInput';
 import { AppShell } from '../components/AppShell';
@@ -161,10 +162,7 @@ export const BedOrderFormView: React.FC = () => {
                 SALES ORDER || BED
               </p>
             </div>
-            <div className="w-16 h-14 border border-outline bg-surface flex flex-col items-center justify-center text-primary shrink-0">
-              <BedDouble className="w-[24px] h-[24px] shrink-0" aria-hidden="true" />
-              <span className="font-label text-label-sm text-on-surface-variant">CFS</span>
-            </div>
+            <BrandMark size="lg" />
           </div>
 
           {/* Customer Name, Invoice Number & Price Row */}
