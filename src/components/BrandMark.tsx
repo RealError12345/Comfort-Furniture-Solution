@@ -1,4 +1,5 @@
 import React from 'react';
+import { LOGO_BED } from './logoData';
 
 interface BrandMarkProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -35,24 +36,12 @@ export const BrandMark: React.FC<BrandMarkProps> = ({ size = 'md', className = '
         boxShadow: `inset 0 0 0 ${px >= 56 ? 2.5 : 2}px ${BRAND_PURPLE}, inset 0 0 0 ${px >= 56 ? 4 : 3}px ${BRAND_GOLD}, 0 8px 20px -8px rgba(0,0,0,0.55)`,
       }}
     >
-      <svg viewBox="0 0 64 64" width="100%" height="100%" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <g transform="translate(0 2)">
-          {[
-            { stroke: BRAND_GOLD, w: 6.4 },
-            { stroke: BRAND_PURPLE, w: 3.6 },
-          ].map((p, i) => (
-            <g key={i} stroke={p.stroke} strokeWidth={p.w}>
-              {/* headboard */}
-              <path d="M20 29V15a3 3 0 0 1 3-3h18a3 3 0 0 1 3 3v14" />
-              {/* pillows */}
-              <path d="M25 24v-3a1.5 1.5 0 0 1 1.5-1.5H30a1.5 1.5 0 0 1 1.5 1.5v3M32.5 24v-3a1.5 1.5 0 0 1 1.5-1.5h3.5A1.5 1.5 0 0 1 39 21v3" strokeWidth={p.w * 0.62} />
-              {/* mattress rail with legs */}
-              <path d="M13 50V34a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v16" />
-              <path d="M13 41h38" />
-            </g>
-          ))}
-        </g>
-      </svg>
+      <img
+        src={LOGO_BED}
+        alt=""
+        draggable={false}
+        style={{ width: '70%', height: 'auto', margin: 'auto' }}
+      />
     </span>
   );
 };

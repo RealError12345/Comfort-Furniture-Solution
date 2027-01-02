@@ -1,5 +1,6 @@
 import { SpecText } from './SpecText';
-import { Armchair, SquareCheckBig } from 'lucide-react';
+import { SquareCheckBig } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { computeInvoiceTotals, formatNumber, formatShortDate } from '../data/seedData';
@@ -212,9 +213,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
         <div className="flex flex-col gap-6">
           <header className="flex flex-wrap items-start justify-between gap-6 border-b-2 border-primary pb-5">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
-                <Armchair className="w-[24px] h-[24px] shrink-0" aria-hidden="true" />
-              </div>
+              <BrandMark size="lg" />
               <div>
                 <p className="font-headline text-headline-md text-primary tracking-tight">
                   {settings.companyName}
@@ -360,7 +359,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                       : getSofaSpecLines(form as SofaOrderForm);
                     return (
                       <tr key={form.id}>
-                        <td className="px-3.5 py-3 align-top whitespace-nowrap">
+                        <td className="px-2.5 py-3 align-top w-[17%]">
                           <p className="font-title text-title-md text-on-surface">
                             {isBed ? `Bed Order Form #${idx + 1}` : `Sofa Order Form #${idx + 1}`}
                           </p>
@@ -413,7 +412,7 @@ export const PrintableA4Document: React.FC<PrintableA4Props> = ({
                     const attachedPage = otherSoPageById.get(item.id);
                     return (
                       <tr key={item.id}>
-                        <td className="px-3.5 py-3 align-top whitespace-nowrap">
+                        <td className="px-2.5 py-3 align-top w-[17%]">
                           <p className="font-title text-title-md text-on-surface">
                             {item.category} #{idx + 1}
                           </p>

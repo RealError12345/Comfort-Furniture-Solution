@@ -126,26 +126,14 @@ export const LoginPreviewScreen: React.FC = () => {
               />
             </div>
 
-            {/* Sofa illustration — its own block below the text, so nothing sits on top of it */}
-            <svg
-              aria-hidden="true"
-              viewBox="40 52 440 260"
-              className="hidden lg:block [@media(max-height:660px)]:!hidden"
-              style={{ width: 'min(100%, 460px)', height: 'auto', color: '#D4A86C', opacity: 0.55 }}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M92 150c0-34 20-58 54-58h228c34 0 54 24 54 58v58H92z" />
-              <path d="M60 176c0-18 14-30 30-30s30 12 30 30v76c0 8-6 14-14 14H74c-8 0-14-6-14-14z" />
-              <path d="M400 176c0-18 14-30 30-30s30 12 30 30v76c0 8-6 14-14 14h-32c-8 0-14-6-14-14z" />
-              <path d="M120 208h280c10 0 18 8 18 18v40H102v-40c0-10 8-18 18-18z" />
-              <path d="M142 92c0-14 10-24 24-24h188c14 0 24 10 24 24" />
-              <path d="M130 266v28M390 266v28" />
-              <path d="M260 92v116" strokeDasharray="2 7" />
-            </svg>
+            {/* The shop's signage, shown as it is */}
+            <img
+              src="/logo-sign.jpg"
+              alt={`${brandCase(settings.companyName)} logo`}
+              width={900}
+              height={865}
+              className="cf-sign mt-6 lg:mt-0 w-full max-w-[210px] lg:max-w-[min(100%,440px,58vh)] h-auto rounded-2xl"
+            />
           </div>
         </div>
 
