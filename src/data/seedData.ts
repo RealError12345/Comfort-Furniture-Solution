@@ -1245,7 +1245,7 @@ export function formatBDT(amount: number, decimals = 0): string {
   );
 }
 
-export function formatNumber(amount: number, decimals = 2): string {
+export function formatNumber(amount: number, decimals = 0): string {
   return Number(amount || 0).toLocaleString('en-US', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
