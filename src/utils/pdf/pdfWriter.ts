@@ -22,6 +22,8 @@ export interface TextStyle {
   size: number;
   bold?: boolean;
   color?: RGB;
+  /** Times Bold, for the shop name and headings. */
+  serif?: boolean;
 }
 
 /* ---------- Helvetica metrics (units per 1000 em), ASCII 32..126 ---------- */
@@ -38,6 +40,14 @@ const W_BOLD = [
   722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611,
   556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389,
   280, 389, 584,
+];
+
+const W_SERIF = [
+  250, 333, 555, 500, 500, 1000, 833, 278, 333, 333, 500, 570, 250, 333, 250, 278, 500, 500, 500, 500, 500, 500, 500,
+  500, 500, 500, 333, 333, 570, 570, 570, 500, 930, 722, 667, 722, 722, 667, 611, 778, 778, 389, 500, 778, 667, 944,
+  722, 778, 611, 778, 722, 556, 667, 722, 722, 1000, 722, 722, 667, 333, 278, 333, 581, 500, 333, 500, 556, 444, 556,
+  444, 333, 500, 556, 278, 333, 556, 278, 833, 556, 500, 556, 556, 444, 389, 333, 556, 500, 722, 500, 500, 444, 394,
+  220, 394, 520,
 ];
 
 /** Extra WinAnsi characters supported: [byte, regular width, bold width]. */
@@ -62,8 +72,9 @@ function isEncodable(ch: string): boolean {
   return (code >= 0x20 && code <= 0x7e) || ch in EXTRA;
 }
 
-function glyphWidth(ch: string, bold: boolean): number {
+function glyphWidth(ch: string, bold: boolean, serif = false): number {
   const code = ch.charCodeAt(0);
+  if (serif && code >= 0x20 && code <= 0x7e) return W_SERIF[code - 32];
   if (code >= 0x20 && code <= 0x7e) return (bold ? W_BOLD : W_REG)[code - 32];
   const extra = EXTRA[ch];
   return extra ? (bold ? extra[2] : extra[1]) : 556;
@@ -107,13 +118,13 @@ function measureRaster(text: string, size: number, bold: boolean): number {
 }
 
 /** Width of a string in points at the given size. */
-export function measureText(text: string, size: number, bold = false): number {
+export function measureText(text: string, size: number, bold = false, serif = false): number {
   let total = 0;
   for (const seg of segmentText(text)) {
     if (seg.raster) total += measureRaster(seg.text, size, bold);
     else {
       let units = 0;
-      for (const ch of seg.text) units += glyphWidth(ch, bold);
+      for (const ch of seg.text) units += glyphWidth(ch, bold, serif);
       total += (units * size) / 1000;
     }
   }
@@ -211,9 +222,11 @@ interface ImageJob {
   w: number;
   h: number;
   src: string;
+  under?: boolean;
 }
 
 interface PageData {
+  underOps: string[];
   ops: string[];
   rasterOps: string[];
 }
@@ -247,7 +260,7 @@ export class PdfBuilder {
   }
 
   addPage() {
-    this.pages.push({ ops: [], rasterOps: [] });
+    this.pages.push({ underOps: [], ops: [], rasterOps: [] });
     this.current = this.pages.length - 1;
   }
 
@@ -303,8 +316,8 @@ export class PdfBuilder {
 
   /** Draws a single line of text. `y` is the text baseline. Returns the drawn width. */
   text(x: number, y: number, str: string, style: TextStyle, align: 'left' | 'right' | 'center' = 'left'): number {
-    const { size, bold = false, color = [29, 25, 18] } = style;
-    const total = measureText(str, size, bold);
+    const { size, bold = false, color = [29, 25, 18], serif = false } = style;
+    const total = measureText(str, size, bold, serif);
     let cursor = align === 'right' ? x - total : align === 'center' ? x - total / 2 : x;
     const H = this.height;
     for (const seg of segmentText(str)) {
@@ -321,10 +334,10 @@ export class PdfBuilder {
         });
         cursor += w;
       } else {
-        const w = measureText(seg.text, size, bold);
+        const w = measureText(seg.text, size, bold, serif);
         if (seg.text.trim()) {
           this.push(
-            `BT /${bold ? 'F2' : 'F1'} ${num(size)} Tf ${rgbOps(color)} rg ${num(cursor)} ${num(H - y)} Td (${encodePdfString(
+            `BT /${serif ? 'F3' : bold ? 'F2' : 'F1'} ${num(size)} Tf ${rgbOps(color)} rg ${num(cursor)} ${num(H - y)} Td (${encodePdfString(
               seg.text
             )}) Tj ET`
           );
@@ -367,6 +380,11 @@ export class PdfBuilder {
   image(x: number, y: number, w: number, h: number, src: string) {
     if (!src) return;
     this.imageJobs.push({ page: this.current, x, y, w, h, src });
+  }
+
+  /** Places a faint image behind everything on the current page. Opacity comes from the image itself. */
+  backdrop(x: number, y: number, w: number, h: number, src: string) {
+    this.imageJobs.push({ page: this.current, x, y, w, h, src, under: true });
   }
 
   /* ---------- Assembly ---------- */
@@ -457,7 +475,7 @@ export class PdfBuilder {
         const list = byPage.get(imgJob.page) ?? [];
         list.push({ name, id: imgId });
         byPage.set(imgJob.page, list);
-        this.pages[imgJob.page].rasterOps.push(`q ${num(drawW)} 0 0 ${num(drawH)} ${num(drawX)} ${num(py)} cm /${name} Do Q`);
+        this.pages[imgJob.page][imgJob.under ? 'underOps' : 'rasterOps'].push(`q ${num(drawW)} 0 0 ${num(drawH)} ${num(drawX)} ${num(py)} cm /${name} Do Q`);
       } catch {
         // Ignore unrenderable image assets rather than failing the PDF download
       }
@@ -529,6 +547,7 @@ export class PdfBuilder {
     const pagesId = alloc();
     const f1 = alloc();
     const f2 = alloc();
+    const f3 = alloc();
     const gsId = alloc();
     const infoId = alloc();
 
@@ -538,13 +557,13 @@ export class PdfBuilder {
     this.pages.forEach((page, index) => {
       const contentId = alloc();
       const pageId = alloc();
-      const content = latin1([...page.ops, ...page.rasterOps].join('\n'));
+      const content = latin1([...page.underOps, ...page.ops, ...page.rasterOps].join('\n'));
       objects[contentId - 1] = [latin1(`<< /Length ${content.length} >>\nstream\n`), content, latin1('\nendstream')];
       const xo = (images.get(index) ?? []).map((im) => `/${im.name} ${im.id} 0 R`).join(' ');
       objects[pageId - 1] = [
         latin1(
           `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${num(this.width)} ${num(this.height)}] ` +
-            `/Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> /ExtGState << /GSwm ${gsId} 0 R >>${xo ? ` /XObject << ${xo} >>` : ''} >> ` +
+            `/Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R /F3 ${f3} 0 R >> /ExtGState << /GSwm ${gsId} 0 R >>${xo ? ` /XObject << ${xo} >>` : ''} >> ` +
             `/Contents ${contentId} 0 R >>`
         ),
       ];
@@ -557,6 +576,7 @@ export class PdfBuilder {
     ];
     objects[f1 - 1] = [latin1('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>')];
     objects[f2 - 1] = [latin1('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')];
+    objects[f3 - 1] = [latin1('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>')];
     objects[gsId - 1] = [latin1('<< /Type /ExtGState /ca 0.14 /CA 0.20 >>')];
 
     const now = new Date();
